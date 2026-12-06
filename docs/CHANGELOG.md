@@ -1,9 +1,7 @@
-# KHELAYON: Development Log
+# KHELAYON: Changelog
 
-A running diary of what was done and why. Newest entry at the top.
+All notable changes, newest first.
 
-## 2026-12-06: Milestone 0 begins
-- Project named KHELAYON; GitHub repository created (contains README.md).
-- Drafted PRD.md, ARCHITECTURE.md, DATABASE.md, DEVELOPMENT_PLAN.md, DEVELOPMENT_LOG.md, CHANGELOG.md, TESTING.md, KNOWN_ISSUES.md.
-- No code written. No database created.
-- Pending: roles approach decision (DATABASE.md section 5).
+## [Unreleased]
+- Documentation drafts added (PRD, ARCHITECTURE, DATABASE, DEVELOPMENT_PLAN, DEVELOPMENT_LOG, TESTING, KNOWN_ISSUES).
+- No application features exist yet.
