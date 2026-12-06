@@ -2,7 +2,11 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
-## 2026-12-06 (newest): Milestone 1 database
+## 2026-12-06 (newest of all): Milestone 1 database tested
+- Migrations 0001 and 0002 run on the TEST Supabase project (khelayon-test). Access tests: 13/13 PASS after one fix (missing table grants, added as migration 0002) and one test-script fix.
+- Not yet run on any live project. No app code yet.
+
+## 2026-12-06 (newer): Milestone 1 database
 - Founder approved the 6-table Milestone 1 design and the personal-workspace approach.
 - DATABASE.md updated to 0.4. Draft migration 20261206000000_milestone1_foundation.sql written. NOT run, NOT tested.
 
