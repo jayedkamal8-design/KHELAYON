@@ -2,6 +2,10 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-06 (latest): Scorekeeper access modes
+- Founder wants both email sign-in and link-only scorekeeper access. Decision: organizer picks per link; sign-in is the default; link-only has extra limits.
+- DATABASE.md updated to version 0.3.
+
 ## 2026-12-06 (later): Roles decision
 - Roles approach approved: user + role + scope (organization or tournament).
 - New requirement: people can request a role from their phone for organizer approval, or the organizer shares an invitation link. Scorekeepers can change scores only, not player information.
