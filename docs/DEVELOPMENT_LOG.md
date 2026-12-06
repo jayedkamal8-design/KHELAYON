@@ -2,6 +2,10 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-06 (newest): Milestone 1 database
+- Founder approved the 6-table Milestone 1 design and the personal-workspace approach.
+- DATABASE.md updated to 0.4. Draft migration 20261206000000_milestone1_foundation.sql written. NOT run, NOT tested.
+
 ## 2026-12-06 (latest): Scorekeeper access modes
 - Founder wants both email sign-in and link-only scorekeeper access. Decision: organizer picks per link; sign-in is the default; link-only has extra limits.
 - DATABASE.md updated to version 0.3.
