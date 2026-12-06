@@ -1,7 +1,7 @@
 # KHELAYON: Database Design
 
-**Version:** 0.3 (draft)
-**Status:** DESIGN ONLY. No tables exist yet. Nothing here is created until you approve it and it is added through migrations.
+**Version:** 0.4 (draft)
+**Status:** Milestone 1 tables are APPROVED as a design, and a draft migration file exists but has NOT been run. No tables exist in any database yet.
 
 ## 1. Plain-language idea
 
@@ -109,12 +109,33 @@ Only one scorer at a time controls a match (a handover mechanism prevents two pe
 - Optional participant accounts or email links only.
 - Which fields are public by default.
 
-## 11. Next step
+## 11. Milestone 1 tables (APPROVED design)
 
-After approval, we design each table in detail (columns, constraints, access policies) for **Milestone 1 only**, not the whole database at once.
+| Table | Purpose |
+|-------|---------|
+| profiles | One row per account (display name, photo) |
+| organizations | Every workspace; `type` is "personal" or "organization" |
+| organization_members | Who belongs to which organization |
+| tournaments | Name, sport, dates, status (draft/published), public web address (slug), owning workspace |
+| role_assignments | User + role + scope (an organization OR one tournament) |
+| audit_logs | Who did what and when (written by the trusted server only) |
+
+Decisions:
+- Every new user automatically gets a **personal workspace** (an `organizations` row of type "personal"), so a tournament always belongs to exactly one workspace.
+- Organization membership alone gives **no** tournament access. Access comes only from role assignments (a role on that tournament, or organization owner of the owning organization).
+- Published tournaments are readable by anyone; drafts only by people with a role. In Milestone 1 every tournaments column is public-safe; when private fields are added later, public reads will move to a restricted view.
+- Tournaments cannot be deleted from the app for now.
+- Not in Milestone 1: access requests, invitation links, scorekeeper link modes (designed in sections 6 and 7, built later).
+
+Draft migration file: `20261206000000_milestone1_foundation.sql` (status: not run, not tested).
+
+## 11a. Next step
+
+Review the migration, run it on a TEST Supabase project, then verify it with permission checks before anything else is built.
 
 ## 12. Document history
 
+- 0.4: Milestone 1 tables approved; draft migration prepared (not run).
 - 0.3: scorekeeper links support two modes (signed-in default, link-only with extra limits).
 - 0.2: roles approach approved; added access requests, invitation links and scorekeeper limits.
 - 0.1: first draft.
