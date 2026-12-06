@@ -1,49 +1,108 @@
-# KHELAYON: Development Plan
+# KHELAYON: Database Design
 
-**Version:** 0.1 (draft)
-**Rule:** one manageable feature at a time. Nothing is "done" until tested and inspected.
+**Version:** 0.2 (draft)
+**Status:** DESIGN ONLY. No tables exist yet. Nothing here is created until you approve it and it is added through migrations.
 
-## Milestone 0: Foundation (current)
-- [x] PRD.md drafted
-- [x] ARCHITECTURE.md drafted
-- [x] DATABASE.md drafted (needs approval of the roles approach)
-- [x] Documentation files created
-- [ ] Documents uploaded to GitHub
-- [ ] Supabase and Vercel accounts prepared
-- [ ] Development conventions agreed
+## 1. Plain-language idea
 
-## Milestone 1: Application foundation
-- Next.js project and design system
-- Authentication
-- Personal organizer workspace
-- Organization workspace and memberships
-- Roles and permissions (server-enforced)
-- Tournament creation
-- Basic public tournament page
+The database is the records room. We design it on paper first: what the records are, how they connect, who may see or change them.
 
-## Milestone 2: Registration
-Forms, team/individual/pair entries, participant management, approval workflow, manual payment tracking.
+## 2. Key principle: keep these things separate
 
-## Milestone 3: Competition engine
-Stages, groups, fixtures, round-robin, single elimination, group-to-knockout, standings, progression.
+| Concept | Meaning |
+|---------|---------|
+| Account (user) | A login on the platform |
+| Person (participant) | A real human who plays or officiates; may have no account |
+| Team | A group of people entering together |
+| Pair | Two people entering together (badminton doubles) |
+| Entry | One registration in one tournament/category (can be by a person, team or pair) |
 
-## Milestone 4: Sport engines
-Football, cricket, badminton, quick and detailed scoring, result approval.
+One person can have many entries (several badminton categories) and is still stored once.
 
-## Milestone 5: Operations and publishing
-Venues, scheduling, notifications, public match centre, Media Studio, exports.
+## 3. Entity groups (conceptual, not yet tables)
 
-## Milestone 6: Testing and pilot
-Security review, functional, mobile and performance testing, a real tournament pilot.
+1. **Identity and workspaces:** users, organizations, organization memberships
+2. **Access:** role assignments, access requests, invitation links
+3. **Tournaments:** tournaments, sports, categories
+4. **People:** participants, teams, team members, pairs
+5. **Registration:** entries, registration forms and answers
+6. **Payments (manual):** payment records, refund records
+7. **Competition:** stages, groups, fixtures
+8. **Matches:** matches, lineups, match events, match results, disputes
+9. **Scheduling:** venues, scheduling slots, official/scorer assignments
+10. **Derived:** standings (stored for speed, always recalculable), awards
+11. **Publishing:** announcements, notifications, media assets
+12. **Audit:** audit log of important actions
 
-## Working method per feature
-1. Understand the requirement
-2. Explain the solution
-3. Identify affected modules
-4. Plan
-5. Implement a small piece
-6. Test and inspect
-7. Explain what changed
-8. Update documents
-9. List remaining issues
-10. Move on
+## 4. Main relationships (simplified)
+
+- An organization has many members; a user can belong to many organizations.
+- A tournament belongs to either a personal workspace or an organization.
+- A tournament has many categories, entries, stages, fixtures and venues.
+- An entry points to exactly one of: a person, a team or a pair.
+- A team has many people through team members.
+- A stage has many groups and fixtures; a fixture becomes a match.
+- A match has many events (goals, deliveries, rally points) and one result.
+- Standings are calculated from approved match results only.
+
+## 5. Roles (APPROVED)
+
+One "role assignment" record says: **this user** has **this role** within **this scope** (an organization or a specific tournament). A user can have many assignments.
+
+Roles: platform administrator, organization owner, tournament owner, tournament manager, registration editor, fixture and scheduling editor, scorekeeper, media editor, read-only viewer.
+
+## 6. Getting a role: two ways (NEW, pending final confirmation)
+
+**Way A: request from a phone.** A person opens the tournament's page, taps "Request to help as scorekeeper" (or another role), and signs in. This creates an **access request** (status: pending). The organizer sees it and accepts or rejects it. Accepting creates the role assignment.
+
+**Way B: invitation link.** The organizer creates a link for a specific tournament and role (for example Scorekeeper). The link:
+- is tied to one tournament and one role, nothing broader;
+- can optionally be limited to specific matches;
+- expires, and the organizer can revoke it at any time;
+- gives no access by itself until the person signs in and joins.
+
+Every request, acceptance, rejection and link creation is written to the audit log.
+
+## 7. What a scorekeeper can and cannot do
+
+**Can:**
+- Enter and update scores and match events (goals, cards, deliveries, rally points) for assigned matches
+- View the match lineups needed for scoring
+
+**Cannot:**
+- Delete or edit player or team information
+- Change fixtures, schedules, registrations or payments
+- Finalize a result without organizer approval
+- Score matches that were not assigned to them
+
+Only one scorer at a time controls a match (a handover mechanism prevents two people editing the same match together).
+
+## 8. Access rules (plain language)
+
+- Everything is private by default.
+- Public pages show only fields marked public. Phone numbers, documents and payment details are never public.
+- The server and database rules both check permissions (see ARCHITECTURE.md).
+- A fixture editor cannot change results; a media editor cannot change official scores.
+
+## 9. Integrity rules
+
+- Finalized match records are the source of truth.
+- Active fixtures and existing results are never silently overwritten.
+- Payments record who entered them; "paid" means "recorded", not "verified".
+- No sensitive financial credentials are stored.
+- Every change is a migration; every important action is audit-logged.
+
+## 10. Open decisions
+
+- Should scorekeepers always sign in with an account? (Recommended: yes, a simple email sign-in.)
+- Optional participant accounts or email links only.
+- Which fields are public by default.
+
+## 11. Next step
+
+After approval, we design each table in detail (columns, constraints, access policies) for **Milestone 1 only**, not the whole database at once.
+
+## 12. Document history
+
+- 0.2: roles approach approved; added access requests, invitation links and scorekeeper limits.
+- 0.1: first draft.
