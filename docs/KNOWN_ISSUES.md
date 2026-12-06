@@ -1,7 +1,7 @@
 # KHELAYON: Known Issues
 
 ## Open decisions
-- Should scorekeepers always sign in with an account? (Recommended: yes.)
+- Exact expiry and limits for link-only scorekeeper mode.
 - Participant accounts: optional accounts or email links only.
 - Languages and currency.
 - Notification channels for the first release.
@@ -11,6 +11,7 @@
 - Whether Supabase and Vercel accounts are set up (reported by the founder).
 
 ## Security notes for later
+- Link-only scoring cannot identify the person; actions are logged by link label only. Must stay limited to assigned matches and never finalize results.
 - Invitation links must be scoped, expiring and revocable; a shared link must never grant more than its stated role.
 
 ## Bugs
