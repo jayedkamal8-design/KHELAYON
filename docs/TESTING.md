@@ -1,6 +1,6 @@
 # KHELAYON: Testing
 
-**Status:** No tests exist yet because no code exists yet.
+**Status:** Database access-rule tests exist for Milestone 1 (SQL script). No application code tests yet because no application code exists yet.
 
 ## Principles
 - A feature is not finished until it is tested and the result is inspected.
@@ -16,4 +16,9 @@
 6. **Pilot:** a real tournament with real organizers.
 
 ## Test log
-(Empty. Entries will record date, what was tested, how, and the actual result.)
+### 2026-12-06: Milestone 1 database access rules (TEST Supabase project)
+- **What was run:** migrations 20261206000000 (tables, rules) and 20261206000100 (grants), then `milestone1_access_tests.sql`.
+- **First run:** failed with "permission denied for table organizations". Cause: the first migration did not grant table permissions to signed-in users. Fixed by migration 0002.
+- **Second run:** the results table was hidden because the script ended with ROLLBACK. Script corrected.
+- **Final result:** 13 of 13 checks PASS (setup, plus 12 access checks): users only see their own workspace; creators become tournament owner; another user cannot see drafts, create tournaments in someone else's workspace, grant themselves roles, rename others' tournaments or write to audit_logs; visitors see published tournaments only.
+- **Limits of this test:** run in SQL with simulated roles, not through a real app login. Not covered yet: organization membership changes, deleting role assignments, updates by managers, organization renaming, the create_organization function, public-field restrictions. Not yet run on any live project.
