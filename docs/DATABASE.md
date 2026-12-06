@@ -1,7 +1,7 @@
 # KHELAYON: Database Design
 
-**Version:** 0.4 (draft)
-**Status:** Milestone 1 tables are APPROVED as a design, and a draft migration file exists but has NOT been run. No tables exist in any database yet.
+**Version:** 0.5 (draft)
+**Status:** Milestone 1 tables are APPROVED as a design, and migrations 0001 and 0002 have been run and tested on the TEST Supabase project only (13/13 access checks passed). Nothing exists on a live project yet.
 
 ## 1. Plain-language idea
 
@@ -127,15 +127,16 @@ Decisions:
 - Tournaments cannot be deleted from the app for now.
 - Not in Milestone 1: access requests, invitation links, scorekeeper link modes (designed in sections 6 and 7, built later).
 
-Draft migration file: `20261206000000_milestone1_foundation.sql` (status: not run, not tested).
+Migration files: `20261206000000_milestone1_foundation.sql` (tables, rules, signup automation) and `20261206000100_milestone1_grants.sql` (minimum table permissions). Status: run and tested on the TEST project only.
 
 ## 11a. Next step
 
-Review the migration, run it on a TEST Supabase project, then verify it with permission checks before anything else is built.
+Build the Next.js app foundation on top of this database (login and workspace pages), testing each piece.
 
 ## 12. Document history
 
-- 0.4: Milestone 1 tables approved; draft migration prepared (not run).
+- 0.5: migrations run and tested on the TEST project; grants migration added.
+- 0.4: Milestone 1 tables approved; draft migration prepared.
 - 0.3: scorekeeper links support two modes (signed-in default, link-only with extra limits).
 - 0.2: roles approach approved; added access requests, invitation links and scorekeeper limits.
 - 0.1: first draft.
