@@ -1,6 +1,6 @@
 # KHELAYON: Database Design
 
-**Version:** 0.2 (draft)
+**Version:** 0.3 (draft)
 **Status:** DESIGN ONLY. No tables exist yet. Nothing here is created until you approve it and it is added through migrations.
 
 ## 1. Plain-language idea
@@ -63,6 +63,17 @@ Roles: platform administrator, organization owner, tournament owner, tournament 
 
 Every request, acceptance, rejection and link creation is written to the audit log.
 
+### Two access modes for scorekeeper links (founder wants both)
+
+The organizer chooses the mode when creating each link:
+
+| Mode | How it works | Extra limits |
+|------|--------------|--------------|
+| **Signed-in (default, recommended)** | Person signs in with a simple email account | Normal scorekeeper limits |
+| **Link-only (quick scorer)** | Anyone holding the link can score, no account | Tied to specific matches only; short expiry; can never finalize results; every action is logged as "via link <label>" because no person can be identified; organizer can revoke instantly |
+
+Why the extra limits: without a sign-in, the platform cannot know who changed a score, and a forwarded link could be used by a stranger. The limits keep the damage small and recoverable.
+
 ## 7. What a scorekeeper can and cannot do
 
 **Can:**
@@ -94,7 +105,7 @@ Only one scorer at a time controls a match (a handover mechanism prevents two pe
 
 ## 10. Open decisions
 
-- Should scorekeepers always sign in with an account? (Recommended: yes, a simple email sign-in.)
+- Exact expiry times and limits for link-only mode (proposed: expires after the assigned match window).
 - Optional participant accounts or email links only.
 - Which fields are public by default.
 
@@ -104,5 +115,6 @@ After approval, we design each table in detail (columns, constraints, access pol
 
 ## 12. Document history
 
+- 0.3: scorekeeper links support two modes (signed-in default, link-only with extra limits).
 - 0.2: roles approach approved; added access requests, invitation links and scorekeeper limits.
 - 0.1: first draft.
