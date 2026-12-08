@@ -2,6 +2,13 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-08: Website connected to test database
+- Next.js 16 project created in the `web` folder (via GitHub Codespaces), deployed on Vercel from GitHub.
+- Vercel root directory set to `web`. Two NEXT_PUBLIC_ variables (Supabase URL and publishable key, type Config) added for the TEST Supabase project.
+- First deployment of the database-check page failed: Next.js 16 uses Cache Components, which rejects `export const dynamic`. Fixed by using Suspense and `connection()`; verified with a local `npm run build` before pushing.
+- Live page shows "Database connected (1 published tournaments)" (reported by the founder). This shows the website reaches the test database and the public-read rule works through the real site.
+- The live site currently points at the TEST database. No real data exists.
+
 ## 2026-12-06 (newest of all): Milestone 1 database tested
 - Migrations 0001 and 0002 run on the TEST Supabase project (khelayon-test). Access tests: 13/13 PASS after one fix (missing table grants, added as migration 0002) and one test-script fix.
 - Not yet run on any live project. No app code yet.
