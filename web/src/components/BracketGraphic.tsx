@@ -28,7 +28,7 @@ export function BracketGraphic() {
                 key={`line-${ci}-${k}`}
                 d={`M${x} ${a} H${x + 10} V${b} M${x} ${b} H${x + 10} M${x + 10} ${m} H${xs[ci + 1]}`}
                 fill="none"
-                stroke="#68778b"
+                stroke="#4a5a50"
                 strokeWidth="1.5"
               />
             );
@@ -43,7 +43,7 @@ export function BracketGraphic() {
                 width={W}
                 height={H}
                 rx="4"
-                fill={ci === 3 ? "#b7f34a" : "#253449"}
+                fill={ci === 3 ? "#ff4f1f" : "#26332b"}
               />
               <rect
                 x={xs[ci] + 10}
@@ -51,7 +51,7 @@ export function BracketGraphic() {
                 width={ci === 3 ? 44 : 56 - ci * 8}
                 height="4"
                 rx="2"
-                fill={ci === 3 ? "#101b2b" : "#68778b"}
+                fill={ci === 3 ? "#0b130f" : "#4a5a50"}
               />
             </g>
           ))

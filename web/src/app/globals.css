@@ -1,23 +1,48 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #f5f7fa;
-  --color-surface: #ffffff;
-  --color-ink: #101b2b;
-  --color-ink-2: #253449;
-  --color-muted: #68778b;
-  --color-line: #e3e8ef;
-  --color-accent: #b7f34a;
-  --color-success: #16a36a;
-  --color-warning: #e7a33e;
-  --color-danger: #dc5252;
+  /* Light "matchday paper" surfaces */
+  --color-canvas: #f3f0e8;
+  --color-surface: #fbf9f4;
+  --color-ink: #14181a;
+  --color-ink-2: #2b312d;
+  --color-muted: #5e625b;
+  --color-line: #d9d4c7;
+
+  /* Dark "stadium" surfaces */
+  --color-night: #0b130f;
+  --color-night-2: #16221b;
+  --color-night-line: #26332b;
+
+  /* Accent and sport colors */
+  --color-accent: #ff4f1f;
+  --color-turf: #1e8a55;
+  --color-brass: #c98a1b;
+  --color-court: #2ba6a0;
+
+  /* Status */
+  --color-success: #1e8a55;
+  --color-warning: #c98a1b;
+  --color-danger: #d6293e;
 }
 
 @theme inline {
   --font-sans: var(--font-inter), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-latin), var(--font-display-bengali), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
