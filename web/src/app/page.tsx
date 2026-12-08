@@ -1,8 +1,9 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { getSupabase } from "@/lib/supabase";
 
-export const dynamic = "force-dynamic";
-
-export default async function Home() {
+async function DatabaseStatus() {
+  await connection();
   const supabase = getSupabase();
   let status = "Database not configured";
 
@@ -16,6 +17,14 @@ export default async function Home() {
   }
 
   return (
+    <p className="mt-8 rounded-full bg-gray-100 px-4 py-2 text-sm text-gray-600">
+      {status}
+    </p>
+  );
+}
+
+export default function Home() {
+  return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-white px-6 text-center">
       <h1 className="text-5xl font-bold tracking-tight text-gray-900">
         KHELAYON
@@ -23,9 +32,15 @@ export default async function Home() {
       <p className="mt-4 max-w-md text-lg text-gray-600">
         Tournament operations made simple.
       </p>
-      <p className="mt-8 rounded-full bg-gray-100 px-4 py-2 text-sm text-gray-600">
-        {status}
-      </p>
+      <Suspense
+        fallback={
+          <p className="mt-8 rounded-full bg-gray-100 px-4 py-2 text-sm text-gray-600">
+            Checking database...
+          </p>
+        }
+      >
+        <DatabaseStatus />
+      </Suspense>
     </main>
   );
 }
