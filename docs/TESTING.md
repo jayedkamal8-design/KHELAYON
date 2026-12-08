@@ -22,3 +22,9 @@
 - **Second run:** the results table was hidden because the script ended with ROLLBACK. Script corrected.
 - **Final result:** 13 of 13 checks PASS (setup, plus 12 access checks): users only see their own workspace; creators become tournament owner; another user cannot see drafts, create tournaments in someone else's workspace, grant themselves roles, rename others' tournaments or write to audit_logs; visitors see published tournaments only.
 - **Limits of this test:** run in SQL with simulated roles, not through a real app login. Not covered yet: organization membership changes, deleting role assignments, updates by managers, organization renaming, the create_organization function, public-field restrictions. Not yet run on any live project.
+
+
+### 2026-12-08: Website to test database connection
+- **What was run:** local `npm run build` (found one error, fixed), then Vercel deployment.
+- **Result:** the live home page displayed "Database connected (1 published tournaments)", matching the one published test tournament left by the access tests. Reported by the founder; not independently checked.
+- **Limits:** only a public read of published tournaments was exercised. No sign-in, no writes, no automated tests yet.
