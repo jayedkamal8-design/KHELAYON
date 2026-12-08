@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/Button";
+import { Logo } from "@/components/Logo";
 
 export default function LoginPage() {
   const [busy, setBusy] = useState(false);
@@ -22,19 +25,35 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-white px-6 text-center">
-      <h1 className="text-3xl font-bold text-gray-900">Sign in to KHELAYON</h1>
-      <p className="mt-3 max-w-sm text-gray-600">
-        Use your Google account to manage your tournaments.
-      </p>
-      <button
-        onClick={signInWithGoogle}
-        disabled={busy}
-        className="mt-8 rounded-lg bg-gray-900 px-6 py-3 text-white disabled:opacity-60"
-      >
-        {busy ? "Opening Google..." : "Continue with Google"}
-      </button>
-      {message && <p className="mt-4 text-sm text-red-600">{message}</p>}
+    <main className="flex min-h-screen flex-col bg-canvas">
+      <div className="mx-auto w-full max-w-6xl px-5 py-5">
+        <Link href="/" aria-label="Khelayon home">
+          <Logo />
+        </Link>
+      </div>
+      <div className="flex flex-1 items-center justify-center px-5 pb-20">
+        <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-8 shadow-sm">
+          <h1 className="text-xl font-semibold tracking-tight">
+            Sign in to Khelayon
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            Use your Google account to manage your tournaments.
+          </p>
+          <Button
+            onClick={signInWithGoogle}
+            disabled={busy}
+            size="lg"
+            className="mt-6 w-full"
+          >
+            {busy ? "Opening Google..." : "Continue with Google"}
+          </Button>
+          {message && (
+            <p role="alert" className="mt-4 text-sm text-danger">
+              {message}
+            </p>
+          )}
+        </div>
+      </div>
     </main>
   );
 }
