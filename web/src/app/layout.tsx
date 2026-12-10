@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import {
   Anek_Bangla,
-  Big_Shoulders_Display,
+  Big_Shoulders,
   Inter,
   Noto_Sans_Bengali,
 } from "next/font/google";
@@ -13,7 +13,7 @@ const notoBengali = Noto_Sans_Bengali({
   weight: ["400", "500", "600", "700"],
   variable: "--font-bengali",
 });
-const displayLatin = Big_Shoulders_Display({
+const displayLatin = Big_Shoulders({
   subsets: ["latin"],
   weight: ["700", "800", "900"],
   variable: "--font-display-latin",
