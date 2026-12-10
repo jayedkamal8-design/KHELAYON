@@ -28,3 +28,8 @@
 - **What was run:** local `npm run build` (found one error, fixed), then Vercel deployment.
 - **Result:** the live home page displayed "Database connected (1 published tournaments)", matching the one published test tournament left by the access tests. Reported by the founder; not independently checked.
 - **Limits:** only a public read of published tournaments was exercised. No sign-in, no writes, no automated tests yet.
+
+### 2026-12-10: Tournament details (migration 0004), TEST Supabase project
+- **What was run:** `20261210000000_tournament_details.sql`, then `milestone2_tournament_tests.sql`.
+- **Result:** 15 of 15 checks PASS on the first run (setup; valid creation with all new fields; rejection of football with pair entries, unknown format, negative fee, deadline after start, over-long description, padded name; owner can edit; another user cannot edit or create in someone else's workspace; the unfiltered published-tournament read is visible to others while a workspace-filtered list is not; creation and edits write audit entries).
+- **Limits:** SQL with simulated roles, not through the website. The website does not use the new fields yet. Not run on any live project.
