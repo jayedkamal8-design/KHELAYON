@@ -1,6 +1,6 @@
 # KHELAYON: Database Design
 
-**Version:** 0.5 (draft)
+**Version:** 0.6 (draft)
 **Status:** Milestone 1 tables are APPROVED as a design, and migrations 0001 and 0002 have been run and tested on the TEST Supabase project only (13/13 access checks passed). Nothing exists on a live project yet.
 
 ## 1. Plain-language idea
@@ -129,12 +129,25 @@ Decisions:
 
 Migration files: `20261206000000_milestone1_foundation.sql` (tables, rules, signup automation) and `20261206000100_milestone1_grants.sql` (minimum table permissions). Status: run and tested on the TEST project only.
 
+## 11b. Tournament details (migration 0004, run and tested on the TEST project)
+
+New `tournaments` columns: description (max 2000 chars), registration_deadline, format (single_elimination or round_robin), participant_type (team, individual or pair), entry_fee (not negative), entry_fee_currency (default BDT), entry_fee_notes (max 500, describe the fee only, never account numbers), venue_notes (max 500, free text until venue records exist).
+
+Database-level rules: football and cricket allow only teams; badminton allows individuals or pairs; registration deadline cannot be after the start date; names have no leading or trailing spaces and at least 2 characters.
+
+Audit: a database trigger writes `tournament.created` and `tournament.updated` entries (with the list of changed fields) to audit_logs. Browsers still cannot read or write audit_logs.
+
+Access note: published tournaments are readable by everyone, including signed-in users. Any "my tournaments" list must therefore filter by the user's workspaces explicitly (tested).
+
+Migration file: `20261210000000_tournament_details.sql`.
+
 ## 11a. Next step
 
 Build the Next.js app foundation on top of this database (login and workspace pages), testing each piece.
 
 ## 12. Document history
 
+- 0.6: tournament details migration (0004) run and tested on the TEST project.
 - 0.5: migrations run and tested on the TEST project; grants migration added.
 - 0.4: Milestone 1 tables approved; draft migration prepared.
 - 0.3: scorekeeper links support two modes (signed-in default, link-only with extra limits).
