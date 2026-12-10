@@ -2,6 +2,11 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-10: Tournament details migration
+- Plan for the next milestone approved (fix font build, tournament details migration, dashboard shell, tournament list and 3-step creation flow, detail page and settings, then landing page redesign).
+- Migration 0004 run on the TEST project; 15/15 access and rule checks PASS.
+- Known: the Phase 1 design and Phase 2a components failed to build on Vercel because of a wrong font name (Big Shoulders Display does not exist; the font is named Big Shoulders). A corrected layout.tsx was provided; deployment of it is not yet confirmed.
+
 ## 2026-12-08: Website connected to test database
 - Next.js 16 project created in the `web` folder (via GitHub Codespaces), deployed on Vercel from GitHub.
 - Vercel root directory set to `web`. Two NEXT_PUBLIC_ variables (Supabase URL and publishable key, type Config) added for the TEST Supabase project.
