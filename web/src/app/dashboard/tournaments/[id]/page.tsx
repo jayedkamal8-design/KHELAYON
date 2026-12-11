@@ -1,0 +1,122 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getWorkspaces } from "@/lib/tournaments";
+import { StatusChip } from "@/components/product/StatusChip";
+import {
+  TOURNAMENT_COLUMNS,
+  chipStatus,
+  formatDate,
+  formatFee,
+  formatInfo,
+  participantLabel,
+  sportInfo,
+  type Tournament,
+} from "@/lib/tournamentMeta";
+
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="border-b border-line py-3">
+      <dt className="text-[11px] font-semibold uppercase tracking-widest text-muted">
+        {label}
+      </dt>
+      <dd className="mt-1 whitespace-pre-line">{value}</dd>
+    </div>
+  );
+}
+
+async function Detail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+
+  const supabase = await createClient();
+  const workspaces = await getWorkspaces(supabase);
+
+  // Only tournaments in the user's own workspaces. Published tournaments of
+  // other organizers are publicly readable, so this filter is required.
+  const { data, error } = await supabase
+    .from("tournaments")
+    .select(TOURNAMENT_COLUMNS)
+    .eq("id", id)
+    .in(
+      "organization_id",
+      workspaces.map((w) => w.id)
+    )
+    .maybeSingle();
+
+  if (error) throw new Error("Could not load tournament");
+  if (!data) notFound();
+  const t = data as unknown as Tournament;
+  const sport = sportInfo(t.sport);
+
+  return (
+    <div className="space-y-10">
+      <div>
+        <Link href="/dashboard/tournaments" className="text-sm font-semibold underline">
+          Back to tournaments
+        </Link>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <StatusChip status={chipStatus(t.status)} />
+          <span className="flex items-center gap-2 text-sm text-muted">
+            <span aria-hidden className={`h-2.5 w-2.5 ${sport?.dot ?? "bg-muted"}`} />
+            {sport?.label ?? t.sport}
+          </span>
+        </div>
+        <h1 className="mt-2 font-display text-5xl font-black uppercase leading-none tracking-tight">
+          {t.name}
+        </h1>
+      </div>
+
+      {t.description && (
+        <p className="max-w-2xl whitespace-pre-line text-ink-2">{t.description}</p>
+      )}
+
+      <section aria-labelledby="details">
+        <h2
+          id="details"
+          className="text-xs font-semibold uppercase tracking-widest text-muted"
+        >
+          Details
+        </h2>
+        <dl className="mt-2 grid border-t border-ink/20 sm:grid-cols-2 sm:gap-x-10">
+          <Fact label="Competition format" value={formatInfo(t.format)?.label ?? t.format} />
+          <Fact label="Participants" value={participantLabel(t.participant_type)} />
+          <Fact label="Starts" value={formatDate(t.start_date)} />
+          <Fact label="Ends" value={formatDate(t.end_date)} />
+          <Fact label="Registration closes" value={formatDate(t.registration_deadline)} />
+          <Fact label="Entry fee" value={formatFee(t.entry_fee, t.entry_fee_currency)} />
+          <Fact label="Fee notes" value={t.entry_fee_notes ?? "Not set"} />
+          <Fact label="Venue" value={t.venue_notes ?? "Not set"} />
+        </dl>
+      </section>
+
+      <section aria-labelledby="later" className="border border-line bg-surface p-5">
+        <h2 id="later" className="font-semibold">
+          Not available yet
+        </h2>
+        <p className="mt-1 max-w-xl text-sm text-muted">
+          Registration, fixtures, scoring and the public tournament page are not
+          built yet. This tournament is saved as a draft with the details above.
+          Its reserved public address is <code>/t/{t.slug}</code>, but that page
+          does not exist yet.
+        </p>
+      </section>
+    </div>
+  );
+}
+
+export default function TournamentDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+      <Detail params={params} />
+    </Suspense>
+  );
+}
