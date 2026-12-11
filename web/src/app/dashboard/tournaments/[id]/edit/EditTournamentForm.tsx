@@ -1,0 +1,207 @@
+"use client";
+
+import { useActionState, useEffect, useState } from "react";
+import Link from "next/link";
+import { Button } from "@/components/Button";
+import { Field, inputClass, textareaClass } from "@/components/dashboard/FormField";
+import { updateTournament } from "../actions";
+import {
+  formatInfo,
+  participantLabel,
+  sportInfo,
+  type Tournament,
+} from "@/lib/tournamentMeta";
+import {
+  validate,
+  type CreateState,
+  type FieldErrors,
+  type FormValues,
+} from "@/lib/tournamentValidation";
+
+const initialState: CreateState = { errors: {}, message: "" };
+
+export function EditTournamentForm({ t }: { t: Tournament }) {
+  const [state, formAction, pending] = useActionState(
+    updateTournament,
+    initialState
+  );
+  const [values, setValues] = useState({
+    name: t.name,
+    description: t.description ?? "",
+    startDate: t.start_date ?? "",
+    endDate: t.end_date ?? "",
+    registrationDeadline: t.registration_deadline ?? "",
+    entryFee: t.entry_fee === null ? "" : String(Number(t.entry_fee)),
+    entryFeeNotes: t.entry_fee_notes ?? "",
+    venueNotes: t.venue_notes ?? "",
+  });
+  const [errors, setErrors] = useState<FieldErrors>({});
+
+  useEffect(() => {
+    if (Object.keys(state.errors).length > 0) setErrors(state.errors);
+  }, [state]);
+
+  function set(key: keyof typeof values, value: string) {
+    setValues((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const rest = { ...prev };
+      delete rest[key];
+      return rest;
+    });
+  }
+
+  function checkBeforeSubmit(e: { preventDefault: () => void }) {
+    const full: FormValues = {
+      ...values,
+      sport: t.sport,
+      format: t.format,
+      participantType: t.participant_type,
+    };
+    const found = validate(full, "all");
+    if (Object.keys(found).length > 0) {
+      e.preventDefault();
+      setErrors(found);
+    }
+  }
+
+  return (
+    <form action={formAction} onSubmit={checkBeforeSubmit} noValidate className="space-y-8">
+      <input type="hidden" name="id" value={t.id} />
+
+      <div className="border border-line bg-surface p-4 text-sm">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-muted">
+          Fixed after creation
+        </p>
+        <p className="mt-1">
+          {sportInfo(t.sport)?.label ?? t.sport} ·{" "}
+          {formatInfo(t.format)?.label ?? t.format} ·{" "}
+          {participantLabel(t.participant_type)}
+        </p>
+      </div>
+
+      <Field label="Tournament name" htmlFor="name" error={errors.name}>
+        <input
+          id="name"
+          name="name"
+          type="text"
+          maxLength={160}
+          value={values.name}
+          onChange={(e) => set("name", e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+
+      <Field label="Description (optional)" htmlFor="description" error={errors.description}>
+        <textarea
+          id="description"
+          name="description"
+          rows={4}
+          maxLength={2000}
+          value={values.description}
+          onChange={(e) => set("description", e.target.value)}
+          className={textareaClass}
+        />
+      </Field>
+
+      <div className="grid gap-6 sm:grid-cols-3">
+        <Field label="Start date" htmlFor="startDate" error={errors.startDate}>
+          <input
+            id="startDate"
+            name="startDate"
+            type="date"
+            value={values.startDate}
+            onChange={(e) => set("startDate", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="End date" htmlFor="endDate" error={errors.endDate}>
+          <input
+            id="endDate"
+            name="endDate"
+            type="date"
+            value={values.endDate}
+            onChange={(e) => set("endDate", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field
+          label="Registration closes"
+          htmlFor="registrationDeadline"
+          error={errors.registrationDeadline}
+        >
+          <input
+            id="registrationDeadline"
+            name="registrationDeadline"
+            type="date"
+            value={values.registrationDeadline}
+            onChange={(e) => set("registrationDeadline", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      </div>
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Field
+          label="Entry fee in BDT (optional)"
+          htmlFor="entryFee"
+          error={errors.entryFee}
+          hint="Leave empty if not decided. Enter 0 for a free tournament."
+        >
+          <input
+            id="entryFee"
+            name="entryFee"
+            type="text"
+            inputMode="decimal"
+            value={values.entryFee}
+            onChange={(e) => set("entryFee", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field
+          label="Fee notes (optional)"
+          htmlFor="entryFeeNotes"
+          error={errors.entryFeeNotes}
+          hint="Describe the fee only. Do not enter bank or wallet account numbers."
+        >
+          <input
+            id="entryFeeNotes"
+            name="entryFeeNotes"
+            type="text"
+            maxLength={500}
+            value={values.entryFeeNotes}
+            onChange={(e) => set("entryFeeNotes", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      </div>
+
+      <Field label="Venue information (optional)" htmlFor="venueNotes" error={errors.venueNotes}>
+        <textarea
+          id="venueNotes"
+          name="venueNotes"
+          rows={3}
+          maxLength={500}
+          value={values.venueNotes}
+          onChange={(e) => set("venueNotes", e.target.value)}
+          className={textareaClass}
+        />
+      </Field>
+
+      {state.message && (
+        <p role="alert" className="text-sm font-semibold text-danger">
+          {state.message}
+        </p>
+      )}
+
+      <div className="flex items-center justify-between border-t border-line pt-6">
+        <Link href={`/dashboard/tournaments/${t.id}`} className="text-sm font-semibold underline">
+          Cancel
+        </Link>
+        <Button type="submit" variant="accent" disabled={pending}>
+          {pending ? "Saving..." : "Save changes"}
+        </Button>
+      </div>
+    </form>
+  );
+}

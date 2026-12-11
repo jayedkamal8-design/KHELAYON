@@ -3,7 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaces } from "@/lib/tournaments";
+import { UUID_PATTERN } from "@/lib/formState";
+import { ButtonLink } from "@/components/Button";
 import { StatusChip } from "@/components/product/StatusChip";
+import { PublishControls } from "./PublishControls";
 import {
   TOURNAMENT_COLUMNS,
   chipStatus,
@@ -14,9 +17,6 @@ import {
   sportInfo,
   type Tournament,
 } from "@/lib/tournamentMeta";
-
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -31,7 +31,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!UUID.test(id)) notFound();
+  if (!UUID_PATTERN.test(id)) notFound();
 
   const supabase = await createClient();
   const workspaces = await getWorkspaces(supabase);
@@ -66,14 +66,21 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
             {sport?.label ?? t.sport}
           </span>
         </div>
-        <h1 className="mt-2 font-display text-5xl font-black uppercase leading-none tracking-tight">
-          {t.name}
-        </h1>
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+          <h1 className="font-display text-5xl font-black uppercase leading-none tracking-tight">
+            {t.name}
+          </h1>
+          <ButtonLink href={`/dashboard/tournaments/${t.id}/edit`} variant="secondary">
+            Edit details
+          </ButtonLink>
+        </div>
       </div>
 
       {t.description && (
         <p className="max-w-2xl whitespace-pre-line text-ink-2">{t.description}</p>
       )}
+
+      <PublishControls key={t.status} id={t.id} status={t.status} slug={t.slug} />
 
       <section aria-labelledby="details">
         <h2
@@ -99,10 +106,9 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           Not available yet
         </h2>
         <p className="mt-1 max-w-xl text-sm text-muted">
-          Registration, fixtures, scoring and the public tournament page are not
-          built yet. This tournament is saved as a draft with the details above.
-          Its reserved public address is <code>/t/{t.slug}</code>, but that page
-          does not exist yet.
+          Registration, fixtures and scoring are not built yet. Sport,
+          competition format and participant type cannot be changed after
+          creation because fixtures will depend on them.
         </p>
       </section>
     </div>

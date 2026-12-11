@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Plus, Trophy } from "lucide-react";
+import { LayoutGrid, Plus, Settings, Trophy } from "lucide-react";
 
 const items = [
   { href: "/dashboard", label: "Overview", icon: LayoutGrid },
   { href: "/dashboard/tournaments", label: "Tournaments", icon: Trophy },
-  { href: "/dashboard/tournaments/new", label: "New tournament", icon: Plus },
+  { href: "/dashboard/tournaments/new", label: "New", icon: Plus },
+  { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
 function isActive(pathname: string, href: string): boolean {
@@ -40,7 +41,7 @@ export function SidebarNav() {
                 }`}
               >
                 <Icon size={18} aria-hidden />
-                {label}
+                {label === "New" ? "New tournament" : label}
               </Link>
             </li>
           );
@@ -57,7 +58,7 @@ export function MobileTabs() {
       aria-label="Dashboard"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-night-line bg-night lg:hidden"
     >
-      <ul className="grid grid-cols-3">
+      <ul className="grid grid-cols-4">
         {items.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
