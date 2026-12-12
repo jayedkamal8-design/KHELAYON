@@ -18,10 +18,6 @@ const comingLater = [
     title: "Recent results",
     text: "Results appear here once scoring is available.",
   },
-  {
-    title: "Registrations",
-    text: "Entries appear here once registration is available.",
-  },
 ];
 
 async function Overview() {
@@ -32,6 +28,19 @@ async function Overview() {
     workspaces.map((w) => w.id)
   );
   const drafts = tournaments.filter((t) => t.status === "draft");
+
+  let awaitingReview = 0;
+  if (tournaments.length > 0) {
+    const { count } = await supabase
+      .from("entries")
+      .select("id", { count: "exact", head: true })
+      .in(
+        "tournament_id",
+        tournaments.map((t) => t.id)
+      )
+      .eq("status", "submitted");
+    awaitingReview = count ?? 0;
+  }
   const recent = tournaments.slice(0, 5);
 
   return (
@@ -61,19 +70,35 @@ async function Overview() {
               </Link>
               .
             </p>
-          ) : drafts.length > 0 ? (
-            <p>
-              <span className="font-display text-2xl font-black tabular-nums">
-                {drafts.length}
-              </span>{" "}
-              {drafts.length === 1 ? "tournament is" : "tournaments are"} still
-              in draft.{" "}
-              <Link href="/dashboard/tournaments" className="font-semibold underline">
-                View tournaments
-              </Link>
-            </p>
-          ) : (
+          ) : drafts.length === 0 && awaitingReview === 0 ? (
             <p>Nothing needs your attention.</p>
+          ) : (
+            <ul className="space-y-2">
+              {awaitingReview > 0 && (
+                <li>
+                  <span className="font-display text-2xl font-black tabular-nums">
+                    {awaitingReview}
+                  </span>{" "}
+                  {awaitingReview === 1 ? "entry is" : "entries are"} awaiting
+                  review.{" "}
+                  <Link href="/dashboard/tournaments" className="font-semibold underline">
+                    Open a tournament
+                  </Link>
+                </li>
+              )}
+              {drafts.length > 0 && (
+                <li>
+                  <span className="font-display text-2xl font-black tabular-nums">
+                    {drafts.length}
+                  </span>{" "}
+                  {drafts.length === 1 ? "tournament is" : "tournaments are"} still
+                  in draft.{" "}
+                  <Link href="/dashboard/tournaments" className="font-semibold underline">
+                    View tournaments
+                  </Link>
+                </li>
+              )}
+            </ul>
           )}
         </div>
       </section>

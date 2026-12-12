@@ -6,7 +6,6 @@ import { Logo } from "@/components/Logo";
 import { MobileTabs, SidebarNav } from "@/components/dashboard/DashboardNav";
 
 const comingLater = [
-  "Registrations",
   "Fixtures",
   "Match centre",
   "Standings",

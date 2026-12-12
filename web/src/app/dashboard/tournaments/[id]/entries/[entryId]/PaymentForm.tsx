@@ -1,0 +1,172 @@
+"use client";
+
+import { useActionState, useEffect, useState } from "react";
+import { Button } from "@/components/Button";
+import { Field, inputClass } from "@/components/dashboard/FormField";
+import { PAYMENT_METHODS } from "@/lib/entryMeta";
+import {
+  validatePayment,
+  type PaymentFieldErrors,
+  type PaymentFormState,
+  type PaymentFormValues,
+} from "@/lib/entryValidation";
+import { recordPayment } from "./actions";
+
+const initialState: PaymentFormState = { ok: false, message: "", errors: {} };
+
+const blank: PaymentFormValues = {
+  kind: "payment",
+  amount: "",
+  method: "cash",
+  paidOn: "",
+  reference: "",
+  notes: "",
+};
+
+export function PaymentForm({
+  tournamentId,
+  entryId,
+  currency,
+}: {
+  tournamentId: string;
+  entryId: string;
+  currency: string;
+}) {
+  const [state, formAction, pending] = useActionState(recordPayment, initialState);
+  const [values, setValues] = useState<PaymentFormValues>(blank);
+  const [errors, setErrors] = useState<PaymentFieldErrors>({});
+
+  // Default the date to today (in the browser's own timezone).
+  useEffect(() => {
+    setValues((prev) =>
+      prev.paidOn ? prev : { ...prev, paidOn: new Date().toLocaleDateString("en-CA") }
+    );
+  }, []);
+
+  useEffect(() => {
+    if (Object.keys(state.errors).length > 0) setErrors(state.errors);
+    if (state.ok) {
+      setValues({ ...blank, paidOn: new Date().toLocaleDateString("en-CA") });
+      setErrors({});
+    }
+  }, [state]);
+
+  function set(key: keyof PaymentFormValues, value: string) {
+    setValues((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const rest = { ...prev };
+      delete rest[key];
+      return rest;
+    });
+  }
+
+  function checkBeforeSubmit(e: { preventDefault: () => void }) {
+    const found = validatePayment(values);
+    if (Object.keys(found).length > 0) {
+      e.preventDefault();
+      setErrors(found);
+    }
+  }
+
+  return (
+    <form action={formAction} onSubmit={checkBeforeSubmit} noValidate className="space-y-5">
+      <input type="hidden" name="tournamentId" value={tournamentId} />
+      <input type="hidden" name="entryId" value={entryId} />
+
+      <div className="grid gap-5 sm:grid-cols-4">
+        <Field label="Type" htmlFor="kind" error={errors.kind}>
+          <select
+            id="kind"
+            name="kind"
+            value={values.kind}
+            onChange={(e) => set("kind", e.target.value)}
+            className={inputClass}
+          >
+            <option value="payment">Payment received</option>
+            <option value="refund">Refund given</option>
+          </select>
+        </Field>
+        <Field label={`Amount (${currency})`} htmlFor="amount" error={errors.amount}>
+          <input
+            id="amount"
+            name="amount"
+            type="text"
+            inputMode="decimal"
+            value={values.amount}
+            onChange={(e) => set("amount", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Method" htmlFor="method" error={errors.method}>
+          <select
+            id="method"
+            name="method"
+            value={values.method}
+            onChange={(e) => set("method", e.target.value)}
+            className={inputClass}
+          >
+            {PAYMENT_METHODS.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Date" htmlFor="paidOn" error={errors.paidOn}>
+          <input
+            id="paidOn"
+            name="paidOn"
+            type="date"
+            value={values.paidOn}
+            onChange={(e) => set("paidOn", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field
+          label="Transaction reference (optional)"
+          htmlFor="reference"
+          error={errors.reference}
+          hint="A transaction ID only. Never enter card, bank or wallet account numbers."
+        >
+          <input
+            id="reference"
+            name="reference"
+            type="text"
+            maxLength={100}
+            value={values.reference}
+            onChange={(e) => set("reference", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Notes (optional)" htmlFor="payNotes" error={errors.notes}>
+          <input
+            id="payNotes"
+            name="notes"
+            type="text"
+            maxLength={300}
+            value={values.notes}
+            onChange={(e) => set("notes", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      </div>
+
+      {state.message && (
+        <p
+          role={state.ok ? "status" : "alert"}
+          className={`text-sm font-semibold ${state.ok ? "text-success" : "text-danger"}`}
+        >
+          {state.message}
+        </p>
+      )}
+
+      <Button type="submit" variant="accent" disabled={pending}>
+        {pending ? "Recording..." : "Record"}
+      </Button>
+    </form>
+  );
+}

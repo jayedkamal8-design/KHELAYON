@@ -53,6 +53,13 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const t = data as unknown as Tournament;
   const sport = sportInfo(t.sport);
 
+  const { data: entryRows } = await supabase
+    .from("entries")
+    .select("status")
+    .eq("tournament_id", t.id);
+  const entryStatuses = ((entryRows ?? []) as { status: string }[]).map((r) => r.status);
+  const awaitingReview = entryStatuses.filter((x) => x === "submitted").length;
+
   return (
     <div className="space-y-10">
       <div>
@@ -82,6 +89,25 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
 
       <PublishControls key={t.status} id={t.id} status={t.status} slug={t.slug} />
 
+      <section aria-labelledby="registrations" className="border border-line bg-surface p-5">
+        <h2 id="registrations" className="font-semibold">
+          Registrations
+        </h2>
+        <p className="mt-1 text-sm text-ink-2">
+          {entryStatuses.length === 0
+            ? "No entries yet."
+            : `${entryStatuses.length} ${entryStatuses.length === 1 ? "entry" : "entries"}, ${awaitingReview} awaiting review.`}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <ButtonLink href={`/dashboard/tournaments/${t.id}/entries`} variant="primary">
+            Manage entries
+          </ButtonLink>
+          <ButtonLink href={`/dashboard/tournaments/${t.id}/entries/new`} variant="secondary">
+            Add entry
+          </ButtonLink>
+        </div>
+      </section>
+
       <section aria-labelledby="details">
         <h2
           id="details"
@@ -106,7 +132,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           Not available yet
         </h2>
         <p className="mt-1 max-w-xl text-sm text-muted">
-          Registration, fixtures and scoring are not built yet. Sport,
+          Online registration for participants, fixtures and scoring are not built yet. Sport,
           competition format and participant type cannot be changed after
           creation because fixtures will depend on them.
         </p>
