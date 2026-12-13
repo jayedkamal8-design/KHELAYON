@@ -33,3 +33,11 @@
 - **What was run:** `20261210000000_tournament_details.sql`, then `milestone2_tournament_tests.sql`.
 - **Result:** 15 of 15 checks PASS on the first run (setup; valid creation with all new fields; rejection of football with pair entries, unknown format, negative fee, deadline after start, over-long description, padded name; owner can edit; another user cannot edit or create in someone else's workspace; the unfiltered published-tournament read is visible to others while a workspace-filtered list is not; creation and edits write audit entries).
 - **Limits:** SQL with simulated roles, not through the website. The website does not use the new fields yet. Not run on any live project.
+
+### 2026-12-11 to 12-13: registration, fixtures and results
+- **Registration (migration 0005, milestone3_registration_tests.sql, 30 checks):** reported by the founder as passing on the TEST project, along with the registration screens. Not independently verified by Claude.
+- **Fixtures (migration 0006, milestone4_fixtures_tests.sql, 29 checks):** reported by the founder as passing on the TEST project, along with the fixtures screens. Not independently verified by Claude.
+- **Results (migration 0007, milestone5_results_tests.sql, 30 checks):** written, NOT YET RUN.
+- **Offline logic checks run by Claude (no database, no browser):** 31 on tournament validation and formatting; 43 on payment status, entry and payment validation; 484 on the fixture generator (round robin and knockout for 2 to 33 entries, determinism, byes, bracket links); 16 on fixture display; 66 on result rules, retirements, standings for all three sports and result text (re-run in full after fixing the retirement scoring bug).
+- **Type checks:** all batches type-check against stubbed framework types. Real `npm run build` runs were done by the founder, not by Claude.
+- **Limits:** SQL tests simulate users inside the database. There are no automated browser tests. Mobile and visual checks are manual.
