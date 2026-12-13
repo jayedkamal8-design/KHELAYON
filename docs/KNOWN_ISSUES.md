@@ -27,3 +27,23 @@
 
 ## Bugs
 None yet. No code exists.
+
+
+## Status update 2026-12-13
+
+Resolved: the font build error (Big Shoulders) and deployment of the redesign and organizer batches, as reported by the founder.
+
+### Not built yet
+- Online registration form for participants, CSV import and export, maximum entries and waitlist rules, reusable team directory, squads and lineups.
+- Match dates, times, venues and scheduling; assigning scorekeepers to specific matches; scorekeeper and invitation links.
+- Detailed live scoring (ball by ball, rally by rally); cricket net run rate; football walkovers do not add goals.
+- Editing fixtures by hand; the sport, format and participant type of a tournament cannot change after creation.
+- Per-tournament tie-breaker settings (tie-breakers are fixed per sport in code); tied teams are not given shared ranks.
+- Organization workspaces beyond the automatic personal one; production Supabase project (everything runs on the TEST project).
+- Media Studio, notifications, awards, double elimination, Swiss and group stages.
+
+### Known rough edges
+- The result screens show Confirm and Reject buttons to everyone with access; the database refuses them for people without permission, and the screen shows the reason.
+- Scorekeepers can enter results but cannot see entry names on organizer pages (entries are visible to registration roles only).
+- Draft tournaments with fixtures show names only after publishing; the dashboard shows names to organizers.
+- The migration for results (0007) is written but has not been run or tested.
