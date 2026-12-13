@@ -3,6 +3,11 @@
 All notable changes, newest first.
 
 ## [Unreleased]
+- Results: result entry, confirmation workflow, knockout advancement, calculated standings and public results (migration 0007 drafted; not yet run).
+- Fixtures: round-robin and single-elimination generation with preview, safe creation and reset, public fixtures list.
+- Registration: entries for teams, individuals and pairs, status workflow, manual payment ledger.
+- Organizer dashboard: shell, overview, tournament list, three-step creation, detail, edit, publish, settings.
+- Public tournament page. Landing page redesign. Google sign-in.
 - Database: tournament details migration (description, registration deadline, format, participant type, entry fee, fee notes, venue notes, cross-field rules, audit trigger); passed 15/15 checks on the TEST project.
 - Web: Next.js 16 + Tailwind project added in `web/`; Supabase client helper (`web/src/lib/supabase.ts`); home page shows a live database connection check. Deployed on Vercel (test database).
 - Database: Milestone 1 migrations (tables, access rules, signup automation, grants) and access-rule test script added; passed 13/13 checks on the TEST project.
