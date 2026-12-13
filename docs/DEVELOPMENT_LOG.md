@@ -2,6 +2,17 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-13: Results
+- Founder reported batches A to D (dashboard and tournaments, edit and publish and settings, registration, fixtures) as working.
+- Wrote batch E and migration 0007: result entry with confirmation, rejection and reopening, knockout advancement, calculated standings, public results. Not yet run.
+- Fixed during offline testing: a retired badminton player's unfinished game was counted as a game won; it no longer is.
+
+## 2026-12-12: Fixtures
+- Fixture generator written and tested offline (484 checks). Migration 0006: matches, create and reset functions, public fixtures.
+
+## 2026-12-11: Registration
+- Migration 0005: participants, teams, entries, manual payments, add_entry function, audit triggers. Organizer screens for entries, adding entries, status changes and a payment ledger.
+
 ## 2026-12-10: Tournament details migration
 - Plan for the next milestone approved (fix font build, tournament details migration, dashboard shell, tournament list and 3-step creation flow, detail page and settings, then landing page redesign).
 - Migration 0004 run on the TEST project; 15/15 access and rule checks PASS.
