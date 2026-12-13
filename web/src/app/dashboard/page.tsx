@@ -30,6 +30,7 @@ async function Overview() {
   const drafts = tournaments.filter((t) => t.status === "draft");
 
   let awaitingReview = 0;
+  let awaitingResults = 0;
   if (tournaments.length > 0) {
     const { count } = await supabase
       .from("entries")
@@ -40,6 +41,16 @@ async function Overview() {
       )
       .eq("status", "submitted");
     awaitingReview = count ?? 0;
+
+    const { count: waiting } = await supabase
+      .from("matches")
+      .select("id", { count: "exact", head: true })
+      .in(
+        "tournament_id",
+        tournaments.map((t) => t.id)
+      )
+      .eq("status", "awaiting_confirmation");
+    awaitingResults = waiting ?? 0;
   }
   const recent = tournaments.slice(0, 5);
 
@@ -70,7 +81,7 @@ async function Overview() {
               </Link>
               .
             </p>
-          ) : drafts.length === 0 && awaitingReview === 0 ? (
+          ) : drafts.length === 0 && awaitingReview === 0 && awaitingResults === 0 ? (
             <p>Nothing needs your attention.</p>
           ) : (
             <ul className="space-y-2">
@@ -81,6 +92,18 @@ async function Overview() {
                   </span>{" "}
                   {awaitingReview === 1 ? "entry is" : "entries are"} awaiting
                   review.{" "}
+                  <Link href="/dashboard/tournaments" className="font-semibold underline">
+                    Open a tournament
+                  </Link>
+                </li>
+              )}
+              {awaitingResults > 0 && (
+                <li>
+                  <span className="font-display text-2xl font-black tabular-nums">
+                    {awaitingResults}
+                  </span>{" "}
+                  {awaitingResults === 1 ? "result is" : "results are"} waiting for
+                  confirmation.{" "}
                   <Link href="/dashboard/tournaments" className="font-semibold underline">
                     Open a tournament
                   </Link>

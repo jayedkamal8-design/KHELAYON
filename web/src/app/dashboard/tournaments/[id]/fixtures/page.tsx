@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/dashboard/EmptyState";
 import { RoundList } from "@/components/dashboard/RoundList";
 import { ENTRY_SELECT, entryName, type EntryRow } from "@/lib/entryMeta";
 import { formatInfo } from "@/lib/tournamentMeta";
+import { resultText, type ResultLike } from "@/lib/resultDisplay";
 import {
   defaultSeed,
   fingerprint,
@@ -63,6 +64,21 @@ async function FixturesLoader({
   if (entryError) throw new Error("Could not load entries");
   const entries = (entryData ?? []) as unknown as EntryRow[];
   const nameById = new Map(entries.map((e) => [e.id, entryName(e)]));
+
+  const resultTextById = new Map<string, string>();
+  if (saved.length > 0) {
+    const { data: resData, error: resError } = await supabase
+      .from("match_results")
+      .select("match_id, outcome, decided_by, home_score, away_score, details")
+      .in(
+        "match_id",
+        saved.map((m) => m.id)
+      );
+    if (resError) throw new Error("Could not load results");
+    for (const r of (resData ?? []) as unknown as (ResultLike & { match_id: string })[]) {
+      resultTextById.set(r.match_id, resultText(t.sport, r));
+    }
+  }
   const labelOf = (entryId: string) => nameById.get(entryId) ?? "Unknown entry";
 
   const format = formatInfo(t.format)?.label ?? t.format;
@@ -85,10 +101,15 @@ async function FixturesLoader({
       <div className="space-y-10">
         {header}
         <p className="text-sm text-ink-2">
-          {saved.length} {saved.length === 1 ? "match" : "matches"} saved. Scores,
-          dates and venues are not available yet.
+          {saved.length} {saved.length === 1 ? "match" : "matches"} saved. Open a
+          match to enter its result. Dates and venues are not available yet.
         </p>
-        <RoundList rounds={savedRounds(saved, t.format, labelOf)} />
+        <RoundList
+          rounds={savedRounds(saved, t.format, labelOf, {
+            hrefFor: (matchId) => `/dashboard/tournaments/${t.id}/matches/${matchId}`,
+            scoreFor: (matchId) => resultTextById.get(matchId),
+          })}
+        />
         {canReset ? (
           <ResetFixtures tournamentId={t.id} />
         ) : (

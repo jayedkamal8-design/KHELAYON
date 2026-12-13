@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { DisplayRound } from "@/lib/fixtureDisplay";
 
 export function RoundList({ rounds }: { rounds: DisplayRound[] }) {
@@ -12,18 +13,33 @@ export function RoundList({ rounds }: { rounds: DisplayRound[] }) {
             {r.matches.map((m) => (
               <li
                 key={m.key}
-                className="grid gap-1 border-b border-line py-3 sm:grid-cols-[8rem_1fr_6rem] sm:items-center sm:gap-4"
+                className="grid gap-1 border-b border-line py-3 sm:grid-cols-[8rem_1fr_10rem] sm:items-center sm:gap-4"
               >
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                  {m.title}
+                  {m.href ? (
+                    <Link href={m.href} className="underline">
+                      {m.title}
+                    </Link>
+                  ) : (
+                    m.title
+                  )}
                 </span>
                 <span className="flex items-center gap-3 font-medium">
                   <span className="flex-1 text-right">{m.home}</span>
-                  <span className="text-sm font-semibold text-muted">v</span>
+                  <span className="min-w-[2.5rem] text-center text-sm font-semibold text-muted">
+                    v
+                  </span>
                   <span className="flex-1">{m.away}</span>
                 </span>
-                <span className="text-xs capitalize text-muted">
-                  {m.status ? m.status.replace(/_/g, " ") : ""}
+                <span className="text-xs text-muted">
+                  {m.score ? (
+                    <span className="block font-display text-lg font-extrabold text-ink tabular-nums">
+                      {m.score}
+                    </span>
+                  ) : null}
+                  <span className="capitalize">
+                    {m.status ? m.status.replace(/_/g, " ") : ""}
+                  </span>
                 </span>
               </li>
             ))}

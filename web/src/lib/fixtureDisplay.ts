@@ -6,6 +6,8 @@ export type DisplayMatch = {
   home: string;
   away: string;
   status?: string;
+  href?: string;
+  score?: string;
 };
 
 export type DisplayRound = {
@@ -29,13 +31,13 @@ export type SavedMatch = {
 export const SAVED_MATCH_COLUMNS =
   "id, round, match_no, round_label, status, home_entry_id, away_entry_id, home_source_match_id, away_source_match_id";
 
-function titleFor(format: string, label: string, matchNo: number): string {
+export function matchTitle(format: string, label: string, matchNo: number): string {
   if (label === "Final") return "Final";
   if (format === "round_robin") return `Match ${matchNo}`;
   return `${label} ${matchNo}`;
 }
 
-function winnerOf(label: string, matchNo: number): string {
+export function winnerOf(label: string, matchNo: number): string {
   return label === "Final" ? "Winner of the Final" : `Winner of ${label} ${matchNo}`;
 }
 
@@ -65,7 +67,7 @@ export function previewRounds(
     const r = rounds.get(m.round) ?? { round: m.round, label: m.roundLabel, matches: [] };
     r.matches.push({
       key: `${m.round}.${m.matchNo}`,
-      title: titleFor(format, m.roundLabel, m.matchNo),
+      title: matchTitle(format, m.roundLabel, m.matchNo),
       home: side(m.homeEntryId, m.homeSource),
       away: side(m.awayEntryId, m.awaySource),
     });
@@ -77,7 +79,11 @@ export function previewRounds(
 export function savedRounds(
   rows: SavedMatch[],
   format: string,
-  labelOf: (entryId: string) => string
+  labelOf: (entryId: string) => string,
+  extras?: {
+    hrefFor?: (matchId: string) => string;
+    scoreFor?: (matchId: string) => string | undefined;
+  }
 ): DisplayRound[] {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const side = (entryId: string | null, sourceId: string | null): string => {
@@ -94,10 +100,12 @@ export function savedRounds(
     const r = rounds.get(m.round) ?? { round: m.round, label: m.round_label, matches: [] };
     r.matches.push({
       key: m.id,
-      title: titleFor(format, m.round_label, m.match_no),
+      title: matchTitle(format, m.round_label, m.match_no),
       home: side(m.home_entry_id, m.home_source_match_id),
       away: side(m.away_entry_id, m.away_source_match_id),
       status: m.status,
+      href: extras?.hrefFor?.(m.id),
+      score: extras?.scoreFor?.(m.id),
     });
     rounds.set(m.round, r);
   }

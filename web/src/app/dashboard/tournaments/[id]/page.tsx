@@ -59,10 +59,14 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
     .eq("tournament_id", t.id);
   const entryStatuses = ((entryRows ?? []) as { status: string }[]).map((r) => r.status);
   const awaitingReview = entryStatuses.filter((x) => x === "submitted").length;
-  const { count: matchCount } = await supabase
+  const { data: matchRows } = await supabase
     .from("matches")
-    .select("id", { count: "exact", head: true })
+    .select("status")
     .eq("tournament_id", t.id);
+  const matchStatuses = ((matchRows ?? []) as { status: string }[]).map((r) => r.status);
+  const matchCount = matchStatuses.length;
+  const completedCount = matchStatuses.filter((x) => x === "completed").length;
+  const waitingCount = matchStatuses.filter((x) => x === "awaiting_confirmation").length;
   const approvedCount = entryStatuses.filter((x) => x === "approved").length;
 
   return (
@@ -134,6 +138,28 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </section>
 
+      {matchCount > 0 && (
+        <section aria-labelledby="results" className="border border-line bg-surface p-5">
+          <h2 id="results" className="font-semibold">
+            Results
+          </h2>
+          <p className="mt-1 text-sm text-ink-2">
+            {completedCount} of {matchCount} matches confirmed
+            {waitingCount > 0 ? `, ${waitingCount} waiting for confirmation` : ""}.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <ButtonLink href={`/dashboard/tournaments/${t.id}/fixtures`} variant="primary">
+              Enter results
+            </ButtonLink>
+            {t.format === "round_robin" && (
+              <ButtonLink href={`/dashboard/tournaments/${t.id}/standings`} variant="secondary">
+                Standings
+              </ButtonLink>
+            )}
+          </div>
+        </section>
+      )}
+
       <section aria-labelledby="details">
         <h2
           id="details"
@@ -158,7 +184,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           Not available yet
         </h2>
         <p className="mt-1 max-w-xl text-sm text-muted">
-          Online registration for participants, scheduling and scoring are not built yet. Sport,
+          Online registration for participants, scheduling and detailed live scoring are not built yet. Sport,
           competition format and participant type cannot be changed after
           creation because fixtures will depend on them.
         </p>
