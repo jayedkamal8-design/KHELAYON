@@ -57,3 +57,19 @@ Security review, functional, mobile and performance testing, a real tournament p
 - [ ] Step 3: tournament list and 3-step creation flow
 - [ ] Step 4: tournament detail page, workspace and profile settings
 - [ ] Step 5: landing page redesign from the approved components
+
+
+## Progress update 2026-12-13 (reported by the founder unless noted)
+- [x] Step 0: font fix deployed
+- [x] Step 2: dashboard shell with real tournament data
+- [x] Step 3: tournament list and 3-step creation
+- [x] Step 4: tournament detail, edit, publish, settings; public tournament page
+- [x] Step 5: landing page redesign
+- [x] Registration (entries, manual payments)
+- [x] Fixtures (round robin, single elimination, preview, reset, public list)
+- [ ] Results and standings (batch E and migration 0007 written, NOT yet run or tested)
+- [ ] Scheduling and venues; assignments for scorekeepers
+- [ ] Online registration form for participants
+- [ ] Detailed scoring (football events, cricket ball by ball, badminton rally points)
+- [ ] Media Studio, notifications, exports
+- [ ] Production Supabase project, security review, pilot
