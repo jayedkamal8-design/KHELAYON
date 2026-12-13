@@ -1,6 +1,6 @@
 # KHELAYON: Database Design
 
-**Version:** 0.6 (draft)
+**Version:** 0.7 (draft)
 **Status:** Milestone 1 tables are APPROVED as a design, and migrations 0001 and 0002 have been run and tested on the TEST Supabase project only (13/13 access checks passed). Nothing exists on a live project yet.
 
 ## 1. Plain-language idea
@@ -141,12 +141,38 @@ Access note: published tournaments are readable by everyone, including signed-in
 
 Migration file: `20261210000000_tournament_details.sql`.
 
+## 11c. Registration (migration 0005; reported as run and passing on the TEST project)
+
+Tables: `participants` (people), `teams`, `entries` (one registration in one tournament), `payments` (manual ledger).
+- A person, a team and an entry are separate records. An entry is a team, an individual or a pair, and must match the tournament's participant type (enforced by a trigger).
+- Entry statuses: draft, submitted, awaiting_review, awaiting_payment, approved, waitlisted, rejected, withdrawn, cancelled. Payment overrides: waived, disputed.
+- Payments are an append-only ledger (payment or refund, with method, date, optional transaction reference). They are recorded, never verified. No deletes. The payment status is calculated, not stored.
+- `add_entry()` creates the people, team and entry in one all-or-nothing step and rejects duplicates.
+- Access: tournament owner, manager, registration editor (and the workspace owner). Phone numbers are never public. Every change is audited.
+
+## 11d. Fixtures (migration 0006; reported as run and passing on the TEST project)
+
+- `matches`: round, match number, label, home and away entry (or the earlier match that feeds the side), status, scheduled time (unused yet).
+- `create_fixtures()` refuses to run if fixtures exist, checks every entry is an approved entry of the tournament, and saves everything or nothing. `reset_fixtures()` works only for the owner or manager and only while every match is still scheduled. Both are audited.
+- Matches cannot be written directly from the app.
+- `public_fixtures()` returns names only, for published tournaments only.
+- The fixture generator (round robin, optional double; single elimination with byes) is pure code and is tested offline. The same draw number always gives the same fixtures.
+
+## 11e. Results (migration 0007; DRAFT, NOT YET RUN)
+
+- `match_results`: outcome (home_win, away_win, draw, tie, no_result), how it was decided (normal, extra time, penalties, walkover, retirement), scores, details (badminton games, penalties, cricket runs and margin), notes, who entered and confirmed it.
+- Lifecycle: scheduled, then awaiting_confirmation, then completed. Scorekeepers, owners and managers can enter a result; only the owner or manager can confirm, reject or reopen. Nothing is final because a score was typed.
+- Confirming a knockout result moves the winner into the next match. Reopening removes it again, and is refused once the next round has started.
+- Standings are never stored: they are calculated from confirmed results in code. `public_results()` returns confirmed results of published tournaments, names only, without notes.
+- Not yet: cricket net run rate, detailed ball-by-ball or rally-by-rally scoring, per-tournament tie-breaker settings.
+
 ## 11a. Next step
 
 Build the Next.js app foundation on top of this database (login and workspace pages), testing each piece.
 
 ## 12. Document history
 
+- 0.7: registration, fixtures and results sections added (results migration drafted, not yet run).
 - 0.6: tournament details migration (0004) run and tested on the TEST project.
 - 0.5: migrations run and tested on the TEST project; grants migration added.
 - 0.4: Milestone 1 tables approved; draft migration prepared.
