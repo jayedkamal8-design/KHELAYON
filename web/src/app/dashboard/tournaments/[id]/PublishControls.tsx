@@ -62,7 +62,7 @@ export function PublishControls({
           <p className="max-w-xl text-sm text-ink-2">
             {published
               ? "Unpublishing hides the public page. The tournament and its details stay saved."
-              : "Publishing makes these details visible to anyone with the link: name, description, dates, registration deadline, entry fee and fee notes, and venue information. Registration, fixtures and results are not built yet."}
+              : "Publishing makes these details visible to anyone with the link: name, description, dates, registration deadline, entry fee and fee notes, and venue information. Once fixtures exist, the names of teams and players in the fixtures are public too. Phone numbers and payments are never shown."}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button

@@ -44,6 +44,22 @@ async function PublicTournament({ params }: { params: Promise<{ slug: string }> 
   const t = data as unknown as Tournament;
   const sport = sportInfo(t.sport);
 
+  const { data: fixtureData } = await supabase.rpc("public_fixtures", { p_slug: slug });
+  const fixtures = (fixtureData ?? []) as {
+    round: number;
+    match_no: number;
+    round_label: string;
+    home_name: string;
+    away_name: string;
+    status: string;
+  }[];
+  const rounds = new Map<number, { label: string; items: typeof fixtures }>();
+  for (const f of fixtures) {
+    const r = rounds.get(f.round) ?? { label: f.round_label, items: [] };
+    r.items.push(f);
+    rounds.set(f.round, r);
+  }
+
   return (
     <>
       <title>{`${t.name} | Khelayon`}</title>
@@ -78,8 +94,37 @@ async function PublicTournament({ params }: { params: Promise<{ slug: string }> 
           <Fact label="Venue" value={t.venue_notes ?? "Not set"} />
         </dl>
 
+        {rounds.size > 0 && (
+          <div className="mt-12">
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-muted">
+              Fixtures
+            </h2>
+            <div className="mt-4 space-y-8">
+              {[...rounds.entries()].map(([round, r]) => (
+                <section key={round} aria-label={r.label}>
+                  <h3 className="font-display text-xl font-extrabold uppercase tracking-wide">
+                    {r.label}
+                  </h3>
+                  <ul className="mt-2 border-t border-ink/20">
+                    {r.items.map((f) => (
+                      <li
+                        key={`${f.round}.${f.match_no}`}
+                        className="flex items-center gap-3 border-b border-line py-3 font-medium"
+                      >
+                        <span className="flex-1 text-right">{f.home_name}</span>
+                        <span className="text-sm font-semibold text-muted">v</span>
+                        <span className="flex-1">{f.away_name}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          </div>
+        )}
+
         <p className="mt-10 max-w-xl border border-line bg-surface p-5 text-sm text-muted">
-          Online registration, fixtures and results are not available on
+          Online registration, match times and results are not available on
           Khelayon yet. Contact the organizer for entry details.
         </p>
       </section>

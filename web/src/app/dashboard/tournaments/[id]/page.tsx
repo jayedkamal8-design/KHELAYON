@@ -59,6 +59,11 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
     .eq("tournament_id", t.id);
   const entryStatuses = ((entryRows ?? []) as { status: string }[]).map((r) => r.status);
   const awaitingReview = entryStatuses.filter((x) => x === "submitted").length;
+  const { count: matchCount } = await supabase
+    .from("matches")
+    .select("id", { count: "exact", head: true })
+    .eq("tournament_id", t.id);
+  const approvedCount = entryStatuses.filter((x) => x === "approved").length;
 
   return (
     <div className="space-y-10">
@@ -108,6 +113,27 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </section>
 
+      <section aria-labelledby="fixtures" className="border border-line bg-surface p-5">
+        <h2 id="fixtures" className="font-semibold">
+          Fixtures
+        </h2>
+        <p className="mt-1 text-sm text-ink-2">
+          {(matchCount ?? 0) > 0
+            ? `${matchCount} matches saved.`
+            : approvedCount < 2
+              ? "Approve at least 2 entries to generate fixtures."
+              : `Not generated yet. ${approvedCount} approved entries are ready.`}
+        </p>
+        <div className="mt-4">
+          <ButtonLink
+            href={`/dashboard/tournaments/${t.id}/fixtures`}
+            variant={(matchCount ?? 0) > 0 ? "secondary" : "primary"}
+          >
+            {(matchCount ?? 0) > 0 ? "View fixtures" : "Generate fixtures"}
+          </ButtonLink>
+        </div>
+      </section>
+
       <section aria-labelledby="details">
         <h2
           id="details"
@@ -132,7 +158,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           Not available yet
         </h2>
         <p className="mt-1 max-w-xl text-sm text-muted">
-          Online registration for participants, fixtures and scoring are not built yet. Sport,
+          Online registration for participants, scheduling and scoring are not built yet. Sport,
           competition format and participant type cannot be changed after
           creation because fixtures will depend on them.
         </p>

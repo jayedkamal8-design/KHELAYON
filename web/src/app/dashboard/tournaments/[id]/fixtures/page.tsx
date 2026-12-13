@@ -1,0 +1,227 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getOwnTournament } from "@/lib/tournamentAccess";
+import { UUID_PATTERN } from "@/lib/formState";
+import { ButtonLink } from "@/components/Button";
+import { EmptyState } from "@/components/dashboard/EmptyState";
+import { RoundList } from "@/components/dashboard/RoundList";
+import { ENTRY_SELECT, entryName, type EntryRow } from "@/lib/entryMeta";
+import { formatInfo } from "@/lib/tournamentMeta";
+import {
+  defaultSeed,
+  fingerprint,
+  generateFixtures,
+  type SeedMode,
+} from "@/lib/fixtureGenerator";
+import {
+  SAVED_MATCH_COLUMNS,
+  previewRounds,
+  savedRounds,
+  type SavedMatch,
+} from "@/lib/fixtureDisplay";
+import { CreateFixturesForm, ResetFixtures } from "./FixtureControls";
+import { inputClass } from "@/components/dashboard/FormField";
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+function first(v: string | string[] | undefined): string {
+  return Array.isArray(v) ? (v[0] ?? "") : (v ?? "");
+}
+
+async function FixturesLoader({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: SearchParams;
+}) {
+  const { id } = await params;
+  const sp = await searchParams;
+  if (!UUID_PATTERN.test(id)) notFound();
+
+  const supabase = await createClient();
+  const t = await getOwnTournament(supabase, id);
+  if (!t) notFound();
+
+  const { data: matchData, error: matchError } = await supabase
+    .from("matches")
+    .select(SAVED_MATCH_COLUMNS)
+    .eq("tournament_id", id)
+    .order("round", { ascending: true })
+    .order("match_no", { ascending: true });
+  if (matchError) throw new Error("Could not load fixtures");
+  const saved = (matchData ?? []) as unknown as SavedMatch[];
+
+  const { data: entryData, error: entryError } = await supabase
+    .from("entries")
+    .select(ENTRY_SELECT)
+    .eq("tournament_id", id)
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+  if (entryError) throw new Error("Could not load entries");
+  const entries = (entryData ?? []) as unknown as EntryRow[];
+  const nameById = new Map(entries.map((e) => [e.id, entryName(e)]));
+  const labelOf = (entryId: string) => nameById.get(entryId) ?? "Unknown entry";
+
+  const format = formatInfo(t.format)?.label ?? t.format;
+  const header = (
+    <header>
+      <Link href={`/dashboard/tournaments/${t.id}`} className="text-sm font-semibold underline">
+        Back to {t.name}
+      </Link>
+      <p className="mt-3 text-xs font-semibold uppercase tracking-widest text-muted">{format}</p>
+      <h1 className="mt-1 font-display text-5xl font-black uppercase tracking-tight">
+        Fixtures
+      </h1>
+    </header>
+  );
+
+  // 1. Fixtures already exist: show them, never regenerate silently.
+  if (saved.length > 0) {
+    const canReset = saved.every((m) => m.status === "scheduled");
+    return (
+      <div className="space-y-10">
+        {header}
+        <p className="text-sm text-ink-2">
+          {saved.length} {saved.length === 1 ? "match" : "matches"} saved. Scores,
+          dates and venues are not available yet.
+        </p>
+        <RoundList rounds={savedRounds(saved, t.format, labelOf)} />
+        {canReset ? (
+          <ResetFixtures tournamentId={t.id} />
+        ) : (
+          <p className="border border-line bg-surface p-5 text-sm text-ink-2">
+            Some matches have already started, so these fixtures can no longer be reset.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  // 2. Not enough approved entries.
+  const approved = entries.filter((e) => e.status === "approved");
+  if (approved.length < 2) {
+    return (
+      <div className="space-y-10">
+        {header}
+        <EmptyState
+          title="Approve at least 2 entries"
+          text={`Fixtures are built from approved entries. This tournament has ${approved.length} approved ${approved.length === 1 ? "entry" : "entries"}.`}
+          action={
+            <ButtonLink href={`/dashboard/tournaments/${t.id}/entries`} variant="accent">
+              Manage entries
+            </ButtonLink>
+          }
+        />
+      </div>
+    );
+  }
+
+  // 3. Preview, then save.
+  const approvedIds = approved.map((e) => e.id);
+  const entryKey = fingerprint(approvedIds);
+  const parsedSeed = Number.parseInt(first(sp.seed), 10);
+  const seed =
+    Number.isInteger(parsedSeed) && parsedSeed >= 1 && parsedSeed <= 2147483646
+      ? parsedSeed
+      : defaultSeed(`${t.id}:${entryKey}`);
+  const mode: SeedMode = first(sp.mode) === "entered" ? "entered" : "random";
+  const isRoundRobin = t.format === "round_robin";
+  const double = isRoundRobin && first(sp.double) === "1";
+
+  const matches = generateFixtures(t.format, approvedIds, {
+    seedMode: mode,
+    seed,
+    doubleRoundRobin: double,
+  });
+
+  const nextShuffle = new URLSearchParams({ mode, seed: String(seed + 1) });
+  if (double) nextShuffle.set("double", "1");
+
+  return (
+    <div className="space-y-10">
+      {header}
+
+      <section aria-labelledby="options" className="border border-line bg-surface p-5">
+        <h2 id="options" className="font-semibold">
+          Preview options
+        </h2>
+        <p className="mt-1 text-sm text-ink-2">
+          Nothing is saved until you press Create. {approved.length} approved entries.
+        </p>
+        <form method="get" className="mt-4 flex flex-wrap items-end gap-4">
+          <label className="text-sm font-semibold">
+            Seeding
+            <select name="mode" defaultValue={mode} className={`${inputClass} mt-1.5`}>
+              <option value="random">Random draw</option>
+              <option value="entered">Order entered (first entry = top seed)</option>
+            </select>
+          </label>
+          {isRoundRobin && (
+            <label className="flex items-center gap-2 pb-3 text-sm font-semibold">
+              <input type="checkbox" name="double" value="1" defaultChecked={double} />
+              Home and away (double round robin)
+            </label>
+          )}
+          <label className="text-sm font-semibold">
+            Draw number
+            <input
+              name="seed"
+              type="number"
+              min={1}
+              max={2147483646}
+              defaultValue={seed}
+              className={`${inputClass} mt-1.5 w-40`}
+            />
+          </label>
+          <button
+            type="submit"
+            className="h-11 rounded-sm border border-line bg-surface px-4 text-sm font-semibold hover:bg-canvas"
+          >
+            Update preview
+          </button>
+          <Link
+            href={`?${nextShuffle.toString()}`}
+            className="pb-3 text-sm font-semibold underline"
+          >
+            Try another draw
+          </Link>
+        </form>
+      </section>
+
+      <section aria-labelledby="preview">
+        <h2 id="preview" className="text-xs font-semibold uppercase tracking-widest text-muted">
+          Preview: {matches.length} matches
+        </h2>
+        <div className="mt-4">
+          <RoundList rounds={previewRounds(matches, t.format, labelOf)} />
+        </div>
+      </section>
+
+      <CreateFixturesForm
+        tournamentId={t.id}
+        seed={seed}
+        mode={mode}
+        double={double}
+        entryKey={entryKey}
+        matchCount={matches.length}
+      />
+    </div>
+  );
+}
+
+export default function FixturesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: SearchParams;
+}) {
+  return (
+    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+      <FixturesLoader params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
