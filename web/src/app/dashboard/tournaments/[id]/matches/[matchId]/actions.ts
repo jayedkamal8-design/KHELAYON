@@ -151,3 +151,46 @@ export async function rejectResult(_p: ActionState, formData: FormData): Promise
 export async function reopenResult(_p: ActionState, formData: FormData): Promise<ActionState> {
   return simpleAction("reopen_result", "Result reopened for correction.", formData);
 }
+
+// Kick-off time for one match (Bangladesh time, sent as a local datetime).
+export async function setMatchTime(
+  _previous: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const tournamentId = text(formData, "tournamentId");
+  const matchId = text(formData, "matchId");
+  const when = text(formData, "when");
+  if (!UUID_PATTERN.test(tournamentId) || !UUID_PATTERN.test(matchId)) {
+    return { ok: false, message: "Invalid request." };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when)) {
+    return { ok: false, message: "Choose a date and time." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const t = await getOwnTournament(supabase, tournamentId);
+  if (!t) return { ok: false, message: "Tournament not found." };
+
+  const iso = new Date(`${when}:00+06:00`).toISOString();
+  const { error } = await supabase.rpc("set_match_time", {
+    p_match: matchId,
+    p_when: iso,
+  });
+  if (error) {
+    return {
+      ok: false,
+      message: dbMessage(
+        error.code,
+        error.message,
+        "The kick-off time could not be set. You may not have permission."
+      ),
+    };
+  }
+  refresh(tournamentId, matchId);
+  return { ok: true, message: "Kick-off time saved." };
+}

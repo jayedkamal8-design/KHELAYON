@@ -32,6 +32,9 @@ export function RoundList({ rounds }: { rounds: DisplayRound[] }) {
                   <span className="flex-1">{m.away}</span>
                 </span>
                 <span className="text-xs text-muted">
+                  {m.when ? (
+                    <span className="block font-semibold text-ink-2">{m.when}</span>
+                  ) : null}
                   {m.score ? (
                     <span className="block font-display text-lg font-extrabold text-ink tabular-nums">
                       {m.score}

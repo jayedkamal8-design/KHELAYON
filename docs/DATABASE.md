@@ -187,12 +187,21 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - `public_live_match()` additionally returns `settings` (matchMinutes, extraTimeMinutes, playersPerSide) and `result` (null until the result is confirmed; then outcome, decidedBy, homeScore, awayScore). Still names only: no phone or email anywhere in the payload.
 - Not yet: tap-based scoring UI, scorer names and goal/card animations on the scoreboard, share link and notifications (batch G web work); cricket and badminton scoring.
 
+## 11h. Match schedule — kick-off times (migration 0010; DRAFT, NOT YET RUN)
+
+- `matches.scheduled_at` (timestamptz): the kick-off time shown in the schedule; null = not set yet. The column is added with `if not exists`, so it is safe even if the original design's time column already exists.
+- `set_match_time(match, when)`: sets one match's kick-off. Only matches still `scheduled`; permission = any assigned role on the tournament/organization or the tournament creator. Audited as `match.time_set`.
+- `schedule_fixtures(tournament, start, gap_minutes)`: times the whole schedule in one call — every still-scheduled match in round/match order gets `start + n × gap` (gap 1–1440 minutes). Audited as `match.schedule_all`.
+- App: the fixture creation form has an optional "kick-off of the first match + minutes between matches" (Bangladesh time, Asia/Dhaka); the fixtures list shows each match's time; each match page can display and edit its own time.
+- Display convention: all kick-off times are formatted in Asia/Dhaka; the datetime-local input is interpreted as Bangladesh time (+06:00, no DST).
+
 ## 11a. Next step
 
 Build the Next.js app foundation on top of this database (login and workspace pages), testing each piece.
 
 ## 12. Document history
 
+- 0.10: match schedule — `matches.scheduled_at`, `set_match_time()`, `schedule_fixtures()` (drafted, not yet run).
 - 0.9: lineups, per-tournament match settings, on-field rules, added time (run on the TEST project; M7 42/42 PASS, reported by the founder).
 - 0.8: squads, live football events, scoring lock, man of the match and delete protection (drafted, not yet run).
 - 0.7: registration, fixtures and results sections added (results migration drafted, not yet run).

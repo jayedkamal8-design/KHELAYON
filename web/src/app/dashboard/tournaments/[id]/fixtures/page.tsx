@@ -102,7 +102,10 @@ async function FixturesLoader({
         {header}
         <p className="text-sm text-ink-2">
           {saved.length} {saved.length === 1 ? "match" : "matches"} saved. Open a
-          match to enter its result. Dates and venues are not available yet.
+          match to enter its result or change its kick-off time.
+          {saved.some((m) => !m.scheduled_at)
+            ? " Some matches do not have a kick-off time yet."
+            : ""}
         </p>
         <RoundList
           rounds={savedRounds(saved, t.format, labelOf, {

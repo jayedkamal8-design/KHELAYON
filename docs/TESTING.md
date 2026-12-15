@@ -61,3 +61,8 @@
 - **What was run:** `tsc --noEmit` clean; eslint clean on `bulkEntry.ts`, the paste page/form/action and the entries page.
 - **Result:** code written, NOT YET exercised in a browser. Manual walkthrough pending: paste a multi-column block, a single column of names, a row with an error, a duplicate of an existing entry.
 - **Limits:** no automated tests; the server re-validates everything the preview shows.
+
+### 2026-12-15: match schedule + bulk squad paste
+- **What was run:** `tsc --noEmit` clean; eslint on all touched files → 0 new errors (6 pre-existing in untouched PaymentForm/ResultForm/LiveConsole/live page); migration 0010 parsed with pglast (`parse_sql` + `parse_plpgsql` bodies).
+- **Result:** code written, NOT YET exercised in a browser; migration NOT YET RUN. After running 0010 on TEST: generate fixtures with a start time, check the fixtures list shows times, edit one match's time, then paste a squad list (including a deliberate duplicate) on a team entry.
+- **Limits:** no automated tests; the server re-validates what the previews show.

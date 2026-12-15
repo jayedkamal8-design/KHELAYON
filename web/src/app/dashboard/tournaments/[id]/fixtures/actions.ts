@@ -94,6 +94,41 @@ export async function createFixtures(
     };
   }
 
+  // Optional: give every match a kick-off time (first match at startWhen,
+  // then one every gapMinutes, in round/match order).
+  const startWhen = text(formData, "startWhen");
+  if (startWhen !== "") {
+    const when = new Date(startWhen);
+    if (Number.isNaN(when.getTime())) {
+      return {
+        ok: false,
+        message:
+          "Fixtures were saved, but the kick-off start was not a valid date. Set times on the individual matches.",
+      };
+    }
+    const gapRaw = text(formData, "gapMinutes");
+    const gap = gapRaw === "" ? 60 : Number.parseInt(gapRaw, 10);
+    if (!Number.isInteger(gap) || gap < 1 || gap > 1440) {
+      return {
+        ok: false,
+        message:
+          "Fixtures were saved, but minutes between matches must be 1 to 1440. Set times on the individual matches.",
+      };
+    }
+    const { error: schedError } = await supabase.rpc("schedule_fixtures", {
+      p_tournament: t.id,
+      p_start: when.toISOString(),
+      p_gap_minutes: gap,
+    });
+    if (schedError) {
+      return {
+        ok: false,
+        message:
+          "Fixtures were created, but the kick-off times could not be set. You can set a time on each match page.",
+      };
+    }
+  }
+
   revalidatePath(`/dashboard/tournaments/${t.id}/fixtures`);
   revalidatePath(`/dashboard/tournaments/${t.id}`);
   redirect(`/dashboard/tournaments/${t.id}/fixtures`);

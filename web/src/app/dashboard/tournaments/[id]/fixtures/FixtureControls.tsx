@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Button } from "@/components/Button";
+import { inputClass } from "@/components/dashboard/FormField";
 import { idleState, type ActionState } from "@/lib/formState";
 import { createFixtures, resetFixtures } from "./actions";
 
@@ -37,6 +38,32 @@ export function CreateFixturesForm({
         replaced automatically. Afterwards they can only be reset by the
         tournament owner or manager, and only before any match has started.
       </p>
+      <div className="mt-4 grid max-w-xl gap-4 sm:grid-cols-2">
+        <label className="text-sm font-semibold">
+          Kick-off of the first match (optional)
+          <input
+            name="startWhen"
+            type="datetime-local"
+            className={`${inputClass} mt-1.5`}
+          />
+        </label>
+        <label className="text-sm font-semibold">
+          Minutes between matches
+          <input
+            name="gapMinutes"
+            type="number"
+            min={1}
+            max={1440}
+            defaultValue={60}
+            className={`${inputClass} mt-1.5`}
+          />
+        </label>
+        <p className="text-xs text-muted sm:col-span-2">
+          Leave the first field empty to create the fixtures without times — you
+          can set kick-offs on each match later. Times are shown in Bangladesh
+          time (Asia/Dhaka).
+        </p>
+      </div>
       <div className="mt-4">
         <Button type="submit" variant="accent" disabled={pending}>
           {pending ? "Saving..." : `Create ${matchCount} matches`}

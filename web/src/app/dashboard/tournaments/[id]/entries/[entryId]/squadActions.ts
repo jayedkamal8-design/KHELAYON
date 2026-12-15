@@ -4,6 +4,11 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { UUID_PATTERN, type ActionState } from "@/lib/formState";
+import {
+  MAX_SQUAD_PASTE,
+  markSquadDuplicates,
+  parseSquadPaste,
+} from "@/lib/squadBulk";
 
 function text(formData: FormData, key: string): string {
   const v = formData.get(key);
@@ -97,4 +102,83 @@ export async function setPlayerActive(
   }
   revalidatePath(`/dashboard/tournaments/${g.tournamentId}/entries/${g.entryId}`);
   return { ok: true, message: "Saved." };
+}
+
+// Adds many players at once from a pasted list (one per line: "Name" or
+// "Name<TAB>10" / "Name, 10"). Everything is checked first — nothing is
+// created if any row is wrong — then the players are inserted one by one.
+export async function bulkAddPlayers(
+  _previous: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const g = await guard(formData);
+  if (!g) return { ok: false, message: "Invalid request." };
+
+  const raw = text(formData, "players");
+  const rows = parseSquadPaste(raw);
+  if (rows.length === 0) {
+    return { ok: false, message: "Paste at least one player." };
+  }
+  if (rows.length > MAX_SQUAD_PASTE) {
+    return {
+      ok: false,
+      message: `That is ${rows.length} players. The limit is ${MAX_SQUAD_PASTE} per paste.`,
+    };
+  }
+
+  const { data: existing, error: exError } = await g.supabase
+    .from("team_members")
+    .select("full_name, shirt_number")
+    .eq("team_id", g.teamId)
+    .eq("is_active", true);
+  if (exError) {
+    return { ok: false, message: "Could not load the squad. Try again." };
+  }
+  markSquadDuplicates(
+    rows,
+    (existing ?? []).map((p) => ({
+      name: (p as { full_name: string }).full_name,
+      shirt: (p as { shirt_number: number | null }).shirt_number,
+    }))
+  );
+
+  const bad = rows.filter((r) => r.errors.length > 0);
+  if (bad.length > 0) {
+    const shown = bad
+      .slice(0, 5)
+      .map((r) => `Line ${r.line}: ${r.errors.join(" ")}`)
+      .join(" · ");
+    return {
+      ok: false,
+      message: `${bad.length} row${bad.length > 1 ? "s" : ""} need fixing — ${shown}${
+        bad.length > 5 ? " …" : ""
+      }`,
+    };
+  }
+
+  let added = 0;
+  for (const row of rows) {
+    const { error } = await g.supabase.from("team_members").insert({
+      team_id: g.teamId,
+      full_name: row.name,
+      shirt_number: row.shirt,
+      created_by: g.user.id,
+    });
+    if (error) {
+      if (error.code === "23505") {
+        return {
+          ok: false,
+          message: `Added ${added} of ${rows.length}. Stopped at line ${row.line}: that shirt number is already used by an active player.`,
+        };
+      }
+      return {
+        ok: false,
+        message: `Added ${added} of ${rows.length}. Stopped at line ${row.line}: the player could not be added. You may not have permission.`,
+      };
+    }
+    added++;
+  }
+
+  revalidatePath(`/dashboard/tournaments/${g.tournamentId}/entries/${g.entryId}`);
+  return { ok: true, message: `Added ${added} player${added === 1 ? "" : "s"}.` };
 }

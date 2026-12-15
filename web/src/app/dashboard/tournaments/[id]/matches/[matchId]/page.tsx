@@ -14,6 +14,7 @@ import {
 import { resultText, type ResultLike } from "@/lib/resultDisplay";
 import { formatDate } from "@/lib/tournamentMeta";
 import { AwaitingControls, ReopenControls } from "./ResultControls";
+import { MatchSchedule } from "./MatchSchedule";
 import { ManOfMatchForm, type MotmPlayer } from "./ManOfMatchForm";
 import { ButtonLink } from "@/components/Button";
 import { ResultForm } from "./ResultForm";
@@ -120,6 +121,14 @@ async function MatchLoader({
         <h1 className="mt-2 font-display text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
           {homeName} <span className="text-muted">v</span> {awayName}
         </h1>
+        <div className="mt-3">
+          <MatchSchedule
+            tournamentId={t.id}
+            matchId={m.id}
+            status={m.status}
+            scheduledAt={m.scheduled_at}
+          />
+        </div>
       </header>
 
       {result && (
