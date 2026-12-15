@@ -41,3 +41,8 @@
 - **Offline logic checks run by Claude (no database, no browser):** 31 on tournament validation and formatting; 43 on payment status, entry and payment validation; 484 on the fixture generator (round robin and knockout for 2 to 33 entries, determinism, byes, bracket links); 16 on fixture display; 66 on result rules, retirements, standings for all three sports and result text (re-run in full after fixing the retirement scoring bug).
 - **Type checks:** all batches type-check against stubbed framework types. Real `npm run build` runs were done by the founder, not by Claude.
 - **Limits:** SQL tests simulate users inside the database. There are no automated browser tests. Mobile and visual checks are manual.
+
+### 2026-12-14: live scoring (batch F)
+- **Migration 0008 and milestone6_live_tests.sql (39 checks):** written, NOT YET RUN.
+- **Offline checks run by Claude:** 41 on football live logic (score from events, own goals, cards, substitutions, clock and added time, period transitions, extra time, shootouts, finishing into a result); 9 on the live data loader. All passed (one expected value in a test was wrong by one minute and was corrected; the code was right).
+- **Type check:** the whole project, with batch F, type-checks against stubbed framework types.
