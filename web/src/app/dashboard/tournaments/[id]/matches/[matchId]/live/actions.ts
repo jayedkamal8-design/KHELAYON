@@ -148,6 +148,53 @@ export async function addEvent(
   return { ok: true, message: "Recorded." };
 }
 
+function parseIdList(v: string): string[] | null {
+  try {
+    const arr: unknown = JSON.parse(v === "" ? "[]" : v);
+    if (!Array.isArray(arr)) return null;
+    const out: string[] = [];
+    for (const x of arr) {
+      if (typeof x !== "string" || !UUID_PATTERN.test(x)) return null;
+      out.push(x);
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+// Saves both sides' lineups through set_lineup (the database validates the
+// players, the starter cap and the kick-off lock).
+export async function saveLineups(
+  _previous: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const c = await context(formData);
+  if (!c) return { ok: false, message: "Invalid request." };
+
+  for (const side of ["home", "away"] as const) {
+    const starters = parseIdList(text(formData, `${side}Starters`));
+    const bench = parseIdList(text(formData, `${side}Bench`));
+    if (!starters || !bench) {
+      return { ok: false, message: "The lineup could not be read. Reload the page and try again." };
+    }
+    if (starters.length + bench.length > 40) {
+      return { ok: false, message: "That lineup is too large." };
+    }
+    const { error } = await c.supabase.rpc("set_lineup", {
+      p_match: c.matchId,
+      p_side: side,
+      p_starters: starters,
+      p_bench: bench,
+    });
+    if (error) {
+      return { ok: false, message: dbMessage(error.code, error.message, "Could not save the lineups.") };
+    }
+  }
+  refresh(c.tournamentId, c.matchId);
+  return { ok: true, message: "Lineups saved. You can kick off now." };
+}
+
 export async function undoLastEvent(
   _previous: ActionState,
   formData: FormData

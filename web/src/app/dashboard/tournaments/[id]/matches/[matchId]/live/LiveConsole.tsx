@@ -15,9 +15,12 @@ import {
   type LiveEvent,
   type MatchSettings,
 } from "@/lib/footballLive";
-import { addEvent, claimScoring, finishLiveMatch, pingScoring, undoLastEvent } from "./actions";
+import { addEvent, claimScoring, finishLiveMatch, pingScoring, saveLineups, undoLastEvent } from "./actions";
 
 export type ConsolePlayer = { id: string; name: string; shirt: number | null; side: "home" | "away" };
+
+export type SideLineup = { starters: string[]; bench: string[] };
+export type SideLineups = Record<"home" | "away", SideLineup>;
 
 type Kind = "goal" | "yellow" | "red" | "sub" | "kick";
 
@@ -81,6 +84,7 @@ export function LiveConsole({
   serverTime,
   settings,
   publicUrl,
+  lineups,
 }: {
   tournamentId: string;
   matchId: string;
@@ -95,6 +99,7 @@ export function LiveConsole({
   serverTime: string;
   settings: MatchSettings;
   publicUrl: string | null;
+  lineups: SideLineups;
 }) {
   const router = useRouter();
   const [now, setNow] = useState(() => Date.parse(serverTime));
@@ -104,6 +109,34 @@ export function LiveConsole({
   const [undoState, undoAction, undoPending] = useActionState<ActionState, FormData>(undoLastEvent, idleState);
   const [claimState, claimAction, claimPending] = useActionState<ActionState, FormData>(claimScoring, idleState);
   const [finishState, finishAction, finishPending] = useActionState<ActionState, FormData>(finishLiveMatch, idleState);
+  const [lineupState, lineupAction, lineupPending] = useActionState<ActionState, FormData>(saveLineups, idleState);
+
+  // Lineup draft (editable until kick-off; the database enforces the lock).
+  const [draft, setDraft] = useState<SideLineups>(lineups);
+
+  function assignSlot(side: "home" | "away", playerId: string, slot: "starter" | "bench") {
+    setDraft((prev) => {
+      const cur = prev[side];
+      const wasStarter = cur.starters.includes(playerId);
+      const wasBench = cur.bench.includes(playerId);
+      let starters = cur.starters.filter((id) => id !== playerId);
+      let bench = cur.bench.filter((id) => id !== playerId);
+      if (slot === "starter") {
+        if (!wasStarter) {
+          if (starters.length >= settings.playersPerSide) return prev;
+          starters = [...starters, playerId];
+        }
+      } else if (!wasBench) {
+        bench = [...bench, playerId];
+      }
+      return { ...prev, [side]: { starters, bench } };
+    });
+  }
+
+  // Every team that has a squad needs at least one starter, or kick-off is refused.
+  const lineupCanSave =
+    (!players.some((p) => p.side === "home") || draft.home.starters.length > 0) &&
+    (!players.some((p) => p.side === "away") || draft.away.starters.length > 0);
 
   const [kind, setKind] = useState<Kind>("goal");
   const [side, setSide] = useState<"home" | "away">("home");
@@ -342,6 +375,100 @@ export function LiveConsole({
 
       {live && hasControl && (
         <>
+          {/* Lineups: required before kick-off */}
+          {state.period === "not_started" && (
+            <section aria-labelledby="lineups" className="border border-line bg-surface p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="lineups" className="font-semibold">
+                  Lineups — set before kick-off
+                </h2>
+                <p className="text-xs text-muted">Max {settings.playersPerSide} starters per side</p>
+              </div>
+              <div className="mt-4 grid gap-6 sm:grid-cols-2">
+                {(["home", "away"] as const).map((side) => {
+                  const teamPlayers = players.filter((p) => p.side === side);
+                  const d = draft[side];
+                  return (
+                    <div key={side}>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-sm font-bold uppercase tracking-wide">
+                          {side === "home" ? homeName : awayName}
+                        </h3>
+                        <span className="text-xs text-muted">
+                          {d.starters.length}/{settings.playersPerSide} starters
+                        </span>
+                      </div>
+                      {teamPlayers.length === 0 ? (
+                        <p className="mt-2 text-sm text-muted">
+                          No squad — kick-off does not need a lineup for this team.
+                        </p>
+                      ) : (
+                        <ul className="mt-2 space-y-1.5">
+                          {teamPlayers.map((p) => {
+                            const isS = d.starters.includes(p.id);
+                            const isB = d.bench.includes(p.id);
+                            const starterFull = !isS && d.starters.length >= settings.playersPerSide;
+                            return (
+                              <li
+                                key={p.id}
+                                className="flex items-center gap-2 rounded-sm border border-line px-2 py-1.5"
+                              >
+                                <span className="w-7 shrink-0 text-center font-display font-black tabular-nums">
+                                  {p.shirt ?? "–"}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{p.name}</span>
+                                <button
+                                  type="button"
+                                  aria-pressed={isS}
+                                  aria-label={`${isS ? "Remove" : "Set"} ${p.name} as starter`}
+                                  disabled={lineupPending || starterFull}
+                                  onClick={() => assignSlot(side, p.id, "starter")}
+                                  className={`h-8 shrink-0 rounded-sm px-2 text-xs font-bold disabled:opacity-40 ${
+                                    isS ? "bg-ink text-white" : "border border-line text-ink-2"
+                                  }`}
+                                >
+                                  Start
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-pressed={isB}
+                                  aria-label={`${isB ? "Remove" : "Set"} ${p.name} on bench`}
+                                  disabled={lineupPending}
+                                  onClick={() => assignSlot(side, p.id, "bench")}
+                                  className={`h-8 shrink-0 rounded-sm px-2 text-xs font-bold disabled:opacity-40 ${
+                                    isB ? "bg-ink text-white" : "border border-line text-ink-2"
+                                  }`}
+                                >
+                                  Bench
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <form action={lineupAction} className="mt-5 flex flex-wrap items-center gap-3">
+                {hidden}
+                <input type="hidden" name="homeStarters" value={JSON.stringify(draft.home.starters)} readOnly />
+                <input type="hidden" name="homeBench" value={JSON.stringify(draft.home.bench)} readOnly />
+                <input type="hidden" name="awayStarters" value={JSON.stringify(draft.away.starters)} readOnly />
+                <input type="hidden" name="awayBench" value={JSON.stringify(draft.away.bench)} readOnly />
+                <Button type="submit" variant="accent" disabled={lineupPending || !lineupCanSave}>
+                  {lineupPending ? "Saving..." : "Save lineups"}
+                </Button>
+                <p className="text-xs text-muted">
+                  {lineupCanSave
+                    ? "Tap Start or Bench for each player. Save, then kick off."
+                    : "Each team with a squad needs at least one starter."}
+                </p>
+              </form>
+              <Msg state={lineupState} />
+            </section>
+          )}
+
           {/* Match flow */}
           <section aria-labelledby="flow" className="border border-line bg-surface p-5">
             <h2 id="flow" className="font-semibold">Match flow</h2>

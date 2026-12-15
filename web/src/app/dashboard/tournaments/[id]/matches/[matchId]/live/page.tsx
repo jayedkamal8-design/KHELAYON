@@ -7,7 +7,7 @@ import { UUID_PATTERN } from "@/lib/formState";
 import { ENTRY_SELECT, entryName, type EntryRow } from "@/lib/entryMeta";
 import { SAVED_MATCH_COLUMNS, matchTitle, type SavedMatch } from "@/lib/fixtureDisplay";
 import { parseEvents } from "@/lib/footballLive";
-import { LiveConsole, type ConsolePlayer } from "./LiveConsole";
+import { LiveConsole, type ConsolePlayer, type SideLineups } from "./LiveConsole";
 
 async function LiveLoader({
   params,
@@ -116,6 +116,19 @@ async function LiveLoader({
     }))
   );
 
+  const { data: lineupRows } = await supabase
+    .from("match_lineups")
+    .select("side, player_id, is_starter")
+    .eq("match_id", matchId);
+  const initialLineups: SideLineups = {
+    home: { starters: [], bench: [] },
+    away: { starters: [], bench: [] },
+  };
+  for (const r of (lineupRows ?? []) as { side: string; player_id: string; is_starter: boolean }[]) {
+    if (r.side !== "home" && r.side !== "away") continue;
+    (r.is_starter ? initialLineups[r.side].starters : initialLineups[r.side].bench).push(r.player_id);
+  }
+
   const { data: sessionData } = await supabase
     .from("scoring_sessions")
     .select("user_id, last_seen")
@@ -164,6 +177,7 @@ async function LiveLoader({
           playersPerSide: t.players_per_side ?? 11,
         }}
         publicUrl={t.status === "published" ? `/t/${t.slug}/live/${m.id}` : null}
+        lineups={initialLineups}
       />
     </div>
   );
