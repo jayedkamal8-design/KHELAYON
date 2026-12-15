@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/dashboard/EmptyState";
 import { ButtonLink } from "@/components/Button";
 import { loadDashboardMatches } from "@/lib/dashboardMatches";
 import { formatInfo } from "@/lib/tournamentMeta";
+import { Loading } from "@/components/Loading";
 
 async function StandingsOverviewLoader() {
   const supabase = await createClient();
@@ -74,7 +75,7 @@ async function StandingsOverviewLoader() {
 
 export default function StandingsOverviewPage() {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <StandingsOverviewLoader />
     </Suspense>
   );

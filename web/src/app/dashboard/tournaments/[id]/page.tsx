@@ -7,6 +7,7 @@ import { UUID_PATTERN } from "@/lib/formState";
 import { ButtonLink } from "@/components/Button";
 import { StatusChip } from "@/components/product/StatusChip";
 import { PublishControls } from "./PublishControls";
+import { Loading } from "@/components/Loading";
 import {
   TOURNAMENT_COLUMNS,
   chipStatus,
@@ -199,7 +200,7 @@ export default function TournamentDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <Detail params={params} />
     </Suspense>
   );

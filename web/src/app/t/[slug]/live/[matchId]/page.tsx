@@ -8,6 +8,7 @@ import { UUID_PATTERN } from "@/lib/formState";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { LiveScoreboard, type LivePayload } from "@/components/live/LiveScoreboard";
+import { Loading } from "@/components/Loading";
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -50,7 +51,7 @@ export default function LiveMatchPage({
     <>
       <SiteHeader />
       <main className="mx-auto max-w-4xl px-5 py-10">
-        <Suspense fallback={<p className="text-muted">Loading...</p>}>
+        <Suspense fallback={<Loading />}>
           <LiveMatch params={params} />
         </Suspense>
       </main>

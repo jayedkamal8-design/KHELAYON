@@ -2,6 +2,11 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-15: edit-save failure logging + sporty loader
+- Reported: "Your changes could not be saved. You may not have permission to edit this tournament." after pressing Save on the edit form. Source is `updateTournament`'s generic DB-error path — either the UPDATE errored or RLS returned zero rows. Since the edit page renders (it selects `TOURNAMENT_COLUMNS` with `group_count`), migration 0011's columns exist, so the cause is not a missing column; added `console.error("updateTournament failed:", code, message)` so the Vercel function logs carry the real reason, and asked the founder to retry and/or paste the log line.
+- Sporty loader: `components/Loading.tsx` (accent ball, bounce + spin via `kh-ball` keyframes, `prefers-reduced-motion` respected) replaced all 17 plain "Loading..." Suspense fallbacks. One sweep mishap (import inserted inside a multi-line import on the tournament overview) was caught by `tsc` and fixed.
+- Gates: tsc clean; eslint 9 errors — all pre-existing, 0 new.
+
 ## 2026-12-15: FIX — "The tournament could not be saved" for Group stage
 - Reported while creating a tournament. The message only comes from `createTournament`'s non-slug database error path, i.e. the INSERT itself was rejected. DATABASE.md documents `format (single_elimination or round_robin)` — the base schema (not in the repo) has a check constraint with that whitelist, so format `groups` violates it (23514).
 - **Migration 0012 (DRAFT — not yet run):** drop `tournaments_format_check` (by name, then any check constraint mentioning the old values, via a DO block over `pg_constraint`) and re-add `check (format in ('single_elimination','round_robin','groups'))`. Parsed with pglast.

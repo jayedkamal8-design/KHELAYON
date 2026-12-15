@@ -3,6 +3,8 @@
 All notable changes, newest first.
 
 ## [Unreleased]
+- Sporty loading indicator: bouncing, spinning ball (`components/Loading.tsx` + `kh-ball` keyframes) replaces the plain "Loading…" text on all 17 Suspense fallbacks.
+- `updateTournament` now logs the real database error to the server logs (Vercel) behind the generic "could not be saved" message.
 - FIX: creating a tournament with the Group stage format failed ("The tournament could not be saved") because the DB `tournaments.format` check only allowed the old two formats — migration 0012 relaxes it to include `groups` (NOT YET RUN); the create action now logs the real error to the server logs.
 - Global dashboard pages (the dead "Coming later" sidebar box is now workable): **Fixtures** (all upcoming matches across tournaments with kick-off times), **Match centre** (waiting-for-confirmation / live / recent results), **Standings** (table cards per league/group tournament). Sidebar links + Overview quick-link cards; Media studio remains "coming later".
 - Group stage format: new tournament format where entries are dealt into 2–8 balanced groups, play a round robin (matchdays with group badges), and the top 1 or 2 per group (organizer's choice in Edit tournament → Group settings) reach a knockout whose slots read "Winner of Group A" / "Runner-up of Group B" until a "Fill the knockout from the group tables" button advances them (same tie-breakers as the standings page). Standings page shows one table per group. Migration 0011 (`group_stage.sql` — NOT YET RUN).

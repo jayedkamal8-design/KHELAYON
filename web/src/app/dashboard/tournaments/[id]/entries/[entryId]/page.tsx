@@ -20,6 +20,7 @@ import { formatDate, participantLabel } from "@/lib/tournamentMeta";
 import { OverrideForm, StatusForm } from "./EntryControls";
 import { PaymentForm } from "./PaymentForm";
 import { SquadPanel, type SquadPlayer } from "./SquadPanel";
+import { Loading } from "@/components/Loading";
 
 function Line({ label, value }: { label: string; value: string }) {
   return (
@@ -228,7 +229,7 @@ export default function EntryDetailPage({
   params: Promise<{ id: string; entryId: string }>;
 }) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <EntryDetail params={params} />
     </Suspense>
   );

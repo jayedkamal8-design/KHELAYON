@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/dashboard/EmptyState";
 import { ButtonLink } from "@/components/Button";
 import { loadDashboardMatches, formatKick, type MyMatch } from "@/lib/dashboardMatches";
 import { savedMatchTitle } from "@/lib/fixtureDisplay";
+import { Loading } from "@/components/Loading";
 
 const STATUS_LABELS: Record<string, string> = {
   live: "Live now",
@@ -130,7 +131,7 @@ async function MatchCentreLoader() {
 
 export default function MatchCentrePage() {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <MatchCentreLoader />
     </Suspense>
   );

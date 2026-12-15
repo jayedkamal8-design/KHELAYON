@@ -8,6 +8,7 @@ import {
   formatKick,
 } from "@/lib/dashboardMatches";
 import { savedMatchTitle } from "@/lib/fixtureDisplay";
+import { Loading } from "@/components/Loading";
 
 function timeKey(iso: string | null): string {
   return iso ?? "9999-12-31";
@@ -90,7 +91,7 @@ async function FixturesLoader() {
 
 export default function FixturesOverviewPage() {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <FixturesLoader />
     </Suspense>
   );
