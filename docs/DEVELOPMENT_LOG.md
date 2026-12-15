@@ -2,6 +2,13 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-15: Batch H — Excel-style paste entry
+- Entries page gained "Paste from Excel" (header and empty state) → `/entries/paste`.
+- Shared parser `web/src/lib/bulkEntry.ts` used by both the browser preview and the server action so they can never disagree: tab-separated lines mapped to the same fields as the single-entry form (team → name/manager/phone, individual → name/phone, pair → p1/p2/phones), extra columns ignored, one column of names works.
+- Live preview table: line number, columns, OK/error per row. Checks: field validation via validateEntry, duplicates within the paste, and duplicates against existing entries (keys passed from the page, re-checked on the server).
+- Server action validates everything first — nothing is created if any row is wrong — then creates rows through the same `add_entry` RPC; a mid-loop database error reports "added K of N, stopped at line X". Limit 200 rows per paste.
+- Gates: `tsc --noEmit` clean, eslint clean on the new files. Manual walkthrough pending.
+
 ## 2026-12-14: Batch G web (tap scoring, scoreboard, share, settings screen)
 - Founder reported the M7 run as passing (nothing failed): migration 0009 and the 42-check test script are green on the TEST project.
 - Football clock is now settings-driven end to end: `MatchSettings` in footballLive.ts (half = matchMinutes/2, extra-time bases from extraTimeMinutes), passed through the public loader, the API route, the public scoreboard and the live console. Extra time is offered at full-time only when the tournament configured it.
