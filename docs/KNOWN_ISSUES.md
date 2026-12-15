@@ -47,3 +47,12 @@ Resolved: the font build error (Big Shoulders) and deployment of the redesign an
 - Scorekeepers can enter results but cannot see entry names on organizer pages (entries are visible to registration roles only).
 - Draft tournaments with fixtures show names only after publishing; the dashboard shows names to organizers.
 - The migration for results (0007) is written but has not been run or tested.
+
+
+## Status update 2026-12-14 (live scoring, batch F)
+- Migration 0008 and batch F are written but not run or tested.
+- Live updates use polling every 5 seconds, not instant push. This is fine for a pilot; a very large audience would call for Supabase Realtime.
+- Live event scoring covers football only. Cricket ball by ball and badminton rally scoring are next.
+- The live clock is derived from when each period was recorded; it is not a stopwatch you can pause for injuries.
+- Substitutions are recorded but not checked against a lineup (lineups are not built yet).
+- Scorekeepers are not yet assigned to specific matches: any scorekeeper of a tournament can take control of any of its matches.
