@@ -1,6 +1,6 @@
 # KHELAYON: Database Design
 
-**Version:** 0.7 (draft)
+**Version:** 0.8 (draft)
 **Status:** Milestone 1 tables are APPROVED as a design, and migrations 0001 and 0002 have been run and tested on the TEST Supabase project only (13/13 access checks passed). Nothing exists on a live project yet.
 
 ## 1. Plain-language idea
@@ -166,12 +166,25 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - Standings are never stored: they are calculated from confirmed results in code. `public_results()` returns confirmed results of published tournaments, names only, without notes.
 - Not yet: cricket net run rate, detailed ball-by-ball or rally-by-rally scoring, per-tournament tie-breaker settings.
 
+## 11f. Squads, live football scoring, man of the match (migration 0008; DRAFT, NOT YET RUN)
+
+- `team_members` (squads): players belong to a team, have an optional shirt number, and are never deleted, only made inactive. Two active players cannot share a shirt number.
+- `match_events`: an append-only record of what happened (period changes, goals, own goals, cards, substitutions, shootout kicks). Undo voids an event; nothing is deleted. The score is always calculated from the events, never typed in.
+- `scoring_sessions`: only one scorer controls a live match at a time. Control lapses after 2 minutes without activity; the owner or manager can take over at once. Takeovers are audited.
+- Finishing a live match goes through the same `submit_result` and confirmation steps as any result.
+- `matches.motm_player_id`: man of the match, for any sport with squads.
+- Delete protection: entries, payments and match events cannot be deleted directly, even by an administrator. Removing a whole tournament still cascades. A team that has an entry cannot be deleted.
+- Public: `public_live_match()` (events with names, no contact details), `public_results()` now includes the man of the match, `public_fixtures()` now includes the match id.
+- Live updates reach viewers by polling every 5 seconds. Supabase Realtime can replace this later without changing the data.
+- Not yet: cricket ball by ball (next), badminton rally by rally, assigning scorekeepers to specific matches.
+
 ## 11a. Next step
 
 Build the Next.js app foundation on top of this database (login and workspace pages), testing each piece.
 
 ## 12. Document history
 
+- 0.8: squads, live football events, scoring lock, man of the match and delete protection (drafted, not yet run).
 - 0.7: registration, fixtures and results sections added (results migration drafted, not yet run).
 - 0.6: tournament details migration (0004) run and tested on the TEST project.
 - 0.5: migrations run and tested on the TEST project; grants migration added.
