@@ -1,10 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useMemo, useState } from "react";
 import { Button } from "@/components/Button";
-import { Field, inputClass } from "@/components/dashboard/FormField";
+import { Field, inputClass, textareaClass } from "@/components/dashboard/FormField";
 import { idleState, type ActionState } from "@/lib/formState";
-import { addPlayer, setPlayerActive } from "./squadActions";
+import {
+  MAX_SQUAD_PASTE,
+  markSquadDuplicates,
+  parseSquadPaste,
+} from "@/lib/squadBulk";
+import { addPlayer, bulkAddPlayers, setPlayerActive } from "./squadActions";
 
 export type SquadPlayer = {
   id: string;
@@ -107,6 +112,119 @@ export function SquadPanel({
           <Msg state={state} />
         </div>
       </form>
+      <BulkPasteSection
+        tournamentId={tournamentId}
+        entryId={entryId}
+        teamId={teamId}
+        players={players}
+      />
     </section>
+  );
+}
+
+function BulkPasteSection({
+  tournamentId,
+  entryId,
+  teamId,
+  players,
+}: {
+  tournamentId: string;
+  entryId: string;
+  teamId: string;
+  players: SquadPlayer[];
+}) {
+  const [open, setOpen] = useState(false);
+  const [paste, setPaste] = useState("");
+  const [state, action, pending] = useActionState<ActionState, FormData>(
+    bulkAddPlayers,
+    idleState
+  );
+
+  const existing = useMemo(
+    () =>
+      players
+        .filter((p) => p.is_active)
+        .map((p) => ({ name: p.full_name, shirt: p.shirt_number })),
+    [players]
+  );
+  const rows = useMemo(() => {
+    const parsed = parseSquadPaste(paste);
+    markSquadDuplicates(parsed, existing);
+    return parsed;
+  }, [paste, existing]);
+  const hasErrors = rows.some((r) => r.errors.length > 0);
+  const tooMany = rows.length > MAX_SQUAD_PASTE;
+  const canSubmit = rows.length > 0 && !hasErrors && !tooMany;
+
+  if (!open) {
+    return (
+      <div className="mt-4">
+        <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+          Paste players...
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <form action={action} className="mt-5 border border-line bg-surface p-4">
+      <input type="hidden" name="tournamentId" value={tournamentId} readOnly />
+      <input type="hidden" name="entryId" value={entryId} readOnly />
+      <input type="hidden" name="teamId" value={teamId} readOnly />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Paste players</h3>
+        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+          Close
+        </Button>
+      </div>
+      <p className="mt-1 text-xs text-muted">
+        One player per line: just the name, or name and shirt number separated
+        by a tab (copy from a sheet) or a comma — &quot;Rahim, 10&quot;. Limit{" "}
+        {MAX_SQUAD_PASTE} per paste. Nothing is saved until every line is valid.
+      </p>
+      <textarea
+        name="players"
+        value={paste}
+        onChange={(e) => setPaste(e.target.value)}
+        rows={8}
+        spellCheck={false}
+        placeholder={"Nadia Rahman\t10\nSara Islam\t7\nTanvir Ahmed"}
+        className={`${textareaClass} mt-3 font-mono text-sm`}
+      />
+      {paste.trim() !== "" && (
+        <div className="mt-3">
+          <p
+            className={`text-sm font-semibold ${
+              tooMany || hasErrors ? "text-danger" : "text-success"
+            }`}
+          >
+            {rows.length} player{rows.length === 1 ? "" : "s"} found
+            {tooMany ? ` — over the ${MAX_SQUAD_PASTE} limit` : ""}
+            {hasErrors && !tooMany ? " — some lines need fixing" : ""}
+            {!hasErrors && !tooMany && rows.length > 0 ? " — all lines look good" : ""}
+          </p>
+          {hasErrors && (
+            <ul className="mt-2 space-y-1 text-xs text-danger">
+              {rows
+                .filter((r) => r.errors.length > 0)
+                .slice(0, 6)
+                .map((r) => (
+                  <li key={r.line}>
+                    Line {r.line}: {r.errors.join(" ")}
+                  </li>
+                ))}
+            </ul>
+          )}
+        </div>
+      )}
+      <div className="mt-4 flex items-center gap-3">
+        <Button type="submit" variant="accent" disabled={pending || !canSubmit}>
+          {pending
+            ? "Adding..."
+            : `Add ${rows.length} player${rows.length === 1 ? "" : "s"}`}
+        </Button>
+        <Msg state={state} />
+      </div>
+    </form>
   );
 }

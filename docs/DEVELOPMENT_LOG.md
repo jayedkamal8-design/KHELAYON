@@ -2,6 +2,14 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-15: match schedule (kick-off times) + bulk squad paste
+- User asked for "time in schedule" and "bulk entries for players".
+- **Migration 0010 (DRAFT — not yet run):** `matches.scheduled_at` added `if not exists`; `set_match_time()` (one match, scheduled-only, assigned-role/creator permission, audited) and `schedule_fixtures()` (all still-scheduled matches in round order at start + n×gap, audited). Parsed with pglast (parse_sql + plpgsql bodies).
+- **Schedule UI:** fixture creation form gained optional "kick-off of the first match" + "minutes between matches" (interpreted as Bangladesh time, applied right after `create_fixtures`); fixtures list shows each match's time via `formatKick` (Asia/Dhaka) in `RoundList`; the match page shows and edits its own time (`MatchSchedule` + `setMatchTime` action → `set_match_time` RPC).
+- **Bulk squad paste:** `web/src/lib/squadBulk.ts` shared parser (tab column or trailing `, 10` for shirt; name 2–120; shirt 0–999; within-paste and vs-existing name/shirt checks) used by both the `BulkPasteSection` preview in `SquadPanel` and the `bulkAddPlayers` server action (all-or-nothing pre-check, then insert loop with "Added K of N, stopped at line X" on failure; 300-line cap).
+- Gates: `tsc --noEmit` clean; eslint 0 new errors (6 pre-existing in untouched PaymentForm/ResultForm/LiveConsole/live page).
+- NOTE for founder: run migration 0010 on TEST before this ships to production data.
+
 ## 2026-12-15: Batch H — Excel-style paste entry
 - Entries page gained "Paste from Excel" (header and empty state) → `/entries/paste`.
 - Shared parser `web/src/lib/bulkEntry.ts` used by both the browser preview and the server action so they can never disagree: tab-separated lines mapped to the same fields as the single-entry form (team → name/manager/phone, individual → name/phone, pair → p1/p2/phones), extra columns ignored, one column of names works.

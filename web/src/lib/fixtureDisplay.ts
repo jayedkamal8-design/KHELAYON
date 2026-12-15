@@ -8,6 +8,7 @@ export type DisplayMatch = {
   status?: string;
   href?: string;
   score?: string;
+  when?: string;
 };
 
 export type DisplayRound = {
@@ -26,10 +27,29 @@ export type SavedMatch = {
   away_entry_id: string | null;
   home_source_match_id: string | null;
   away_source_match_id: string | null;
+  scheduled_at: string | null;
 };
 
 export const SAVED_MATCH_COLUMNS =
-  "id, round, match_no, round_label, status, home_entry_id, away_entry_id, home_source_match_id, away_source_match_id";
+  "id, round, match_no, round_label, status, home_entry_id, away_entry_id, home_source_match_id, away_source_match_id, scheduled_at";
+
+// Kick-off time as the schedule shows it: "Fri 15 Dec, 4:30 pm" (Asia/Dhaka).
+export function formatKick(iso: string | null | undefined): string | undefined {
+  if (!iso) return undefined;
+  try {
+    return new Date(iso).toLocaleString("en-GB", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: "Asia/Dhaka",
+    });
+  } catch {
+    return undefined;
+  }
+}
 
 export function matchTitle(format: string, label: string, matchNo: number): string {
   if (label === "Final") return "Final";
@@ -106,6 +126,7 @@ export function savedRounds(
       status: m.status,
       href: extras?.hrefFor?.(m.id),
       score: extras?.scoreFor?.(m.id),
+      when: formatKick(m.scheduled_at),
     });
     rounds.set(m.round, r);
   }
