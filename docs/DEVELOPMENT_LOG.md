@@ -2,6 +2,11 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-15: FIX — group fixtures failed to create
+- Reported: "group system isn't working when trying to create match". Root cause: the fixtures **preview** passed `groupCount`/`qualifyPerGroup` to `generateFixtures`, but the **create action** did not — so for format `groups` the action regenerated an empty list and returned "No fixtures could be generated."
+- Fix in `createFixtures`: pass the tournament's group settings, and pre-check them against the approved entries with a specific message (2–8 groups, 1–2 qualifiers, ≥2 entries per group) instead of the generic one.
+- Gates: tsc clean, eslint clean.
+
 ## 2026-12-15: global dashboard pages — the left "Coming later" box made workable
 - User: "make the blank box on the left side workable" — the dashboard sidebar's grey "Coming later" list (Fixtures, Match centre, Standings, Media studio) even though all three pages now exist per tournament.
 - New global pages fed by one shared loader (`web/src/lib/dashboardMatches.ts`: my workspaces → tournaments → matches with `tournament_id` + entries for names):
