@@ -3,6 +3,7 @@
 All notable changes, newest first.
 
 ## [Unreleased]
+- FIX: saving Group settings failed with the generic "could not be saved / no permission" message — the base schema grants `tournaments` UPDATE column-by-column, and the 0011 columns had no grant. Migration 0013 grants select/update on `group_count`/`qualify_per_group` (NOT YET RUN).
 - Sporty loading indicator: bouncing, spinning ball (`components/Loading.tsx` + `kh-ball` keyframes) replaces the plain "Loading…" text on all 17 Suspense fallbacks.
 - `updateTournament` now logs the real database error to the server logs (Vercel) behind the generic "could not be saved" message.
 - FIX: creating a tournament with the Group stage format failed ("The tournament could not be saved") because the DB `tournaments.format` check only allowed the old two formats — migration 0012 relaxes it to include `groups` (NOT YET RUN); the create action now logs the real error to the server logs.

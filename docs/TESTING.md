@@ -87,3 +87,8 @@
 - **Loader:** new `components/Loading.tsx` — bouncing, spinning accent ball (`kh-ball` keyframes in globals.css, reduced-motion safe) — replaced the plain "Loading..." Suspense fallback on 17 pages.
 - **Gates:** `tsc --noEmit` clean; eslint on `src/app` + Loading → 9 errors, ALL pre-existing (EditTournamentForm, PaymentForm, NewEntryForm, ResultForm, LiveConsole ×2, live/page, NewTournamentForm), 0 new.
 - **Open:** waiting on the Vercel log line (or a retry that succeeds).
+
+### 2026-12-15: FIX — group settings save denied by column grants (migration 0013)
+- **Root cause of "Your changes could not be saved. You may not have permission to edit this tournament.":** the base schema grants SELECT/UPDATE on `tournaments` **column by column** — proven by migration 0009, which had to add explicit `grant select/update (match_minutes, ...)` for the same reason. Migration 0011 added `group_count`/`qualify_per_group` without grants, so the edit page (SELECT) loads but the UPDATE that sets those columns is permission-denied (42501).
+- **Fix:** migration 0013 grants select/update on both columns to `authenticated` (same pattern as 0009). Parsed with pglast. NOT YET RUN.
+- **Prediction to verify:** editing a non-groups tournament already saves; groups saves work after 0013. If not, the Vercel `updateTournament failed:` line (live since PR #8) carries the real reason.

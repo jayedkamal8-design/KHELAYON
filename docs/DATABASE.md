@@ -209,12 +209,20 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - Migration 0012 drops that whitelist (by constraint name first, then any check constraint on the table whose definition mentions the old values) and re-adds `tournaments_format_check` with `('single_elimination', 'round_robin', 'groups')`.
 - Safe to re-run: drops are guarded, the final `add constraint` runs once per database.
 
+## 11k. Grants for the group settings columns (migration 0013; DRAFT, NOT YET RUN)
+
+- The base schema grants SELECT/UPDATE on `tournaments` **column by column** (migration 0009 added explicit grants for `match_minutes`, `extra_time_minutes`, `players_per_side` for the same reason).
+- Migration 0011 added `group_count`/`qualify_per_group` without grants → the edit page loads (its SELECT is allowed) but saving fails with the generic permission message because the UPDATE sets ungranted columns.
+- Migration 0013: `grant select/update (group_count, qualify_per_group) on public.tournaments to authenticated`.
+- Rule for future columns on `tournaments`: **always add an explicit select/update grant.**
+
 ## 11a. Next step
 
 Build the Next.js app foundation on top of this database (login and workspace pages), testing each piece.
 
 ## 12. Document history
 
+- 0.13: select/update grants for `group_count`, `qualify_per_group` (drafted, not yet run).
 - 0.12: allow `groups` in the `tournaments.format` check (drafted, not yet run).
 - 0.11: group stage — `group_count`, `qualify_per_group`, `group_label`, qualifier codes, `set_match_slots()` (drafted, not yet run).
 - 0.10: match schedule — `matches.scheduled_at`, `set_match_time()`, `schedule_fixtures()` (drafted, not yet run).
