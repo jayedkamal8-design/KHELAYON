@@ -5,11 +5,10 @@ import { createClient } from "@/lib/supabase/server";
 import { Logo } from "@/components/Logo";
 import { MobileTabs, SidebarNav } from "@/components/dashboard/DashboardNav";
 
-const comingLater = [
-  "Fixtures",
-  "Match centre",
-  "Standings",
-  "Media studio",
+const acrossAll = [
+  { href: "/dashboard/fixtures", label: "Fixtures" },
+  { href: "/dashboard/matches", label: "Match centre" },
+  { href: "/dashboard/standings", label: "Standings" },
 ];
 
 async function Shell({ children }: { children: ReactNode }) {
@@ -37,14 +36,27 @@ async function Shell({ children }: { children: ReactNode }) {
         </div>
         <div className="mt-8">
           <p className="px-3 text-[11px] font-semibold uppercase tracking-widest text-white/50">
+            Across all tournaments
+          </p>
+          <ul className="mt-2 space-y-1">
+            {acrossAll.map((s) => (
+              <li key={s.href}>
+                <Link
+                  href={s.href}
+                  className="block px-3 py-1.5 text-sm text-white/70 hover:text-white"
+                >
+                  {s.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="mt-6">
+          <p className="px-3 text-[11px] font-semibold uppercase tracking-widest text-white/50">
             Coming later
           </p>
           <ul className="mt-2 space-y-1">
-            {comingLater.map((c) => (
-              <li key={c} className="px-3 py-1.5 text-sm text-white/40">
-                {c}
-              </li>
-            ))}
+            <li className="px-3 py-1.5 text-sm text-white/40">Media studio</li>
           </ul>
         </div>
         <div className="mt-auto border-t border-night-line pt-4">

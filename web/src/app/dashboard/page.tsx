@@ -9,14 +9,21 @@ import { TournamentRow } from "@/components/dashboard/TournamentRow";
 const sectionTitle =
   "text-xs font-semibold uppercase tracking-widest text-muted";
 
-const comingLater = [
+const quickLinks = [
   {
-    title: "Upcoming matches",
-    text: "Matches appear here once fixtures can be created.",
+    href: "/dashboard/fixtures",
+    title: "Fixtures",
+    text: "Every upcoming match across your tournaments, with kick-off times.",
   },
   {
-    title: "Recent results",
-    text: "Results appear here once scoring is available.",
+    href: "/dashboard/matches",
+    title: "Match centre",
+    text: "Results waiting for confirmation, live matches and recent results.",
+  },
+  {
+    href: "/dashboard/standings",
+    title: "Standings",
+    text: "League tables and group tables for your tournaments.",
   },
 ];
 
@@ -163,14 +170,18 @@ async function Overview() {
 
       <section aria-labelledby="later">
         <h2 id="later" className={sectionTitle}>
-          Not available yet
+          Across all tournaments
         </h2>
         <div className="mt-3 grid gap-px bg-line sm:grid-cols-3">
-          {comingLater.map((c) => (
-            <div key={c.title} className="bg-canvas p-4">
-              <p className="font-semibold">{c.title}</p>
+          {quickLinks.map((c) => (
+            <Link
+              key={c.href}
+              href={c.href}
+              className="bg-canvas p-4 hover:bg-surface"
+            >
+              <p className="font-semibold underline">{c.title}</p>
               <p className="mt-1 text-sm text-muted">{c.text}</p>
-            </div>
+            </Link>
           ))}
         </div>
       </section>
