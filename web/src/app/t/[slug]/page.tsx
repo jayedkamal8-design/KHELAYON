@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -55,7 +56,9 @@ async function PublicTournament({ params }: { params: Promise<{ slug: string }> 
     home_name: string;
     away_name: string;
     status: string;
+    match_id: string;
   }[];
+  const liveMatches = fixtures.filter((f) => f.status === "live");
   const { data: resultData } = await supabase.rpc("public_results", { p_slug: slug });
   const published = (resultData ?? []) as {
     round: number;
@@ -68,6 +71,7 @@ async function PublicTournament({ params }: { params: Promise<{ slug: string }> 
     home_score: number | null;
     away_score: number | null;
     details: Record<string, unknown> | null;
+    motm_name: string | null;
   }[];
 
   // League table for round-robin tournaments, built from fixtures + confirmed results.
@@ -155,12 +159,45 @@ async function PublicTournament({ params }: { params: Promise<{ slug: string }> 
                         <span className="flex-1 text-right">{f.home_name}</span>
                         <span className="text-sm font-semibold text-muted">v</span>
                         <span className="flex-1">{f.away_name}</span>
+                        {f.status === "live" && (
+                          <Link
+                            href={`/t/${slug}/live/${f.match_id}`}
+                            className="text-xs font-bold uppercase tracking-wider underline"
+                          >
+                            Live
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>
                 </section>
               ))}
             </div>
+          </div>
+        )}
+
+        {liveMatches.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-muted">
+              Live now
+            </h2>
+            <ul className="mt-4 border-t border-ink/20">
+              {liveMatches.map((f) => (
+                <li key={f.match_id} className="border-b border-line">
+                  <Link
+                    href={`/t/${slug}/live/${f.match_id}`}
+                    className="flex items-center gap-3 py-3 font-medium hover:bg-surface"
+                  >
+                    <span className="flex-1 text-right">{f.home_name}</span>
+                    <span className="text-sm font-semibold text-muted">v</span>
+                    <span className="flex-1">{f.away_name}</span>
+                    <span className="rounded-sm bg-accent px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-ink">
+                      Watch live
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -188,6 +225,7 @@ async function PublicTournament({ params }: { params: Promise<{ slug: string }> 
                 >
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                     {r.round_label}
+                    {r.motm_name ? ` · MoM: ${r.motm_name}` : ""}
                   </span>
                   <span className="flex items-center gap-3 font-medium">
                     <span className="flex-1 text-right">{r.home_name}</span>

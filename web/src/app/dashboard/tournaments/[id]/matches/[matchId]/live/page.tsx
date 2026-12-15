@@ -1,0 +1,176 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getOwnTournament } from "@/lib/tournamentAccess";
+import { UUID_PATTERN } from "@/lib/formState";
+import { ENTRY_SELECT, entryName, type EntryRow } from "@/lib/entryMeta";
+import { SAVED_MATCH_COLUMNS, matchTitle, type SavedMatch } from "@/lib/fixtureDisplay";
+import { parseEvents } from "@/lib/footballLive";
+import { LiveConsole, type ConsolePlayer } from "./LiveConsole";
+
+async function LiveLoader({
+  params,
+}: {
+  params: Promise<{ id: string; matchId: string }>;
+}) {
+  const { id, matchId } = await params;
+  if (!UUID_PATTERN.test(id) || !UUID_PATTERN.test(matchId)) notFound();
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const t = await getOwnTournament(supabase, id);
+  if (!t || !user) notFound();
+
+  const back = (
+    <Link
+      href={`/dashboard/tournaments/${t.id}/matches/${matchId}`}
+      className="text-sm font-semibold underline"
+    >
+      Back to match
+    </Link>
+  );
+
+  if (t.sport !== "football") {
+    return (
+      <div className="space-y-6">
+        {back}
+        <p className="border border-line bg-surface p-5 text-sm text-ink-2">
+          Live event scoring is available for football only so far. Cricket and
+          badminton are next. You can still enter a final result on the match page.
+        </p>
+      </div>
+    );
+  }
+
+  const { data: matchData } = await supabase
+    .from("matches")
+    .select(SAVED_MATCH_COLUMNS)
+    .eq("id", matchId)
+    .eq("tournament_id", id)
+    .maybeSingle();
+  if (!matchData) notFound();
+  const m = matchData as unknown as SavedMatch;
+
+  const { data: entryData, error: entryError } = await supabase
+    .from("entries")
+    .select(ENTRY_SELECT)
+    .eq("tournament_id", id);
+  if (entryError) throw new Error("Could not load entries");
+  const entries = (entryData ?? []) as unknown as EntryRow[];
+  const find = (entryId: string | null) => entries.find((e) => e.id === entryId) ?? null;
+  const home = find(m.home_entry_id);
+  const away = find(m.away_entry_id);
+
+  if (!home || !away) {
+    return (
+      <div className="space-y-6">
+        {back}
+        <p className="border border-line bg-surface p-5 text-sm text-ink-2">
+          Both sides of this match are not decided yet, so it cannot be scored live.
+        </p>
+      </div>
+    );
+  }
+
+  const teamIds = [home.team?.id, away.team?.id].filter((x): x is string => !!x);
+  const { data: memberData } = await supabase
+    .from("team_members")
+    .select("id, team_id, full_name, shirt_number")
+    .in("team_id", teamIds)
+    .eq("is_active", true)
+    .order("shirt_number", { ascending: true });
+  const players: ConsolePlayer[] = (
+    (memberData ?? []) as { id: string; team_id: string; full_name: string; shirt_number: number | null }[]
+  ).map((p) => ({
+    id: p.id,
+    name: p.full_name,
+    shirt: p.shirt_number,
+    side: p.team_id === home.team?.id ? "home" : "away",
+  }));
+
+  const { data: eventData, error: eventError } = await supabase
+    .from("match_events")
+    .select(
+      "id, seq, type, side, minute, payload, created_at, player:team_members!match_events_player_id_fkey(full_name, shirt_number), assist:team_members!match_events_assist_player_id_fkey(full_name), other:team_members!match_events_other_player_id_fkey(full_name)"
+    )
+    .eq("match_id", matchId)
+    .is("voided_at", null)
+    .order("seq", { ascending: true });
+  if (eventError) throw new Error("Could not load events");
+  const events = parseEvents(
+    ((eventData ?? []) as unknown as Record<string, unknown>[]).map((r) => ({
+      id: r.id,
+      seq: r.seq,
+      type: r.type,
+      side: r.side,
+      minute: r.minute,
+      player: (r.player as { full_name?: string } | null)?.full_name ?? null,
+      shirt: (r.player as { shirt_number?: number } | null)?.shirt_number ?? null,
+      assist: (r.assist as { full_name?: string } | null)?.full_name ?? null,
+      other: (r.other as { full_name?: string } | null)?.full_name ?? null,
+      payload: r.payload,
+      createdAt: r.created_at,
+    }))
+  );
+
+  const { data: sessionData } = await supabase
+    .from("scoring_sessions")
+    .select("user_id, last_seen")
+    .eq("match_id", matchId)
+    .maybeSingle();
+  const session = sessionData as { user_id: string; last_seen: string } | null;
+  const serverNow = Date.now();
+  const fresh = session ? serverNow - new Date(session.last_seen).getTime() < 120000 : false;
+  const hasControl = !!session && fresh && session.user_id === user.id;
+  const otherActive = !!session && fresh && session.user_id !== user.id;
+
+  return (
+    <div className="space-y-8">
+      <header>
+        {back}
+        <p className="mt-3 text-xs font-semibold uppercase tracking-widest text-muted">
+          {t.name} · {matchTitle(t.format, m.round_label, m.match_no)}
+        </p>
+        <h1 className="mt-1 font-display text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
+          Live scoring
+        </h1>
+      </header>
+
+      {m.status !== "scheduled" && m.status !== "live" ? (
+        <p className="border border-line bg-surface p-5 text-sm text-ink-2">
+          This match is finished or its result has been saved, so live scoring is closed. Open the
+          match page to review the result. To correct a confirmed result, reopen it there.
+        </p>
+      ) : null}
+
+      <LiveConsole
+        tournamentId={t.id}
+        matchId={m.id}
+        homeName={entryName(home)}
+        awayName={entryName(away)}
+        isKnockout={t.format === "single_elimination"}
+        players={players}
+        events={events}
+        hasControl={hasControl}
+        otherActive={otherActive}
+        matchStatus={m.status}
+        serverTime={new Date(serverNow).toISOString()}
+      />
+    </div>
+  );
+}
+
+export default function LivePage({
+  params,
+}: {
+  params: Promise<{ id: string; matchId: string }>;
+}) {
+  return (
+    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+      <LiveLoader params={params} />
+    </Suspense>
+  );
+}

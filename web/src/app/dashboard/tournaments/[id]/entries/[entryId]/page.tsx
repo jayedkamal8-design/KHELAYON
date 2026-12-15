@@ -19,6 +19,7 @@ import {
 import { formatDate, participantLabel } from "@/lib/tournamentMeta";
 import { OverrideForm, StatusForm } from "./EntryControls";
 import { PaymentForm } from "./PaymentForm";
+import { SquadPanel, type SquadPlayer } from "./SquadPanel";
 
 function Line({ label, value }: { label: string; value: string }) {
   return (
@@ -52,6 +53,17 @@ async function EntryDetail({
   if (error) throw new Error("Could not load entry");
   if (!data) notFound();
   const e = data as unknown as EntryRow;
+
+  let squad: SquadPlayer[] = [];
+  if (e.kind === "team" && e.team?.id) {
+    const { data: members } = await supabase
+      .from("team_members")
+      .select("id, full_name, shirt_number, is_active")
+      .eq("team_id", e.team.id)
+      .order("is_active", { ascending: false })
+      .order("shirt_number", { ascending: true });
+    squad = (members ?? []) as unknown as SquadPlayer[];
+  }
 
   const { data: pay, error: payError } = await supabase
     .from("payments")
@@ -116,6 +128,15 @@ async function EntryDetail({
           <Line label="Notes" value={e.notes ?? "None"} />
         </dl>
       </section>
+
+      {e.kind === "team" && e.team?.id && (
+        <SquadPanel
+          tournamentId={t.id}
+          entryId={e.id}
+          teamId={e.team.id}
+          players={squad}
+        />
+      )}
 
       <section aria-labelledby="manage" className="space-y-6 border border-line bg-surface p-5">
         <h2 id="manage" className="font-semibold">

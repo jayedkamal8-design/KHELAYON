@@ -14,6 +14,8 @@ import {
 import { resultText, type ResultLike } from "@/lib/resultDisplay";
 import { formatDate } from "@/lib/tournamentMeta";
 import { AwaitingControls, ReopenControls } from "./ResultControls";
+import { ManOfMatchForm, type MotmPlayer } from "./ManOfMatchForm";
+import { ButtonLink } from "@/components/Button";
 import { ResultForm } from "./ResultForm";
 
 type ResultRow = ResultLike & {
@@ -51,9 +53,8 @@ async function MatchLoader({
     .select(ENTRY_SELECT)
     .eq("tournament_id", id);
   if (entryError) throw new Error("Could not load entries");
-  const nameById = new Map(
-    ((entryData ?? []) as unknown as EntryRow[]).map((e) => [e.id, entryName(e)])
-  );
+  const entryRows = (entryData ?? []) as unknown as EntryRow[];
+  const nameById = new Map(entryRows.map((e) => [e.id, entryName(e)]));
 
   const side = (entryId: string | null, sourceId: string | null) => {
     if (entryId) return nameById.get(entryId) ?? "Unknown entry";
@@ -72,6 +73,36 @@ async function MatchLoader({
   if (resultError) throw new Error("Could not load the result");
   const result = (resultData as unknown as ResultRow) ?? null;
   const isKnockout = t.format === "single_elimination";
+
+  // Squads of both teams (for man of the match) and the current choice.
+  const teamOf = (entryId: string | null) =>
+    entryRows.find((e) => e.id === entryId)?.team ?? null;
+  const homeTeam = teamOf(m.home_entry_id);
+  const awayTeam = teamOf(m.away_entry_id);
+  let motmPlayers: MotmPlayer[] = [];
+  let currentMotm: string | null = null;
+  if (homeTeam && awayTeam) {
+    const { data: mem } = await supabase
+      .from("team_members")
+      .select("id, team_id, full_name, shirt_number")
+      .in("team_id", [homeTeam.id, awayTeam.id])
+      .eq("is_active", true)
+      .order("shirt_number", { ascending: true });
+    motmPlayers = (
+      (mem ?? []) as { id: string; team_id: string; full_name: string; shirt_number: number | null }[]
+    ).map((p) => ({
+      id: p.id,
+      name: p.full_name,
+      shirt: p.shirt_number,
+      team: p.team_id === homeTeam.id ? homeTeam.name : awayTeam.name,
+    }));
+    const { data: mm } = await supabase
+      .from("matches")
+      .select("motm_player_id")
+      .eq("id", matchId)
+      .maybeSingle();
+    currentMotm = (mm as { motm_player_id: string | null } | null)?.motm_player_id ?? null;
+  }
 
   return (
     <div className="space-y-10">
@@ -113,6 +144,36 @@ async function MatchLoader({
         <AwaitingControls tournamentId={t.id} matchId={m.id} />
       )}
       {m.status === "completed" && <ReopenControls tournamentId={t.id} matchId={m.id} />}
+
+      {t.sport === "football" && decided && (m.status === "scheduled" || m.status === "live") && (
+        <section aria-labelledby="live" className="border border-line bg-surface p-5">
+          <h2 id="live" className="font-semibold">
+            Live scoring
+          </h2>
+          <p className="mt-1 max-w-xl text-sm text-ink-2">
+            Record goals, scorers, cards and substitutions as they happen. The score and clock
+            update for viewers automatically. Players come from each team&apos;s squad.
+          </p>
+          <div className="mt-4">
+            <ButtonLink
+              href={`/dashboard/tournaments/${t.id}/matches/${m.id}/live`}
+              variant="accent"
+            >
+              {m.status === "live" ? "Open live scoring" : "Start live scoring"}
+            </ButtonLink>
+          </div>
+        </section>
+      )}
+
+      {motmPlayers.length > 0 && m.status !== "scheduled" && (
+        <ManOfMatchForm
+          key={currentMotm ?? "none"}
+          tournamentId={t.id}
+          matchId={m.id}
+          players={motmPlayers}
+          current={currentMotm}
+        />
+      )}
 
       {(m.status === "scheduled" || m.status === "awaiting_confirmation") && (
         <section aria-labelledby="enter">
