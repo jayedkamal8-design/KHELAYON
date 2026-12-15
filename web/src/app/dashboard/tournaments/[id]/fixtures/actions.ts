@@ -72,10 +72,28 @@ export async function createFixtures(
     return { ok: false, message: "At least 2 approved entries are needed." };
   }
 
+  const groupCount = t.group_count ?? 0;
+  const qualifyPerGroup = t.qualify_per_group ?? 0;
+  if (
+    t.format === "groups" &&
+    (groupCount < 2 ||
+      groupCount > 8 ||
+      (qualifyPerGroup !== 1 && qualifyPerGroup !== 2) ||
+      ids.length < groupCount * 2)
+  ) {
+    return {
+      ok: false,
+      message:
+        "The group settings do not fit these entries: choose 2 to 8 groups and 1 or 2 qualifiers per group, with at least 2 approved entries per group (Edit tournament → Group settings).",
+    };
+  }
+
   const matches = generateFixtures(t.format, ids, {
     seedMode: mode as SeedMode,
     seed,
     doubleRoundRobin: text(formData, "double") === "1" && t.format === "round_robin",
+    groupCount,
+    qualifyPerGroup,
   });
   if (matches.length === 0) {
     return { ok: false, message: "No fixtures could be generated." };
