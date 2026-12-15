@@ -2,6 +2,12 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-15: FIX — group settings save denied (column-level grants; migration 0013)
+- The generic "Your changes could not be saved…" persisted after the logging deploy. Evidence gathered: the edit page renders (its SELECT includes `group_count`, and the page throws on select errors) ⇒0011's columns exist and SELECT is allowed; the UPDATE is what fails. Migration 0009 in the repo contains `grant select/update (match_minutes, ...) on public.tournaments to authenticated` with the comment "explicit grants for the new columns" — the base schema is **column-granted** on tournaments, so any later column needs its own grant. 0011 forgot them.
+- **Migration 0013 (DRAFT — not yet run):** `grant select/update (group_count, qualify_per_group) on public.tournaments to authenticated` — same pattern as 0009. Parsed with pglast.
+- Documented the rule in DATABASE.md: every future `tournaments` column needs an explicit select/update grant.
+- If saving still fails after 0013, the Vercel `updateTournament failed:` line (PR #8) has the actual error.
+
 ## 2026-12-15: edit-save failure logging + sporty loader
 - Reported: "Your changes could not be saved. You may not have permission to edit this tournament." after pressing Save on the edit form. Source is `updateTournament`'s generic DB-error path — either the UPDATE errored or RLS returned zero rows. Since the edit page renders (it selects `TOURNAMENT_COLUMNS` with `group_count`), migration 0011's columns exist, so the cause is not a missing column; added `console.error("updateTournament failed:", code, message)` so the Vercel function logs carry the real reason, and asked the founder to retry and/or paste the log line.
 - Sporty loader: `components/Loading.tsx` (accent ball, bounce + spin via `kh-ball` keyframes, `prefers-reduced-motion` respected) replaced all 17 plain "Loading..." Suspense fallbacks. One sweep mishap (import inserted inside a multi-line import on the tournament overview) was caught by `tsc` and fixed.
