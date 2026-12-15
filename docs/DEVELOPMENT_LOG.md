@@ -2,6 +2,13 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-15: FIX — "The tournament could not be saved" for Group stage
+- Reported while creating a tournament. The message only comes from `createTournament`'s non-slug database error path, i.e. the INSERT itself was rejected. DATABASE.md documents `format (single_elimination or round_robin)` — the base schema (not in the repo) has a check constraint with that whitelist, so format `groups` violates it (23514).
+- **Migration 0012 (DRAFT — not yet run):** drop `tournaments_format_check` (by name, then any check constraint mentioning the old values, via a DO block over `pg_constraint`) and re-add `check (format in ('single_elimination','round_robin','groups'))`. Parsed with pglast.
+- `createTournament` now `console.error`s the real error code/message (Vercel logs) instead of failing silently behind the generic message.
+- Note: the earlier fixture-creation fix (PR #6) was a real independent bug — preview and action passed different group settings — and stays.
+- Gates: pglast parse OK.
+
 ## 2026-12-15: FIX — group fixtures failed to create
 - Reported: "group system isn't working when trying to create match". Root cause: the fixtures **preview** passed `groupCount`/`qualifyPerGroup` to `generateFixtures`, but the **create action** did not — so for format `groups` the action regenerated an empty list and returned "No fixtures could be generated."
 - Fix in `createFixtures`: pass the tournament's group settings, and pre-check them against the approved entries with a specific message (2–8 groups, 1–2 qualifiers, ≥2 entries per group) instead of the generic one.

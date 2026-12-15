@@ -76,3 +76,8 @@
 - **What was run:** `tsc --noEmit` clean; eslint clean (0 problems) on the new pages, shared loader, layout and overview.
 - **Result:** code written, NOT YET exercised in a browser. After deploy: sidebar "Across all tournaments" links open Fixtures / Match centre / Standings; Overview "Across all tournaments" cards do the same (mobile path).
 - **Limits:** no automated tests; match rows use the same `SAVED_MATCH_COLUMNS`/`entryName` as the tournament pages.
+
+### 2026-12-15: FIX — group-stage tournament creation rejected by the DB
+- **Reported:** "The tournament could not be saved. Please try again" when creating a tournament with the Group stage format. Root cause: `tournaments.format` has a check constraint allowing only `single_elimination`/`round_robin` (documented in DATABASE.md §"New tournaments columns"), so inserting format `groups` fails with a check violation (23514), which the create action maps to that generic message.
+- **Fix:** migration 0012 drops the old whitelist (by name and by any check mentioning the old values) and re-adds it with `groups`; `createTournament` now also `console.error`s the real code/message for Vercel logs.
+- **Gates:** migration parsed with pglast (`parse_sql`). NOT YET RUN — run on TEST, then production.
