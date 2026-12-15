@@ -203,12 +203,19 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - App flow: fixtures are generated with group matchdays + a knockout over qualifier codes; once every group match has a confirmed result the organizer presses "Fill the knockout from the group tables", which computes each group table with the same tie-breakers as the standings page and writes the top N into the slots.
 - Standings: one table per group, fed only by `group_label` matches; the knockout is shown in the fixtures.
 
+## 11j. Allow the 'groups' format (migration 0012; DRAFT, NOT YET RUN)
+
+- `tournaments.format` was created with a check allowing only `single_elimination` and `round_robin`, so creating a group-stage tournament failed with a check violation (the app showed "The tournament could not be saved. Please try again").
+- Migration 0012 drops that whitelist (by constraint name first, then any check constraint on the table whose definition mentions the old values) and re-adds `tournaments_format_check` with `('single_elimination', 'round_robin', 'groups')`.
+- Safe to re-run: drops are guarded, the final `add constraint` runs once per database.
+
 ## 11a. Next step
 
 Build the Next.js app foundation on top of this database (login and workspace pages), testing each piece.
 
 ## 12. Document history
 
+- 0.12: allow `groups` in the `tournaments.format` check (drafted, not yet run).
 - 0.11: group stage — `group_count`, `qualify_per_group`, `group_label`, qualifier codes, `set_match_slots()` (drafted, not yet run).
 - 0.10: match schedule — `matches.scheduled_at`, `set_match_time()`, `schedule_fixtures()` (drafted, not yet run).
 - 0.9: lineups, per-tournament match settings, on-field rules, added time (run on the TEST project; M7 42/42 PASS, reported by the founder).

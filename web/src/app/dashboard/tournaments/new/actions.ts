@@ -98,6 +98,8 @@ export async function createTournament(
     }
     // 23505 = the web address (slug) is already taken: try another one.
     if (error?.code !== "23505") {
+      // Leave the real reason in the server logs (Vercel) for debugging.
+      console.error("createTournament failed:", error.code, error.message);
       return {
         errors: {},
         message: "The tournament could not be saved. Please try again.",
