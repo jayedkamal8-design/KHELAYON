@@ -2,6 +2,15 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-15: global dashboard pages — the left "Coming later" box made workable
+- User: "make the blank box on the left side workable" — the dashboard sidebar's grey "Coming later" list (Fixtures, Match centre, Standings, Media studio) even though all three pages now exist per tournament.
+- New global pages fed by one shared loader (`web/src/lib/dashboardMatches.ts`: my workspaces → tournaments → matches with `tournament_id` + entries for names):
+  - `/dashboard/fixtures` — every scheduled match across my tournaments, kick-off time first (Asia/Dhaka), no-time matches last, linked to the match page.
+  - `/dashboard/matches` (Match centre) — groups: waiting for confirmation, live now, recently completed (15).
+  - `/dashboard/standings` — cards for every round-robin/group tournament with match count → standings page.
+- Sidebar: the three items became real links under "Across all tournaments"; only Media studio stays "coming later". Overview page's stale "Not available yet" cards (Upcoming matches / Recent results) replaced with the same three quick links — also the mobile path, since the sidebar is desktop-only.
+- Gates: `tsc --noEmit` clean; eslint clean (0 problems) on all touched files.
+
 ## 2026-12-15: group stage — groups with qualifiers into a knockout
 - User asked for a football group system where the organizer picks "top two" or "top of group" advancing. Implemented as a third format `groups` (plus: the requested "make 90 minutes changeable" already shipped in Batch G — Edit tournament → Match settings; no code needed).
 - **Migration 0011 (DRAFT — not yet run):** `tournaments.group_count` / `qualify_per_group`; `matches.group_label`, `home_qualifier`, `away_qualifier`; `set_match_slots()` (one call that writes group labels/qualifier codes right after `create_fixtures`, and later the advanced entry ids; scheduled-only, assigned-role/creator permission, audited `match.slots_set`).

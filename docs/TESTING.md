@@ -71,3 +71,8 @@
 - **What was run:** `tsc --noEmit` clean; eslint on all touched files → 0 new errors (2 pre-existing: EditTournamentForm setState-in-effect, live/page.tsx Date.now); migration 0011 parsed with pglast (`parse_sql` + `parse_plpgsql` body).
 - **Result:** code written, NOT YET exercised in a browser; migration NOT YET RUN. After running 0011 on TEST: create a tournament with format "Group stage" (Edit → Group settings: groups 2–8, qualifiers 1 or 2), generate fixtures, check matchdays carry Group badges and the knockout shows "Winner of Group A", confirm all group results, press "Fill the knockout from the group tables", then check the standings page shows one table per group.
 - **Limits:** no automated tests; group tables and the advance step reuse the same `computeStandings` tie-breakers as the standings page. Public pages (`/t/[slug]`) do not show group labels yet (DB-side `public_fixtures` unchanged).
+
+### 2026-12-15: global dashboard pages (sidebar box made workable)
+- **What was run:** `tsc --noEmit` clean; eslint clean (0 problems) on the new pages, shared loader, layout and overview.
+- **Result:** code written, NOT YET exercised in a browser. After deploy: sidebar "Across all tournaments" links open Fixtures / Match centre / Standings; Overview "Across all tournaments" cards do the same (mobile path).
+- **Limits:** no automated tests; match rows use the same `SAVED_MATCH_COLUMNS`/`entryName` as the tournament pages.
