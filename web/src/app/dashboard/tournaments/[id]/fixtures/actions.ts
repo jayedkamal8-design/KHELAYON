@@ -11,6 +11,12 @@ import {
   toDatabaseJson,
   type SeedMode,
 } from "@/lib/fixtureGenerator";
+import { ENTRY_SELECT, entryName, type EntryRow } from "@/lib/entryMeta";
+import {
+  SAVED_MATCH_COLUMNS,
+  type SavedMatch,
+} from "@/lib/fixtureDisplay";
+import { computeStandings, type StandingResult } from "@/lib/standings";
 
 function text(formData: FormData, key: string): string {
   const v = formData.get(key);
@@ -94,6 +100,36 @@ export async function createFixtures(
     };
   }
 
+  // Group stage: create_fixtures() does not know about group labels and
+  // qualifier codes, so save them right after it succeeds.
+  if (t.format === "groups") {
+    const slots = matches
+      .filter((m) => m.groupLabel || m.homeQualifier || m.awayQualifier)
+      .map((m) => {
+        const slot: Record<string, unknown> = {
+          round: m.round,
+          match_no: m.matchNo,
+        };
+        if (m.groupLabel) slot.group_label = m.groupLabel;
+        if (m.homeQualifier) slot.home_qualifier = m.homeQualifier;
+        if (m.awayQualifier) slot.away_qualifier = m.awayQualifier;
+        return slot;
+      });
+    if (slots.length > 0) {
+      const { error: slotError } = await supabase.rpc("set_match_slots", {
+        p_tournament: t.id,
+        p_slots: slots,
+      });
+      if (slotError) {
+        return {
+          ok: false,
+          message:
+            "Fixtures were created, but the group labels could not be saved. Reset the fixtures and create them again.",
+        };
+      }
+    }
+  }
+
   // Optional: give every match a kick-off time (first match at startWhen,
   // then one every gapMinutes, in round/match order).
   const startWhen = text(formData, "startWhen");
@@ -161,4 +197,193 @@ export async function resetFixtures(
   revalidatePath(`/dashboard/tournaments/${tournamentId}/fixtures`);
   revalidatePath(`/dashboard/tournaments/${tournamentId}`);
   return { ok: true, message: "Fixtures removed. You can generate new ones." };
+}
+
+// Fills the knockout slots from the finished group tables: the top
+// qualify_per_group teams of every group (same tie-breakers as the standings
+// page) are written into the matches that carry qualifier codes.
+export async function advanceQualifiers(
+  _previous: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const tournamentId = text(formData, "tournamentId");
+  if (!UUID_PATTERN.test(tournamentId)) {
+    return { ok: false, message: "Invalid request." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const t = await getOwnTournament(supabase, tournamentId);
+  if (!t) return { ok: false, message: "Tournament not found." };
+  if (t.format !== "groups") {
+    return { ok: false, message: "This tournament does not use groups." };
+  }
+  const qualify = t.qualify_per_group ?? 0;
+  if (qualify !== 1 && qualify !== 2) {
+    return {
+      ok: false,
+      message: "Qualifiers per group must be 1 or 2 (Edit tournament → Group settings).",
+    };
+  }
+
+  const { data: matchData, error: matchError } = await supabase
+    .from("matches")
+    .select(SAVED_MATCH_COLUMNS)
+    .eq("tournament_id", t.id)
+    .order("round", { ascending: true })
+    .order("match_no", { ascending: true });
+  if (matchError) return { ok: false, message: "The fixtures could not be loaded." };
+  const matches = (matchData ?? []) as unknown as SavedMatch[];
+
+  const groupMatches = matches.filter((m) => m.group_label);
+  if (groupMatches.length === 0) {
+    return { ok: false, message: "No group fixtures exist yet." };
+  }
+
+  const { data: resultData, error: resultError } = await supabase
+    .from("match_results")
+    .select("match_id, outcome, decided_by, home_score, away_score, details")
+    .in(
+      "match_id",
+      groupMatches.map((m) => m.id)
+    )
+    .not("confirmed_at", "is", null);
+  if (resultError) return { ok: false, message: "The results could not be loaded." };
+
+  const playedIds = new Set(
+    ((resultData ?? []) as { match_id: string }[]).map((r) => r.match_id)
+  );
+  const missing = groupMatches.filter((m) => !playedIds.has(m.id));
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      message: `${missing.length} group match${
+        missing.length > 1 ? "es still need" : " still needs"
+      } a confirmed result before the knockout can be filled.`,
+    };
+  }
+
+  const { data: entryData, error: entryError } = await supabase
+    .from("entries")
+    .select(ENTRY_SELECT)
+    .eq("tournament_id", t.id);
+  if (entryError) return { ok: false, message: "The entries could not be loaded." };
+  const nameById = new Map(
+    ((entryData ?? []) as unknown as EntryRow[]).map((e) => [e.id, entryName(e)])
+  );
+
+  const matchById = new Map(matches.map((m) => [m.id, m]));
+
+  // Group membership from the group matches themselves.
+  const membersByGroup = new Map<string, Set<string>>();
+  for (const m of groupMatches) {
+    const g = m.group_label as string;
+    const set = membersByGroup.get(g) ?? new Set<string>();
+    if (m.home_entry_id) set.add(m.home_entry_id);
+    if (m.away_entry_id) set.add(m.away_entry_id);
+    membersByGroup.set(g, set);
+  }
+
+  // Confirmed results, with the group of each one.
+  type Row = {
+    match_id: string;
+    outcome: string;
+    decided_by: string;
+    home_score: number | null;
+    away_score: number | null;
+    details: Record<string, unknown> | null;
+  };
+  const groupResults = new Map<string, StandingResult[]>();
+  for (const r of (resultData ?? []) as unknown as Row[]) {
+    const m = matchById.get(r.match_id);
+    if (!m || !m.group_label || !m.home_entry_id || !m.away_entry_id) continue;
+    const list = groupResults.get(m.group_label) ?? [];
+    list.push({
+      homeKey: m.home_entry_id,
+      awayKey: m.away_entry_id,
+      outcome: r.outcome,
+      homeScore: r.home_score,
+      awayScore: r.away_score,
+      decidedBy: r.decided_by,
+      details: r.details,
+    });
+    groupResults.set(m.group_label, list);
+  }
+
+  // Top N of every group → qualifier code → entry id.
+  const advanced = new Map<string, string>();
+  for (const [g, members] of membersByGroup) {
+    const competitors = [...members].map((k) => ({
+      key: k,
+      name: nameById.get(k) ?? "Unknown entry",
+    }));
+    const rows = computeStandings(
+      t.sport,
+      competitors,
+      groupResults.get(g) ?? []
+    );
+    rows.slice(0, qualify).forEach((row, i) => {
+      advanced.set(`${g}${i + 1}`, row.key);
+    });
+  }
+
+  const updates: Record<string, unknown>[] = [];
+  for (const m of matches) {
+    if (!m.home_qualifier && !m.away_qualifier) continue;
+    const slot: Record<string, unknown> = {
+      round: m.round,
+      match_no: m.match_no,
+    };
+    if (m.home_qualifier) {
+      const entry = advanced.get(m.home_qualifier);
+      if (!entry) {
+        return {
+          ok: false,
+          message: `Could not find position ${m.home_qualifier} in the group tables. Check the group fixtures.`,
+        };
+      }
+      slot.home_entry = entry;
+    }
+    if (m.away_qualifier) {
+      const entry = advanced.get(m.away_qualifier);
+      if (!entry) {
+        return {
+          ok: false,
+          message: `Could not find position ${m.away_qualifier} in the group tables. Check the group fixtures.`,
+        };
+      }
+      slot.away_entry = entry;
+    }
+    updates.push(slot);
+  }
+  if (updates.length === 0) {
+    return { ok: false, message: "No knockout slots to fill." };
+  }
+
+  const { error: rpcError } = await supabase.rpc("set_match_slots", {
+    p_tournament: t.id,
+    p_slots: updates,
+  });
+  if (rpcError) {
+    return {
+      ok: false,
+      message:
+        rpcError.code === "P0001"
+          ? rpcError.message
+          : "The knockout could not be filled. You may not have permission.",
+    };
+  }
+
+  revalidatePath(`/dashboard/tournaments/${t.id}/fixtures`);
+  revalidatePath(`/dashboard/tournaments/${t.id}/standings`);
+  return {
+    ok: true,
+    message: `${updates.length} knockout match${
+      updates.length > 1 ? "es were" : " was"
+    } filled from the group tables.`,
+  };
 }

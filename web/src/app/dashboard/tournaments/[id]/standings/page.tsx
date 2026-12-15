@@ -42,7 +42,7 @@ async function StandingsLoader({ params }: { params: Promise<{ id: string }> }) 
     </Link>
   );
 
-  if (t.format !== "round_robin") {
+  if (t.format !== "round_robin" && t.format !== "groups") {
     return (
       <div className="space-y-8">
         <header>
@@ -51,7 +51,7 @@ async function StandingsLoader({ params }: { params: Promise<{ id: string }> }) 
         </header>
         <EmptyState
           title="No league table for a knockout"
-          text="Standings apply to round-robin tournaments. In a knockout, progress is shown in the fixtures."
+          text="Standings apply to round-robin and group tournaments. In a pure knockout, progress is shown in the fixtures."
           action={
             <ButtonLink href={`/dashboard/tournaments/${t.id}/fixtures`} variant="accent">
               View fixtures
@@ -67,7 +67,13 @@ async function StandingsLoader({ params }: { params: Promise<{ id: string }> }) 
     .select(SAVED_MATCH_COLUMNS)
     .eq("tournament_id", id);
   if (matchError) throw new Error("Could not load fixtures");
-  const matches = (matchData ?? []) as unknown as SavedMatch[];
+  const allMatches = (matchData ?? []) as unknown as SavedMatch[];
+  // Group stage: only group matches feed the tables; the knockout is shown
+  // in the fixtures.
+  const matches =
+    t.format === "groups"
+      ? allMatches.filter((m) => m.group_label !== null)
+      : allMatches;
 
   const { data: entryData, error: entryError } = await supabase
     .from("entries")
@@ -115,7 +121,7 @@ async function StandingsLoader({ params }: { params: Promise<{ id: string }> }) 
     .not("confirmed_at", "is", null);
   if (resultError) throw new Error("Could not load results");
   const matchById = new Map(matches.map((m) => [m.id, m]));
-  const results: StandingResult[] = [];
+  const results: (StandingResult & { group: string | null })[] = [];
   for (const r of (resultData ?? []) as unknown as ResultRow[]) {
     const m = matchById.get(r.match_id);
     if (!m || !m.home_entry_id || !m.away_entry_id) continue;
@@ -127,11 +133,32 @@ async function StandingsLoader({ params }: { params: Promise<{ id: string }> }) 
       awayScore: r.away_score,
       decidedBy: r.decided_by,
       details: r.details,
+      group: m.group_label,
     });
   }
 
-  const rows = computeStandings(t.sport, competitors, results);
   const order = (TIE_BREAKERS[t.sport] ?? []).map((k) => TIE_TEXT[k]).join(", then ");
+
+  // One table for a league; one table per group for a group stage.
+  const tables: { label: string | null; rows: ReturnType<typeof computeStandings> }[] =
+    t.format === "groups"
+      ? [...new Set(matches.map((m) => m.group_label as string))]
+          .sort()
+          .map((g) => {
+            const gMatches = matches.filter((m) => m.group_label === g);
+            const gKeys = new Set<string>();
+            for (const m of gMatches) {
+              if (m.home_entry_id) gKeys.add(m.home_entry_id);
+              if (m.away_entry_id) gKeys.add(m.away_entry_id);
+            }
+            const gCompetitors = [...gKeys].map((k) => ({
+              key: k,
+              name: nameById.get(k) ?? "Unknown entry",
+            }));
+            const gResults = results.filter((r) => r.group === g);
+            return { label: `Group ${g}`, rows: computeStandings(t.sport, gCompetitors, gResults) };
+          })
+      : [{ label: null, rows: computeStandings(t.sport, competitors, results) }];
 
   return (
     <div className="space-y-8">
@@ -142,7 +169,18 @@ async function StandingsLoader({ params }: { params: Promise<{ id: string }> }) 
         </p>
         <h1 className="mt-1 font-display text-5xl font-black uppercase tracking-tight">Standings</h1>
       </header>
-      <StandingsView sport={t.sport} rows={rows} />
+      {tables.map((table) =>
+        table.label ? (
+          <section key={table.label} aria-label={table.label} className="space-y-3">
+            <h2 className="font-display text-xl font-extrabold uppercase tracking-wide">
+              {table.label}
+            </h2>
+            <StandingsView sport={t.sport} rows={table.rows} />
+          </section>
+        ) : (
+          <StandingsView key="league" sport={t.sport} rows={table.rows} />
+        )
+      )}
       <p className="max-w-2xl text-xs text-muted">
         Calculated from confirmed results only, so the table always matches the scores.
         Ranked by {order}, then name. Walkovers count as a win but add no goals or games.

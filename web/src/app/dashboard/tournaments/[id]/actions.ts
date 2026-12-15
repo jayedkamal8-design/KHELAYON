@@ -99,6 +99,23 @@ export async function updateTournament(
     patch.players_per_side = p;
   }
 
+  // Group settings (group-stage tournaments only).
+  if (current.format === "groups") {
+    const gc = Number(text(formData, "groupCount"));
+    const q = Number(text(formData, "qualifyPerGroup"));
+    if (!Number.isInteger(gc) || gc < 2 || gc > 8) {
+      return { errors: {}, message: "The number of groups must be 2 to 8." };
+    }
+    if (q !== 1 && q !== 2) {
+      return {
+        errors: {},
+        message: "Qualifiers per group must be 1 (winners only) or 2 (top two).",
+      };
+    }
+    patch.group_count = gc;
+    patch.qualify_per_group = q;
+  }
+
   const { data, error } = await supabase
     .from("tournaments")
     .update(patch)

@@ -7,7 +7,8 @@ import { UUID_PATTERN } from "@/lib/formState";
 import { ENTRY_SELECT, entryName, type EntryRow } from "@/lib/entryMeta";
 import {
   SAVED_MATCH_COLUMNS,
-  matchTitle,
+  qualifierText,
+  savedMatchTitle,
   winnerOf,
   type SavedMatch,
 } from "@/lib/fixtureDisplay";
@@ -57,13 +58,18 @@ async function MatchLoader({
   const entryRows = (entryData ?? []) as unknown as EntryRow[];
   const nameById = new Map(entryRows.map((e) => [e.id, entryName(e)]));
 
-  const side = (entryId: string | null, sourceId: string | null) => {
+  const side = (
+    entryId: string | null,
+    sourceId: string | null,
+    qualifier: string | null
+  ) => {
     if (entryId) return nameById.get(entryId) ?? "Unknown entry";
+    if (qualifier) return qualifierText(qualifier);
     const s = sourceId ? byId.get(sourceId) : undefined;
     return s ? winnerOf(s.round_label, s.match_no) : "To be decided";
   };
-  const homeName = side(m.home_entry_id, m.home_source_match_id);
-  const awayName = side(m.away_entry_id, m.away_source_match_id);
+  const homeName = side(m.home_entry_id, m.home_source_match_id, m.home_qualifier);
+  const awayName = side(m.away_entry_id, m.away_source_match_id, m.away_qualifier);
   const decided = m.home_entry_id !== null && m.away_entry_id !== null;
 
   const { data: resultData, error: resultError } = await supabase
@@ -115,7 +121,7 @@ async function MatchLoader({
           Back to fixtures
         </Link>
         <p className="mt-3 text-xs font-semibold uppercase tracking-widest text-muted">
-          {t.name} · {matchTitle(t.format, m.round_label, m.match_no)} ·{" "}
+          {t.name} · {savedMatchTitle(t.format, m)} ·{" "}
           <span className="capitalize">{m.status.replace(/_/g, " ")}</span>
         </p>
         <h1 className="mt-2 font-display text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">

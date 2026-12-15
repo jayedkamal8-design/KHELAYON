@@ -23,6 +23,11 @@ export function RoundList({ rounds }: { rounds: DisplayRound[] }) {
                   ) : (
                     m.title
                   )}
+                  {m.group ? (
+                    <span className="ml-1.5 rounded-sm bg-canvas px-1.5 py-0.5 font-normal normal-case tracking-normal text-ink-2">
+                      Group {m.group}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="flex items-center gap-3 font-medium">
                   <span className="flex-1 text-right">{m.home}</span>

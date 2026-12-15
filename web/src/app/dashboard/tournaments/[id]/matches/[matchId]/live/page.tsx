@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getOwnTournament } from "@/lib/tournamentAccess";
 import { UUID_PATTERN } from "@/lib/formState";
 import { ENTRY_SELECT, entryName, type EntryRow } from "@/lib/entryMeta";
-import { SAVED_MATCH_COLUMNS, matchTitle, type SavedMatch } from "@/lib/fixtureDisplay";
+import { SAVED_MATCH_COLUMNS, savedMatchTitle, type SavedMatch } from "@/lib/fixtureDisplay";
 import { parseEvents } from "@/lib/footballLive";
 import { LiveConsole, type ConsolePlayer, type SideLineups } from "./LiveConsole";
 
@@ -145,7 +145,7 @@ async function LiveLoader({
       <header>
         {back}
         <p className="mt-3 text-xs font-semibold uppercase tracking-widest text-muted">
-          {t.name} · {matchTitle(t.format, m.round_label, m.match_no)}
+          {t.name} · {savedMatchTitle(t.format, m)}
         </p>
         <h1 className="mt-1 font-display text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
           Live scoring

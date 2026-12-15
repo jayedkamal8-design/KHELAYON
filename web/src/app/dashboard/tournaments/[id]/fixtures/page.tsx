@@ -23,6 +23,7 @@ import {
   type SavedMatch,
 } from "@/lib/fixtureDisplay";
 import { CreateFixturesForm, ResetFixtures } from "./FixtureControls";
+import { AdvanceQualifiers } from "./AdvanceQualifiers";
 import { inputClass } from "@/components/dashboard/FormField";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -113,6 +114,10 @@ async function FixturesLoader({
             scoreFor: (matchId) => resultTextById.get(matchId),
           })}
         />
+        {t.format === "groups" &&
+          saved.some((m) => m.home_qualifier || m.away_qualifier) && (
+            <AdvanceQualifiers tournamentId={t.id} />
+          )}
         {canReset ? (
           <ResetFixtures tournamentId={t.id} />
         ) : (
@@ -143,7 +148,34 @@ async function FixturesLoader({
     );
   }
 
-  // 3. Preview, then save.
+  // 3. Group stage: the group settings must make sense for these entries.
+  const isGroups = t.format === "groups";
+  const groupCount = t.group_count ?? 0;
+  const qualifyPerGroup = t.qualify_per_group ?? 0;
+  if (
+    isGroups &&
+    (groupCount < 2 ||
+      groupCount > 8 ||
+      (qualifyPerGroup !== 1 && qualifyPerGroup !== 2) ||
+      approved.length < groupCount * 2)
+  ) {
+    return (
+      <div className="space-y-10">
+        {header}
+        <EmptyState
+          title="Set up the groups"
+          text={`A group stage needs 2 to 8 groups with at least 2 entries per group (so at least ${Math.max(4, groupCount * 2)} approved entries), and 1 or 2 qualifiers per group. Right now: ${groupCount || "no"} group(s), ${qualifyPerGroup || "no"} qualifier(s), ${approved.length} approved entries.`}
+          action={
+            <ButtonLink href={`/dashboard/tournaments/${t.id}/edit`} variant="accent">
+              Edit tournament
+            </ButtonLink>
+          }
+        />
+      </div>
+    );
+  }
+
+  // 4. Preview, then save.
   const approvedIds = approved.map((e) => e.id);
   const entryKey = fingerprint(approvedIds);
   const parsedSeed = Number.parseInt(first(sp.seed), 10);
@@ -159,6 +191,8 @@ async function FixturesLoader({
     seedMode: mode,
     seed,
     doubleRoundRobin: double,
+    groupCount,
+    qualifyPerGroup,
   });
 
   const nextShuffle = new URLSearchParams({ mode, seed: String(seed + 1) });
