@@ -2,6 +2,12 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-14: Live scoring and squads (batch F)
+- Founder requirements: live-updating scorecards, detailed scoring (who scored, cards; for cricket overs, runs, winning margin, man of the match), and entered teams must not be deletable.
+- Decisions: viewers get updates by polling every 5 seconds; one scorer at a time with a handover lock; squads are required for "who scored"; football first, then cricket ball by ball, then badminton rally points; man of the match for all team sports now.
+- Delete protection tightened at database level (entries, payments, match events).
+- Wrote migration 0008, tests (39 checks), football live logic (41 offline checks), live console, public live page and polling endpoint. Not yet run.
+
 ## 2026-12-13: Results
 - Founder reported batches A to D (dashboard and tournaments, edit and publish and settings, registration, fixtures) as working.
 - Wrote batch E and migration 0007: result entry with confirmation, rejection and reopening, knockout advancement, calculated standings, public results. Not yet run.
