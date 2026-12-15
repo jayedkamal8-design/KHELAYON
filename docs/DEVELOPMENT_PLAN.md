@@ -73,3 +73,10 @@ Security review, functional, mobile and performance testing, a real tournament p
 - [ ] Detailed scoring (football events, cricket ball by ball, badminton rally points)
 - [ ] Media Studio, notifications, exports
 - [ ] Production Supabase project, security review, pilot
+
+
+## Progress update 2026-12-14
+- [ ] Batch F: squads, football live scoring, public live page, man of the match (written, NOT yet run or tested)
+- [ ] Batch G: cricket ball-by-ball scoring (innings, overs, extras, wickets, scorecards, winning margin, man of the match)
+- [ ] Batch H: badminton rally-by-rally live scoring
+- [ ] Assign scorekeepers to matches; lineups
