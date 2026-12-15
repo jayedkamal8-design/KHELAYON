@@ -3,6 +3,7 @@
 All notable changes, newest first.
 
 ## [Unreleased]
+- Live football scoring (goals with scorer and assist, own goals, penalties, cards, substitutions, periods, shootouts, undo), squads, man of the match, public live page that updates every 5 seconds (migration 0008 drafted; not yet run).
 - Results: result entry, confirmation workflow, knockout advancement, calculated standings and public results (migration 0007 drafted; not yet run).
 - Fixtures: round-robin and single-elimination generation with preview, safe creation and reset, public fixtures list.
 - Registration: entries for teams, individuals and pairs, status workflow, manual payment ledger.
