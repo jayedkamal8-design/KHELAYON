@@ -8,6 +8,7 @@ import { ENTRY_SELECT, type EntryRow } from "@/lib/entryMeta";
 import { entryBulkKey } from "@/lib/bulkEntry";
 import { participantLabel } from "@/lib/tournamentMeta";
 import { BulkPasteForm } from "./BulkPasteForm";
+import { Loading } from "@/components/Loading";
 
 async function Loader({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -56,7 +57,7 @@ export default function PasteEntriesPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <Loader params={params} />
     </Suspense>
   );

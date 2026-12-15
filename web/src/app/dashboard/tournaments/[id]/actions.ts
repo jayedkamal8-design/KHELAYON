@@ -125,6 +125,12 @@ export async function updateTournament(
 
   if (error || !data) {
     const reason = error?.message ?? "";
+    // Leave the real reason in the server logs (Vercel) for debugging.
+    console.error(
+      "updateTournament failed:",
+      error?.code ?? "no-row",
+      reason || "update returned no row (RLS blocked it or wrong id)"
+    );
     if (reason.includes("Match settings cannot be changed after a match has started")) {
       return {
         errors: {},

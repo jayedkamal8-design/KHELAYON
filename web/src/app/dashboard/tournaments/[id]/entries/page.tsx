@@ -20,6 +20,7 @@ import {
   type Payment,
 } from "@/lib/entryMeta";
 import { formatDate, participantLabel } from "@/lib/tournamentMeta";
+import { Loading } from "@/components/Loading";
 
 async function EntryList({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -206,7 +207,7 @@ async function EntryList({ params }: { params: Promise<{ id: string }> }) {
 
 export default function EntriesPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <EntryList params={params} />
     </Suspense>
   );

@@ -19,6 +19,7 @@ import { MatchSchedule } from "./MatchSchedule";
 import { ManOfMatchForm, type MotmPlayer } from "./ManOfMatchForm";
 import { ButtonLink } from "@/components/Button";
 import { ResultForm } from "./ResultForm";
+import { Loading } from "@/components/Loading";
 
 type ResultRow = ResultLike & {
   notes: string | null;
@@ -225,7 +226,7 @@ export default function MatchPage({
   params: Promise<{ id: string; matchId: string }>;
 }) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <MatchLoader params={params} />
     </Suspense>
   );

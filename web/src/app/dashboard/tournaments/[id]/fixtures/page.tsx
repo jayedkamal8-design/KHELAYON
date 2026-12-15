@@ -25,6 +25,7 @@ import {
 import { CreateFixturesForm, ResetFixtures } from "./FixtureControls";
 import { AdvanceQualifiers } from "./AdvanceQualifiers";
 import { inputClass } from "@/components/dashboard/FormField";
+import { Loading } from "@/components/Loading";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -278,7 +279,7 @@ export default function FixturesPage({
   searchParams: SearchParams;
 }) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <FixturesLoader params={params} searchParams={searchParams} />
     </Suspense>
   );

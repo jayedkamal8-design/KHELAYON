@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaces } from "@/lib/tournaments";
 import { ProfileForm, WorkspaceForm } from "./SettingsForms";
+import { Loading } from "@/components/Loading";
 
 async function SettingsContent() {
   const supabase = await createClient();
@@ -58,7 +59,7 @@ async function SettingsContent() {
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <SettingsContent />
     </Suspense>
   );

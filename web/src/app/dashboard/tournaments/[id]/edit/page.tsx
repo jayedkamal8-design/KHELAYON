@@ -6,6 +6,7 @@ import { getWorkspaces } from "@/lib/tournaments";
 import { UUID_PATTERN } from "@/lib/formState";
 import { TOURNAMENT_COLUMNS, type Tournament } from "@/lib/tournamentMeta";
 import { EditTournamentForm } from "./EditTournamentForm";
+import { Loading } from "@/components/Loading";
 
 async function EditLoader({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -51,7 +52,7 @@ export default function EditTournamentPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <EditLoader params={params} />
     </Suspense>
   );

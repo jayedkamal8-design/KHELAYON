@@ -6,6 +6,7 @@ import { getOwnTournament } from "@/lib/tournamentAccess";
 import { UUID_PATTERN } from "@/lib/formState";
 import { participantLabel } from "@/lib/tournamentMeta";
 import { NewEntryForm } from "./NewEntryForm";
+import { Loading } from "@/components/Loading";
 
 async function Loader({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -38,7 +39,7 @@ async function Loader({ params }: { params: Promise<{ id: string }> }) {
 
 export default function NewEntryPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <Loader params={params} />
     </Suspense>
   );

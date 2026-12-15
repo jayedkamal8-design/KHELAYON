@@ -10,6 +10,7 @@ import { StandingsView } from "@/components/StandingsView";
 import { ENTRY_SELECT, entryName, type EntryRow } from "@/lib/entryMeta";
 import { SAVED_MATCH_COLUMNS, type SavedMatch } from "@/lib/fixtureDisplay";
 import { computeStandings, TIE_BREAKERS, type StandingResult } from "@/lib/standings";
+import { Loading } from "@/components/Loading";
 
 const TIE_TEXT: Record<string, string> = {
   points: "points",
@@ -192,7 +193,7 @@ async function StandingsLoader({ params }: { params: Promise<{ id: string }> }) 
 
 export default function StandingsPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <StandingsLoader params={params} />
     </Suspense>
   );

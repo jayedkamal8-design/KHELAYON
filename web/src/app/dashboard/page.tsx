@@ -5,6 +5,7 @@ import { getMyTournaments, getWorkspaces } from "@/lib/tournaments";
 import { ButtonLink } from "@/components/Button";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { TournamentRow } from "@/components/dashboard/TournamentRow";
+import { Loading } from "@/components/Loading";
 
 const sectionTitle =
   "text-xs font-semibold uppercase tracking-widest text-muted";
@@ -191,7 +192,7 @@ async function Overview() {
 
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <Overview />
     </Suspense>
   );

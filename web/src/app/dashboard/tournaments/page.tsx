@@ -4,6 +4,7 @@ import { getMyTournaments, getWorkspaces } from "@/lib/tournaments";
 import { ButtonLink } from "@/components/Button";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { TournamentRow } from "@/components/dashboard/TournamentRow";
+import { Loading } from "@/components/Loading";
 
 async function TournamentList() {
   const supabase = await createClient();
@@ -61,7 +62,7 @@ async function TournamentList() {
 
 export default function TournamentsPage() {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <TournamentList />
     </Suspense>
   );

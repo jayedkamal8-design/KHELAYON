@@ -81,3 +81,9 @@
 - **Reported:** "The tournament could not be saved. Please try again" when creating a tournament with the Group stage format. Root cause: `tournaments.format` has a check constraint allowing only `single_elimination`/`round_robin` (documented in DATABASE.md §"New tournaments columns"), so inserting format `groups` fails with a check violation (23514), which the create action maps to that generic message.
 - **Fix:** migration 0012 drops the old whitelist (by name and by any check mentioning the old values) and re-adds it with `groups`; `createTournament` now also `console.error`s the real code/message for Vercel logs.
 - **Gates:** migration parsed with pglast (`parse_sql`). NOT YET RUN — run on TEST, then production.
+
+### 2026-12-15: edit-save failure logging + sporty loader
+- **Reported:** "Your changes could not be saved. You may not have permission to edit this tournament." on Edit → Save (source: `updateTournament` generic DB-error path). The edit page itself loads (it selects `TOURNAMENT_COLUMNS` including `group_count`), so the columns exist — the UPDATE itself is rejected or RLS-filtered. Real reason unknown until seen in logs: `updateTournament` now `console.error`s code + message ("updateTournament failed:") for Vercel.
+- **Loader:** new `components/Loading.tsx` — bouncing, spinning accent ball (`kh-ball` keyframes in globals.css, reduced-motion safe) — replaced the plain "Loading..." Suspense fallback on 17 pages.
+- **Gates:** `tsc --noEmit` clean; eslint on `src/app` + Loading → 9 errors, ALL pre-existing (EditTournamentForm, PaymentForm, NewEntryForm, ResultForm, LiveConsole ×2, live/page, NewTournamentForm), 0 new.
+- **Open:** waiting on the Vercel log line (or a retry that succeeds).

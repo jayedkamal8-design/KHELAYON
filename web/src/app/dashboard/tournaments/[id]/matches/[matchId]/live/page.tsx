@@ -8,6 +8,7 @@ import { ENTRY_SELECT, entryName, type EntryRow } from "@/lib/entryMeta";
 import { SAVED_MATCH_COLUMNS, savedMatchTitle, type SavedMatch } from "@/lib/fixtureDisplay";
 import { parseEvents } from "@/lib/footballLive";
 import { LiveConsole, type ConsolePlayer, type SideLineups } from "./LiveConsole";
+import { Loading } from "@/components/Loading";
 
 async function LiveLoader({
   params,
@@ -189,7 +190,7 @@ export default function LivePage({
   params: Promise<{ id: string; matchId: string }>;
 }) {
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Loading />}>
       <LiveLoader params={params} />
     </Suspense>
   );
