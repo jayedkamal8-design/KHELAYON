@@ -2,6 +2,12 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-14: Lineups, match settings and on-field rules (batch G, database)
+- Founder feedback on batch F (5 points): substituted/sent-off players could still score; match length must be per tournament, not hard-coded 90 minutes, with an optional extra-time input; scorer names on the scoreboard; goal/card animations on live updates; a shareable public live page with notifications; and faster tap-based scoring. Excel-style paste entry for teams/players deferred to batch H.
+- Wrote migration 0009: `tournaments.match_minutes` / `extra_time_minutes` / `players_per_side` with checks and a lock after a match starts; `match_lineups` + `set_lineup()` (validation + `lineup.set` audit); `add_match_event()` rewritten with the kick-off lineup gate, on-field rules (wrong team, bench, substituted-off, sent-off via red or two yellows, assist must be on the field), period rules and `added_time` events; latest-only void guard on `match_events`; `public_live_match()` now returns `settings` and a `result` that stays null until confirmed.
+- Wrote the M7 test script (42 checks) that validates all of it; it replaces `milestone6_live_tests.sql`.
+- Both files parse-checked (top-level SQL and all five plpgsql functions) with pglast. NOT YET RUN on the TEST project.
+
 ## 2026-12-14: Live scoring and squads (batch F)
 - Founder requirements: live-updating scorecards, detailed scoring (who scored, cards; for cricket overs, runs, winning margin, man of the match), and entered teams must not be deletable.
 - Decisions: viewers get updates by polling every 5 seconds; one scorer at a time with a handover lock; squads are required for "who scored"; football first, then cricket ball by ball, then badminton rally points; man of the match for all team sports now.

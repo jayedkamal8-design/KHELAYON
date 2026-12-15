@@ -56,3 +56,12 @@ Resolved: the font build error (Big Shoulders) and deployment of the redesign an
 - The live clock is derived from when each period was recorded; it is not a stopwatch you can pause for injuries.
 - Substitutions are recorded but not checked against a lineup (lineups are not built yet).
 - Scorekeepers are not yet assigned to specific matches: any scorekeeper of a tournament can take control of any of its matches.
+
+
+## Status update 2026-12-14 (batch G database, migration 0009)
+- Migration 0009 and the M7 test script (42 checks) are written but NOT YET RUN. Order on the TEST project: run `20261215000000_lineups_and_match_settings.sql` first (needs 0001-0008), then `supabase/tests/20261215000000_milestone7_lineups_tests.sql` and check all 42 rows PASS. Do not re-run `milestone6_live_tests.sql` after 0009; it describes the system before lineups.
+- `add_match_event()` was rewritten inside 0009 (the 0008 body is not in the repository). Role permission is enforced, but if 0008 also checked the scoring claim inside `add_match_event`, that check was not carried over; `claim_scoring`/`ping_scoring` are unchanged and the M7 script does not cover the claim lock. Verify manually if the one-scorer-at-a-time lock feels weaker.
+- Legacy check constraints on `match_events` were dropped and replaced by one `match_events_sane` check (type list, side, minute range); per-event validation now lives in `add_match_event()` only.
+- `players_per_side >= 3` applies to every sport; badminton or other formats would need a migration change if they ever use the column.
+- Lineup and event permission accepts any assigned role (role-name allowlist, e.g. denying read-only viewers, deferred until the exact role strings in `role_assignments` are confirmed).
+- `public_live_match()` shows team names (and participant/partner names for individual and pair entries) but does not show lineup lists; the public page cannot show who is on the field yet.
