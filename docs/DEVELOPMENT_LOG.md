@@ -2,6 +2,21 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-14: Batch G web (tap scoring, scoreboard, share, settings screen)
+- Founder reported the M7 run as passing (nothing failed): migration 0009 and the 42-check test script are green on the TEST project.
+- Football clock is now settings-driven end to end: `MatchSettings` in footballLive.ts (half = matchMinutes/2, extra-time bases from extraTimeMinutes), passed through the public loader, the API route, the public scoreboard and the live console. Extra time is offered at full-time only when the tournament configured it.
+- Tournament edit form (football) gained match length / extra time / players per side with client validation and a friendly message when the database lock fires after a match has started.
+- Public scoreboard: scorer names with minute and (P)/(OG) markers under each team, score pop animation on change, entrance animation and card flash on the newest feed item, Share button (Web Share API with clipboard fallback) and a Goal alerts toggle (desktop notifications while the page is open; honest label, no push).
+- Live console: scorer names under the score, score pop, Copy viewer link (published tournaments only), and a quick-tap bar — two big "+ Team" buttons that open a shirt-number scorer sheet (or score directly for teams without a squad), using the live clock minute.
+- Gates: `tsc --noEmit` clean; eslint adds no new errors (3 remaining in touched files are the pre-existing setState-in-effect pattern used across the codebase). `next build` cannot run in this environment (Google Fonts unreachable); it must be run where fonts.googleapis.com is reachable, as before.
+- Follow-up: kick-off was refused ("set the lineup first") with no UI to do it. Added a lineups panel to the live console: per-side Start/Bench toggles for every squad player (starter cap from players_per_side), Save lineups through the new saveLineups action calling set_lineup for both sides, draft prefilled from match_lineups, panel hidden once the first period is recorded; teams without a squad show a note and need no lineup.
+
+## 2026-12-14: Lineups, match settings and on-field rules (batch G, database)
+- Founder feedback on batch F (5 points): substituted/sent-off players could still score; match length must be per tournament, not hard-coded 90 minutes, with an optional extra-time input; scorer names on the scoreboard; goal/card animations on live updates; a shareable public live page with notifications; and faster tap-based scoring. Excel-style paste entry for teams/players deferred to batch H.
+- Wrote migration 0009: `tournaments.match_minutes` / `extra_time_minutes` / `players_per_side` with checks and a lock after a match starts; `match_lineups` + `set_lineup()` (validation + `lineup.set` audit); `add_match_event()` rewritten with the kick-off lineup gate, on-field rules (wrong team, bench, substituted-off, sent-off via red or two yellows, assist must be on the field), period rules and `added_time` events; latest-only void guard on `match_events`; `public_live_match()` now returns `settings` and a `result` that stays null until confirmed.
+- Wrote the M7 test script (42 checks) that validates all of it; it replaces `milestone6_live_tests.sql`.
+- Both files parse-checked (top-level SQL and all five plpgsql functions) with pglast. NOT YET RUN on the TEST project.
+
 ## 2026-12-14: Live scoring and squads (batch F)
 - Founder requirements: live-updating scorecards, detailed scoring (who scored, cards; for cricket overs, runs, winning margin, man of the match), and entered teams must not be deletable.
 - Decisions: viewers get updates by polling every 5 seconds; one scorer at a time with a handover lock; squads are required for "who scored"; football first, then cricket ball by ball, then badminton rally points; man of the match for all team sports now.

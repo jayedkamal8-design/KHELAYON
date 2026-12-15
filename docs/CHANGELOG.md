@@ -3,6 +3,8 @@
 All notable changes, newest first.
 
 ## [Unreleased]
+- Batch G live scoring UX: one-tap goal buttons with a scorer picker in the live console; scorer names under the scoreboard; goal pop, new-event and card animations on live updates; share button and goal alerts (browser notifications while the page is open) on the public live page; copy-viewer-link in the console; match length, extra time and players per side editable in the tournament edit form (football); the clock, half split and added-time labels now follow the tournament settings instead of hard-coded 90 minutes; extra time offered only when configured; lineups panel in the live console (tap Start/Bench per player, starter cap from players_per_side, save through set_lineup, prefilled, hidden after kick-off).
+- Lineups, on-field rules, per-tournament match settings and added time (migration 0009 run on the TEST project; M7 test script 42/42 PASS, reported by the founder). Fixes the bug where a substituted or sent-off player could still score; kick-off now requires lineups; match length, extra time and players per side are tournament settings locked after kick-off; the public live view gains settings and a result field that stays null until confirmed.
 - Live football scoring (goals with scorer and assist, own goals, penalties, cards, substitutions, periods, shootouts, undo), squads, man of the match, public live page that updates every 5 seconds (migration 0008 drafted; not yet run).
 - Results: result entry, confirmation workflow, knockout advancement, calculated standings and public results (migration 0007 drafted; not yet run).
 - Fixtures: round-robin and single-elimination generation with preview, safe creation and reset, public fixtures list.

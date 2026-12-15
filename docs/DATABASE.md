@@ -178,12 +178,22 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - Live updates reach viewers by polling every 5 seconds. Supabase Realtime can replace this later without changing the data.
 - Not yet: cricket ball by ball (next), badminton rally by rally, assigning scorekeepers to specific matches.
 
+## 11g. Lineups, match settings and added time (migration 0009; RUN — M7 42/42 PASS, reported by the founder)
+
+- `tournaments.match_minutes` (default 90, even), `extra_time_minutes` (default 0, even, 0 to 120), `players_per_side` (default 11, minimum 3). The three settings are locked as soon as any match in the tournament has started.
+- `match_lineups`: one row per player per match with side and starter flag. Set through `set_lineup()` before kick-off: players must belong to that side's team squad, starters are capped by `players_per_side`, no player may appear twice, and every call is audited as `lineup.set`. Lineups cannot change after the first period is recorded (or once the result stage is reached).
+- `add_match_event()` rewritten (this fixes the reported glitch): kick-off is refused until every side whose team has a squad has a lineup; a goal, assist or card requires the player to be in the lineup and currently on the field (starters, minus players subbed off or sent off, plus players subbed on); a substituted-off player cannot come back on; both substitution players must belong to the side's team and the outgoing player must be on the field; two yellow cards or a red card send the player off; goals only during running periods, cards and substitutions also at half-time/extra-time breaks; `added_time` events (payload `minutes`, 1 to 30) only during a half; shootout kicks only during a shootout. Permission: any assigned role on the tournament or its organization, or the creator.
+- Undo: a trigger refuses to void any event except the most recent non-voided one; voided events stay on record.
+- `public_live_match()` additionally returns `settings` (matchMinutes, extraTimeMinutes, playersPerSide) and `result` (null until the result is confirmed; then outcome, decidedBy, homeScore, awayScore). Still names only: no phone or email anywhere in the payload.
+- Not yet: tap-based scoring UI, scorer names and goal/card animations on the scoreboard, share link and notifications (batch G web work); cricket and badminton scoring.
+
 ## 11a. Next step
 
 Build the Next.js app foundation on top of this database (login and workspace pages), testing each piece.
 
 ## 12. Document history
 
+- 0.9: lineups, per-tournament match settings, on-field rules, added time (run on the TEST project; M7 42/42 PASS, reported by the founder).
 - 0.8: squads, live football events, scoring lock, man of the match and delete protection (drafted, not yet run).
 - 0.7: registration, fixtures and results sections added (results migration drafted, not yet run).
 - 0.6: tournament details migration (0004) run and tested on the TEST project.

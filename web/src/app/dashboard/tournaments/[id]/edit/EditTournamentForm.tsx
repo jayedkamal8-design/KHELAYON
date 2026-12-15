@@ -36,10 +36,48 @@ export function EditTournamentForm({ t }: { t: Tournament }) {
     venueNotes: t.venue_notes ?? "",
   });
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [settings, setSettings] = useState({
+    matchMinutes: String(t.match_minutes ?? 90),
+    extraTimeMinutes: String(t.extra_time_minutes ?? 0),
+    playersPerSide: String(t.players_per_side ?? 11),
+  });
+  const [settingsErrors, setSettingsErrors] = useState<{
+    matchMinutes?: string;
+    extraTimeMinutes?: string;
+    playersPerSide?: string;
+  }>({});
 
   useEffect(() => {
     if (Object.keys(state.errors).length > 0) setErrors(state.errors);
   }, [state]);
+
+  function setSetting(key: keyof typeof settings, value: string) {
+    setSettings((prev) => ({ ...prev, [key]: value }));
+    setSettingsErrors((prev) => {
+      if (!prev[key]) return prev;
+      const rest = { ...prev };
+      delete rest[key];
+      return rest;
+    });
+  }
+
+  function settingsValid(): boolean {
+    const found: typeof settingsErrors = {};
+    const m = Number(settings.matchMinutes);
+    const x = Number(settings.extraTimeMinutes);
+    const p = Number(settings.playersPerSide);
+    if (!Number.isInteger(m) || m < 2 || m > 240 || m % 2 !== 0) {
+      found.matchMinutes = "Even number of minutes, 2 to 240.";
+    }
+    if (!Number.isInteger(x) || x < 0 || x > 120 || x % 2 !== 0) {
+      found.extraTimeMinutes = "0 (none) or an even number of minutes, 2 to 120.";
+    }
+    if (!Number.isInteger(p) || p < 3) {
+      found.playersPerSide = "At least 3.";
+    }
+    setSettingsErrors(found);
+    return Object.keys(found).length === 0;
+  }
 
   function set(key: keyof typeof values, value: string) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -59,7 +97,8 @@ export function EditTournamentForm({ t }: { t: Tournament }) {
       participantType: t.participant_type,
     };
     const found = validate(full, "all");
-    if (Object.keys(found).length > 0) {
+    const settingsOk = t.sport === "football" ? settingsValid() : true;
+    if (Object.keys(found).length > 0 || !settingsOk) {
       e.preventDefault();
       setErrors(found);
     }
@@ -187,6 +226,64 @@ export function EditTournamentForm({ t }: { t: Tournament }) {
           className={textareaClass}
         />
       </Field>
+
+      {t.sport === "football" && (
+        <section className="border border-line bg-surface p-4" aria-label="Match settings">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted">
+            Match settings (football)
+          </p>
+          <div className="mt-3 grid gap-6 sm:grid-cols-3">
+            <Field
+              label="Match length (minutes)"
+              htmlFor="matchMinutes"
+              error={settingsErrors.matchMinutes}
+              hint="Two equal halves. Default 90. Locked once a match starts."
+            >
+              <input
+                id="matchMinutes"
+                name="matchMinutes"
+                type="text"
+                inputMode="numeric"
+                value={settings.matchMinutes}
+                onChange={(e) => setSetting("matchMinutes", e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+            <Field
+              label="Extra time (minutes)"
+              htmlFor="extraTimeMinutes"
+              error={settingsErrors.extraTimeMinutes}
+              hint="0 means none; knockout ties then go straight to penalties."
+            >
+              <input
+                id="extraTimeMinutes"
+                name="extraTimeMinutes"
+                type="text"
+                inputMode="numeric"
+                value={settings.extraTimeMinutes}
+                onChange={(e) => setSetting("extraTimeMinutes", e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+            <Field
+              label="Players per side"
+              htmlFor="playersPerSide"
+              error={settingsErrors.playersPerSide}
+              hint="Maximum starting players. Minimum 3, default 11."
+            >
+              <input
+                id="playersPerSide"
+                name="playersPerSide"
+                type="text"
+                inputMode="numeric"
+                value={settings.playersPerSide}
+                onChange={(e) => setSetting("playersPerSide", e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+        </section>
+      )}
 
       {state.message && (
         <p role="alert" className="text-sm font-semibold text-danger">

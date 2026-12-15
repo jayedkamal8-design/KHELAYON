@@ -61,23 +61,60 @@ export async function updateTournament(
     return { errors, message: "Please fix the highlighted fields." };
   }
 
+  // Match settings (football edit form only; other sports do not send them).
+  const patch: Record<string, unknown> = {
+    name: values.name,
+    description: values.description || null,
+    start_date: values.startDate || null,
+    end_date: values.endDate || null,
+    registration_deadline: values.registrationDeadline || null,
+    entry_fee: values.entryFee === "" ? null : Number(values.entryFee),
+    entry_fee_notes: values.entryFeeNotes || null,
+    venue_notes: values.venueNotes || null,
+  };
+  const matchMinutes = text(formData, "matchMinutes");
+  const extraTimeMinutes = text(formData, "extraTimeMinutes");
+  const playersPerSide = text(formData, "playersPerSide");
+  if (matchMinutes !== "" || extraTimeMinutes !== "" || playersPerSide !== "") {
+    const m = Number(matchMinutes);
+    const x = Number(extraTimeMinutes);
+    const p = Number(playersPerSide);
+    if (!Number.isInteger(m) || m < 2 || m > 240 || m % 2 !== 0) {
+      return {
+        errors: {},
+        message: "Match length must be an even number of minutes between 2 and 240 (two equal halves).",
+      };
+    }
+    if (!Number.isInteger(x) || x < 0 || x > 120 || x % 2 !== 0) {
+      return {
+        errors: {},
+        message: "Extra time must be 0 (none) or an even number of minutes between 2 and 120.",
+      };
+    }
+    if (!Number.isInteger(p) || p < 3) {
+      return { errors: {}, message: "Players per side must be at least 3." };
+    }
+    patch.match_minutes = m;
+    patch.extra_time_minutes = x;
+    patch.players_per_side = p;
+  }
+
   const { data, error } = await supabase
     .from("tournaments")
-    .update({
-      name: values.name,
-      description: values.description || null,
-      start_date: values.startDate || null,
-      end_date: values.endDate || null,
-      registration_deadline: values.registrationDeadline || null,
-      entry_fee: values.entryFee === "" ? null : Number(values.entryFee),
-      entry_fee_notes: values.entryFeeNotes || null,
-      venue_notes: values.venueNotes || null,
-    })
+    .update(patch)
     .eq("id", id)
     .select("id")
     .maybeSingle();
 
   if (error || !data) {
+    const reason = error?.message ?? "";
+    if (reason.includes("Match settings cannot be changed after a match has started")) {
+      return {
+        errors: {},
+        message:
+          "Match settings cannot be changed anymore: a match in this tournament has already started.",
+      };
+    }
     return {
       errors: {},
       message:

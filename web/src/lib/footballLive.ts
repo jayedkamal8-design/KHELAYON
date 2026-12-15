@@ -68,12 +68,29 @@ export type FootballState = {
 
 const RUNNING: Period[] = ["first_half", "second_half", "extra_first", "extra_second"];
 
-export const PERIOD_BASE: Partial<Record<Period, number>> = {
-  first_half: 0,
-  second_half: 45,
-  extra_first: 90,
-  extra_second: 105,
+// Per-tournament match settings (from tournaments.match_minutes / extra_time_minutes).
+// Nothing about the clock is hard-coded: halves split the configured length.
+export type MatchSettings = {
+  matchMinutes: number;
+  extraTimeMinutes: number;
+  playersPerSide: number;
 };
+
+export const DEFAULT_SETTINGS: MatchSettings = {
+  matchMinutes: 90,
+  extraTimeMinutes: 0,
+  playersPerSide: 11,
+};
+
+function periodBases(s: MatchSettings): Partial<Record<Period, number>> {
+  const half = Math.floor(s.matchMinutes / 2);
+  return {
+    first_half: 0,
+    second_half: half,
+    extra_first: s.matchMinutes,
+    extra_second: s.matchMinutes + Math.floor(s.extraTimeMinutes / 2),
+  };
+}
 
 const PERIOD_NAMES: Period[] = [
   "first_half",
@@ -166,19 +183,24 @@ export function isRunning(period: Period): boolean {
 }
 
 // 1-based minute in progress (the 45th minute is 44:00 to 44:59).
-export function currentMinute(state: FootballState, nowMs: number): number | null {
+export function currentMinute(
+  state: FootballState,
+  nowMs: number,
+  settings: MatchSettings = DEFAULT_SETTINGS
+): number | null {
   if (!isRunning(state.period) || !state.periodStartedAt) return null;
-  const base = PERIOD_BASE[state.period] ?? 0;
+  const base = periodBases(settings)[state.period] ?? 0;
   const elapsed = Math.max(0, nowMs - new Date(state.periodStartedAt).getTime());
   return base + Math.floor(elapsed / 60000) + 1;
 }
 
-function minuteText(minute: number, period: Period): string {
+function minuteText(minute: number, period: Period, s: MatchSettings): string {
+  const half = Math.floor(s.matchMinutes / 2);
   const limits: Partial<Record<Period, number>> = {
-    first_half: 45,
-    second_half: 90,
-    extra_first: 105,
-    extra_second: 120,
+    first_half: half,
+    second_half: s.matchMinutes,
+    extra_first: s.matchMinutes + Math.floor(s.extraTimeMinutes / 2),
+    extra_second: s.matchMinutes + s.extraTimeMinutes,
   };
   const limit = limits[period];
   return limit !== undefined && minute > limit
@@ -186,7 +208,11 @@ function minuteText(minute: number, period: Period): string {
     : `${minute}'`;
 }
 
-export function clockLabel(state: FootballState, nowMs: number): string {
+export function clockLabel(
+  state: FootballState,
+  nowMs: number,
+  settings: MatchSettings = DEFAULT_SETTINGS
+): string {
   switch (state.period) {
     case "not_started":
       return "Not started";
@@ -199,8 +225,8 @@ export function clockLabel(state: FootballState, nowMs: number): string {
     case "shootout":
       return "Penalty shootout";
     default: {
-      const m = currentMinute(state, nowMs);
-      return m === null ? "" : minuteText(m, state.period);
+      const m = currentMinute(state, nowMs, settings);
+      return m === null ? "" : minuteText(m, state.period, settings);
     }
   }
 }
@@ -211,7 +237,8 @@ export function eventMinuteText(minute: number | null): string {
 
 export function nextPeriods(
   state: FootballState,
-  isKnockout: boolean
+  isKnockout: boolean,
+  settings: MatchSettings = DEFAULT_SETTINGS
 ): { name: Period; label: string }[] {
   const level = state.home === state.away;
   switch (state.period) {
@@ -227,7 +254,10 @@ export function nextPeriods(
     case "full_time": {
       if (!isKnockout || !level) return [];
       const options: { name: Period; label: string }[] = [];
-      if (!state.reachedExtraTime) options.push({ name: "extra_first", label: "Start extra time" });
+      // Extra time only if the tournament configured it (extra_time_minutes > 0).
+      if (!state.reachedExtraTime && settings.extraTimeMinutes > 0) {
+        options.push({ name: "extra_first", label: `Start extra time (${settings.extraTimeMinutes}')` });
+      }
       options.push({ name: "shootout", label: "Go to penalties" });
       return options;
     }

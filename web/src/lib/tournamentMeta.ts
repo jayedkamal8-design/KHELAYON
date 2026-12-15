@@ -117,8 +117,11 @@ export type Tournament = {
   entry_fee_currency: string;
   entry_fee_notes: string | null;
   venue_notes: string | null;
+  match_minutes: number;
+  extra_time_minutes: number;
+  players_per_side: number;
   created_at: string;
 };
 
 export const TOURNAMENT_COLUMNS =
-  "id, organization_id, name, slug, sport, status, description, format, participant_type, start_date, end_date, registration_deadline, entry_fee, entry_fee_currency, entry_fee_notes, venue_notes, created_at";
+  "id, organization_id, name, slug, sport, status, description, format, participant_type, start_date, end_date, registration_deadline, entry_fee, entry_fee_currency, entry_fee_notes, venue_notes, match_minutes, extra_time_minutes, players_per_side, created_at";

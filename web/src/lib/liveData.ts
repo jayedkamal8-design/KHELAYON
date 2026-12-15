@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { parseEvents, type LiveEvent } from "./footballLive";
+import { DEFAULT_SETTINGS, parseEvents, type LiveEvent, type MatchSettings } from "./footballLive";
 
 export type PublicLiveMatch = {
   id: string;
@@ -17,6 +17,7 @@ export type PublicLiveData = {
   match: PublicLiveMatch;
   events: LiveEvent[];
   serverTime: string;
+  settings: MatchSettings;
 };
 
 // One live (or finished) match of a PUBLISHED tournament. Names only.
@@ -33,6 +34,11 @@ export async function loadPublicLive(
   const d = data as Record<string, unknown>;
   const m = d.match as Record<string, unknown> | undefined;
   if (!m) return null;
+  const raw = (d.settings ?? {}) as Record<string, unknown>;
+  const num = (v: unknown, fallback: number): number => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
   return {
     match: {
       id: String(m.id),
@@ -47,5 +53,10 @@ export async function loadPublicLive(
     },
     events: parseEvents(d.events),
     serverTime: String(d.serverTime ?? new Date().toISOString()),
+    settings: {
+      matchMinutes: num(raw.matchMinutes, DEFAULT_SETTINGS.matchMinutes),
+      extraTimeMinutes: Math.max(0, Number(raw.extraTimeMinutes) || 0),
+      playersPerSide: num(raw.playersPerSide, DEFAULT_SETTINGS.playersPerSide),
+    },
   };
 }
