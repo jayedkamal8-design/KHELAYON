@@ -66,3 +66,8 @@
 - **What was run:** `tsc --noEmit` clean; eslint on all touched files → 0 new errors (6 pre-existing in untouched PaymentForm/ResultForm/LiveConsole/live page); migration 0010 parsed with pglast (`parse_sql` + `parse_plpgsql` bodies).
 - **Result:** code written, NOT YET exercised in a browser; migration NOT YET RUN. After running 0010 on TEST: generate fixtures with a start time, check the fixtures list shows times, edit one match's time, then paste a squad list (including a deliberate duplicate) on a team entry.
 - **Limits:** no automated tests; the server re-validates what the previews show.
+
+### 2026-12-15: group stage (groups + qualifiers) — migration 0011
+- **What was run:** `tsc --noEmit` clean; eslint on all touched files → 0 new errors (2 pre-existing: EditTournamentForm setState-in-effect, live/page.tsx Date.now); migration 0011 parsed with pglast (`parse_sql` + `parse_plpgsql` body).
+- **Result:** code written, NOT YET exercised in a browser; migration NOT YET RUN. After running 0011 on TEST: create a tournament with format "Group stage" (Edit → Group settings: groups 2–8, qualifiers 1 or 2), generate fixtures, check matchdays carry Group badges and the knockout shows "Winner of Group A", confirm all group results, press "Fill the knockout from the group tables", then check the standings page shows one table per group.
+- **Limits:** no automated tests; group tables and the advance step reuse the same `computeStandings` tie-breakers as the standings page. Public pages (`/t/[slug]`) do not show group labels yet (DB-side `public_fixtures` unchanged).

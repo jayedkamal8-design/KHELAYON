@@ -2,6 +2,15 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-15: group stage — groups with qualifiers into a knockout
+- User asked for a football group system where the organizer picks "top two" or "top of group" advancing. Implemented as a third format `groups` (plus: the requested "make 90 minutes changeable" already shipped in Batch G — Edit tournament → Match settings; no code needed).
+- **Migration 0011 (DRAFT — not yet run):** `tournaments.group_count` / `qualify_per_group`; `matches.group_label`, `home_qualifier`, `away_qualifier`; `set_match_slots()` (one call that writes group labels/qualifier codes right after `create_fixtures`, and later the advanced entry ids; scheduled-only, assigned-role/creator permission, audited `match.slots_set`).
+- **Generation:** `groupStage()` in fixtureGenerator — entries dealt into balanced groups in draw order, per-group `roundRobin` renumbered as shared matchdays (`Matchday N`), then a knockout built by reusing `singleElimination` over qualifier codes (`A1`, `B2`, …) whose "entry" strings are moved into the qualifier fields and rounds shifted after the matchdays (byes work: a qualifier code flows straight into a later slot).
+- **Flow:** createFixtures saves fixtures → `set_match_slots` for labels/codes → optional `schedule_fixtures` times. Fixtures page gates generation on sane group settings; saved view shows a "Fill the knockout from the group tables" button (`advanceQualifiers`: requires every group match confirmed, computes each table with the same `computeStandings` as the standings page, writes top N into the slots via `set_match_slots`).
+- **Display:** fixtures/round list badges "Group A", slots read "Winner of Group A"/"Runner-up of Group B"; match pages use `savedMatchTitle` (group matches = "Match 4 · Group A"); standings page renders one table per group; group matches only feed the tables.
+- **Settings:** Edit tournament → "Group settings" (groups 2–8, qualifiers 1 or 2) for any sport with format `groups`; validated client-side and in `updateTournament`.
+- Gates: `tsc --noEmit` clean; eslint 0 new errors (2 pre-existing). NOTE for founder: run migration 0011 on TEST before this ships.
+
 ## 2026-12-15: match schedule (kick-off times) + bulk squad paste
 - User asked for "time in schedule" and "bulk entries for players".
 - **Migration 0010 (DRAFT — not yet run):** `matches.scheduled_at` added `if not exists`; `set_match_time()` (one match, scheduled-only, assigned-role/creator permission, audited) and `schedule_fixtures()` (all still-scheduled matches in round order at start + n×gap, audited). Parsed with pglast (parse_sql + plpgsql bodies).

@@ -45,7 +45,13 @@ export function EditTournamentForm({ t }: { t: Tournament }) {
     matchMinutes?: string;
     extraTimeMinutes?: string;
     playersPerSide?: string;
+    groupCount?: string;
+    qualifyPerGroup?: string;
   }>({});
+  const [groupSettings, setGroupSettings] = useState({
+    groupCount: String(t.group_count ?? 4),
+    qualifyPerGroup: String(t.qualify_per_group ?? 2),
+  });
 
   useEffect(() => {
     if (Object.keys(state.errors).length > 0) setErrors(state.errors);
@@ -63,17 +69,29 @@ export function EditTournamentForm({ t }: { t: Tournament }) {
 
   function settingsValid(): boolean {
     const found: typeof settingsErrors = {};
-    const m = Number(settings.matchMinutes);
-    const x = Number(settings.extraTimeMinutes);
-    const p = Number(settings.playersPerSide);
-    if (!Number.isInteger(m) || m < 2 || m > 240 || m % 2 !== 0) {
-      found.matchMinutes = "Even number of minutes, 2 to 240.";
+    if (t.sport === "football") {
+      const m = Number(settings.matchMinutes);
+      const x = Number(settings.extraTimeMinutes);
+      const p = Number(settings.playersPerSide);
+      if (!Number.isInteger(m) || m < 2 || m > 240 || m % 2 !== 0) {
+        found.matchMinutes = "Even number of minutes, 2 to 240.";
+      }
+      if (!Number.isInteger(x) || x < 0 || x > 120 || x % 2 !== 0) {
+        found.extraTimeMinutes = "0 (none) or an even number of minutes, 2 to 120.";
+      }
+      if (!Number.isInteger(p) || p < 3) {
+        found.playersPerSide = "At least 3.";
+      }
     }
-    if (!Number.isInteger(x) || x < 0 || x > 120 || x % 2 !== 0) {
-      found.extraTimeMinutes = "0 (none) or an even number of minutes, 2 to 120.";
-    }
-    if (!Number.isInteger(p) || p < 3) {
-      found.playersPerSide = "At least 3.";
+    if (t.format === "groups") {
+      const gc = Number(groupSettings.groupCount);
+      const q = Number(groupSettings.qualifyPerGroup);
+      if (!Number.isInteger(gc) || gc < 2 || gc > 8) {
+        found.groupCount = "2 to 8 groups.";
+      }
+      if (q !== 1 && q !== 2) {
+        found.qualifyPerGroup = "Top 1 or top 2 of each group.";
+      }
     }
     setSettingsErrors(found);
     return Object.keys(found).length === 0;
@@ -97,7 +115,8 @@ export function EditTournamentForm({ t }: { t: Tournament }) {
       participantType: t.participant_type,
     };
     const found = validate(full, "all");
-    const settingsOk = t.sport === "football" ? settingsValid() : true;
+    const settingsOk =
+      t.sport === "football" || t.format === "groups" ? settingsValid() : true;
     if (Object.keys(found).length > 0 || !settingsOk) {
       e.preventDefault();
       setErrors(found);
@@ -278,6 +297,67 @@ export function EditTournamentForm({ t }: { t: Tournament }) {
                 inputMode="numeric"
                 value={settings.playersPerSide}
                 onChange={(e) => setSetting("playersPerSide", e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+        </section>
+      )}
+
+      {t.format === "groups" && (
+        <section className="border border-line bg-surface p-4" aria-label="Group settings">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted">
+            Group settings
+          </p>
+          <div className="mt-3 grid gap-6 sm:grid-cols-2">
+            <Field
+              label="Number of groups"
+              htmlFor="groupCount"
+              error={settingsErrors.groupCount}
+              hint="2 to 8. Entries are dealt into balanced groups by the draw. Needs at least 2 entries per group."
+            >
+              <input
+                id="groupCount"
+                name="groupCount"
+                type="text"
+                inputMode="numeric"
+                value={groupSettings.groupCount}
+                onChange={(e) => {
+                  setGroupSettings((prev) => ({ ...prev, groupCount: e.target.value }));
+                  setSettingsErrors((prev) => {
+                    if (!prev.groupCount) return prev;
+                    const rest = { ...prev };
+                    delete rest.groupCount;
+                    return rest;
+                  });
+                }}
+                className={inputClass}
+              />
+            </Field>
+            <Field
+              label="Teams qualifying per group"
+              htmlFor="qualifyPerGroup"
+              error={settingsErrors.qualifyPerGroup}
+              hint="1 = only the group winner, 2 = winner and runner-up go to the knockout."
+            >
+              <input
+                id="qualifyPerGroup"
+                name="qualifyPerGroup"
+                type="text"
+                inputMode="numeric"
+                value={groupSettings.qualifyPerGroup}
+                onChange={(e) => {
+                  setGroupSettings((prev) => ({
+                    ...prev,
+                    qualifyPerGroup: e.target.value,
+                  }));
+                  setSettingsErrors((prev) => {
+                    if (!prev.qualifyPerGroup) return prev;
+                    const rest = { ...prev };
+                    delete rest.qualifyPerGroup;
+                    return rest;
+                  });
+                }}
                 className={inputClass}
               />
             </Field>

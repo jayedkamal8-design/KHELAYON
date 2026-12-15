@@ -9,6 +9,7 @@ export type DisplayMatch = {
   href?: string;
   score?: string;
   when?: string;
+  group?: string;
 };
 
 export type DisplayRound = {
@@ -28,10 +29,32 @@ export type SavedMatch = {
   home_source_match_id: string | null;
   away_source_match_id: string | null;
   scheduled_at: string | null;
+  group_label: string | null;
+  home_qualifier: string | null;
+  away_qualifier: string | null;
 };
 
 export const SAVED_MATCH_COLUMNS =
-  "id, round, match_no, round_label, status, home_entry_id, away_entry_id, home_source_match_id, away_source_match_id, scheduled_at";
+  "id, round, match_no, round_label, status, home_entry_id, away_entry_id, home_source_match_id, away_source_match_id, scheduled_at, group_label, home_qualifier, away_qualifier";
+
+// Title for a saved match: group matches are "Match 4 · Group A", the rest
+// follow the usual format-aware naming.
+export function savedMatchTitle(
+  format: string,
+  m: { round_label: string; match_no: number; group_label?: string | null }
+): string {
+  if (m.group_label) return `Match ${m.match_no} · Group ${m.group_label}`;
+  return matchTitle(format, m.round_label, m.match_no);
+}
+
+// 'A1' -> "Winner of Group A", 'B2' -> "Runner-up of Group B".
+export function qualifierText(code: string): string {
+  const group = code.charAt(0);
+  const pos = code.slice(1);
+  if (pos === "1") return `Winner of Group ${group}`;
+  if (pos === "2") return `Runner-up of Group ${group}`;
+  return `${pos}th of Group ${group}`;
+}
 
 // Kick-off time as the schedule shows it: "Fri 15 Dec, 4:30 pm" (Asia/Dhaka).
 export function formatKick(iso: string | null | undefined): string | undefined {
@@ -71,9 +94,11 @@ export function previewRounds(
 
   const side = (
     entryId: string | null,
-    source: { round: number; matchNo: number } | null
+    source: { round: number; matchNo: number } | null,
+    qualifier: string | null | undefined
   ): string => {
     if (entryId) return labelOf(entryId);
+    if (qualifier) return qualifierText(qualifier);
     if (source)
       return winnerOf(
         labelByRoundNo.get(`${source.round}.${source.matchNo}`) ?? `Round ${source.round}`,
@@ -87,9 +112,12 @@ export function previewRounds(
     const r = rounds.get(m.round) ?? { round: m.round, label: m.roundLabel, matches: [] };
     r.matches.push({
       key: `${m.round}.${m.matchNo}`,
-      title: matchTitle(format, m.roundLabel, m.matchNo),
-      home: side(m.homeEntryId, m.homeSource),
-      away: side(m.awayEntryId, m.awaySource),
+      title: m.groupLabel
+        ? `Match ${m.matchNo}`
+        : matchTitle(format, m.roundLabel, m.matchNo),
+      home: side(m.homeEntryId, m.homeSource, m.homeQualifier),
+      away: side(m.awayEntryId, m.awaySource, m.awayQualifier),
+      group: m.groupLabel ?? undefined,
     });
     rounds.set(m.round, r);
   }
@@ -106,8 +134,13 @@ export function savedRounds(
   }
 ): DisplayRound[] {
   const byId = new Map(rows.map((r) => [r.id, r]));
-  const side = (entryId: string | null, sourceId: string | null): string => {
+  const side = (
+    entryId: string | null,
+    sourceId: string | null,
+    qualifier: string | null
+  ): string => {
     if (entryId) return labelOf(entryId);
+    if (qualifier) return qualifierText(qualifier);
     if (sourceId) {
       const s = byId.get(sourceId);
       if (s) return winnerOf(s.round_label, s.match_no);
@@ -120,13 +153,16 @@ export function savedRounds(
     const r = rounds.get(m.round) ?? { round: m.round, label: m.round_label, matches: [] };
     r.matches.push({
       key: m.id,
-      title: matchTitle(format, m.round_label, m.match_no),
-      home: side(m.home_entry_id, m.home_source_match_id),
-      away: side(m.away_entry_id, m.away_source_match_id),
+      title: m.group_label
+        ? `Match ${m.match_no}`
+        : matchTitle(format, m.round_label, m.match_no),
+      home: side(m.home_entry_id, m.home_source_match_id, m.home_qualifier),
+      away: side(m.away_entry_id, m.away_source_match_id, m.away_qualifier),
       status: m.status,
       href: extras?.hrefFor?.(m.id),
       score: extras?.scoreFor?.(m.id),
       when: formatKick(m.scheduled_at),
+      group: m.group_label ?? undefined,
     });
     rounds.set(m.round, r);
   }

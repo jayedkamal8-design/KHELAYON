@@ -12,6 +12,11 @@ export type GeneratedMatch = {
   awayEntryId: string | null;
   homeSource: SourceRef | null;
   awaySource: SourceRef | null;
+  // Group stage: which group this match belongs to, and — for knockout slots
+  // fed by a group position — the qualifier code ('A1' = winner of Group A).
+  groupLabel?: string | null;
+  homeQualifier?: string | null;
+  awayQualifier?: string | null;
 };
 
 export type SeedMode = "random" | "entered";
@@ -20,6 +25,9 @@ export type GenerateOptions = {
   seedMode: SeedMode;
   seed: number;
   doubleRoundRobin: boolean;
+  // Group stage only.
+  groupCount?: number;
+  qualifyPerGroup?: number;
 };
 
 export function mulberry32(seed: number): () => number {
@@ -205,7 +213,92 @@ export function generateFixtures(
   const order = orderEntries(entryIds, options.seedMode, options.seed);
   if (format === "round_robin") return roundRobin(order, options.doubleRoundRobin);
   if (format === "single_elimination") return singleElimination(order);
+  if (format === "groups") {
+    const gc = options.groupCount ?? 0;
+    const q = options.qualifyPerGroup ?? 0;
+    if (gc < 2 || gc > 8 || (q !== 1 && q !== 2) || entryIds.length < gc * 2) {
+      return [];
+    }
+    return groupStage(order, gc, q, options.doubleRoundRobin);
+  }
   return [];
+}
+
+function groupLetter(i: number): string {
+  return String.fromCharCode(65 + i); // 0 -> A ... 7 -> H
+}
+
+// Group stage: entries are dealt into balanced groups (in the draw order),
+// each group plays a round robin, then the top qualify_per_group teams from
+// each group feed a knockout bracket. Knockout slots carry qualifier codes
+// ('A1', 'B2', ...) instead of entry ids until the groups are finished.
+export function groupStage(
+  order: string[],
+  groupCount: number,
+  qualify: number,
+  double: boolean
+): GeneratedMatch[] {
+  const n = order.length;
+  const base = Math.floor(n / groupCount);
+  const rem = n % groupCount;
+  const groups: string[][] = [];
+  let idx = 0;
+  for (let g = 0; g < groupCount; g++) {
+    const size = base + (g < rem ? 1 : 0);
+    groups.push(order.slice(idx, idx + size));
+    idx += size;
+  }
+
+  // Group matches, numbered as shared matchdays across all groups.
+  const perGroup = groups.map((g) => roundRobin(g, double));
+  const maxMd = perGroup.reduce(
+    (max, mm) => Math.max(max, ...mm.map((m) => m.round)),
+    0
+  );
+  const out: GeneratedMatch[] = [];
+  const nextNo = new Map<number, number>();
+  for (let md = 1; md <= maxMd; md++) {
+    for (let g = 0; g < groups.length; g++) {
+      for (const m of perGroup[g]) {
+        if (m.round !== md) continue;
+        const no = (nextNo.get(md) ?? 0) + 1;
+        nextNo.set(md, no);
+        out.push({
+          ...m,
+          round: md,
+          matchNo: no,
+          roundLabel: `Matchday ${md}`,
+          groupLabel: groupLetter(g),
+          homeQualifier: null,
+          awayQualifier: null,
+        });
+      }
+    }
+  }
+
+  // Knockout: winners first (A1, B1, ...), then runners-up (A2, B2, ...).
+  // singleElimination already handles byes for non-power-of-two fields; its
+  // "entry" strings are our qualifier codes, so move them into the qualifier
+  // fields and shift the rounds after the matchdays.
+  const codes: string[] = [];
+  for (let pos = 1; pos <= qualify; pos++) {
+    for (let g = 0; g < groupCount; g++) codes.push(`${groupLetter(g)}${pos}`);
+  }
+  const ko = singleElimination(codes).map((m) => ({
+    ...m,
+    round: m.round + maxMd,
+    homeEntryId: null,
+    awayEntryId: null,
+    homeQualifier: m.homeEntryId,
+    awayQualifier: m.awayEntryId,
+    homeSource: m.homeSource
+      ? { round: m.homeSource.round + maxMd, matchNo: m.homeSource.matchNo }
+      : null,
+    awaySource: m.awaySource
+      ? { round: m.awaySource.round + maxMd, matchNo: m.awaySource.matchNo }
+      : null,
+  }));
+  return [...out, ...ko];
 }
 
 export function groupByRound(matches: GeneratedMatch[]): {

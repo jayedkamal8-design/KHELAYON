@@ -1,5 +1,5 @@
 export type Sport = "football" | "cricket" | "badminton";
-export type Format = "single_elimination" | "round_robin";
+export type Format = "single_elimination" | "round_robin" | "groups";
 export type ParticipantType = "team" | "individual" | "pair";
 
 export type SportInfo = {
@@ -46,6 +46,11 @@ export const FORMATS: FormatInfo[] = [
     value: "round_robin",
     label: "Round robin",
     blurb: "Everyone plays everyone. The fairest league table.",
+  },
+  {
+    value: "groups",
+    label: "Group stage",
+    blurb: "Groups play each other, then the top teams go into a knockout.",
   },
 ];
 
@@ -120,8 +125,10 @@ export type Tournament = {
   match_minutes: number;
   extra_time_minutes: number;
   players_per_side: number;
+  group_count: number | null;
+  qualify_per_group: number | null;
   created_at: string;
 };
 
 export const TOURNAMENT_COLUMNS =
-  "id, organization_id, name, slug, sport, status, description, format, participant_type, start_date, end_date, registration_deadline, entry_fee, entry_fee_currency, entry_fee_notes, venue_notes, match_minutes, extra_time_minutes, players_per_side, created_at";
+  "id, organization_id, name, slug, sport, status, description, format, participant_type, start_date, end_date, registration_deadline, entry_fee, entry_fee_currency, entry_fee_notes, venue_notes, match_minutes, extra_time_minutes, players_per_side, group_count, qualify_per_group, created_at";

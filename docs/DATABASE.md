@@ -195,12 +195,21 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - App: the fixture creation form has an optional "kick-off of the first match + minutes between matches" (Bangladesh time, Asia/Dhaka); the fixtures list shows each match's time; each match page can display and edit its own time.
 - Display convention: all kick-off times are formatted in Asia/Dhaka; the datetime-local input is interpreted as Bangladesh time (+06:00, no DST).
 
+## 11i. Group stage — groups with qualifiers (migration 0011; DRAFT, NOT YET RUN)
+
+- `tournaments.group_count` (2–8, null unless format = groups) and `tournaments.qualify_per_group` (1 or 2): how many teams from each group reach the knockout.
+- `matches.group_label` ('A'…'H') marks group-stage matches; `matches.home_qualifier` / `away_qualifier` ('A1' = winner of Group A, 'A2' = runner-up) mark the knockout slots that are fed by a group position instead of a match.
+- `set_match_slots(p_tournament, p_slots jsonb)`: one call that writes group labels and qualifier codes right after `create_fixtures()` (which does not know about them), and later the qualified entry ids. Only matches still `scheduled`; entries must belong to the tournament; permission = any assigned role or the creator; audited as `match.slots_set`.
+- App flow: fixtures are generated with group matchdays + a knockout over qualifier codes; once every group match has a confirmed result the organizer presses "Fill the knockout from the group tables", which computes each group table with the same tie-breakers as the standings page and writes the top N into the slots.
+- Standings: one table per group, fed only by `group_label` matches; the knockout is shown in the fixtures.
+
 ## 11a. Next step
 
 Build the Next.js app foundation on top of this database (login and workspace pages), testing each piece.
 
 ## 12. Document history
 
+- 0.11: group stage — `group_count`, `qualify_per_group`, `group_label`, qualifier codes, `set_match_slots()` (drafted, not yet run).
 - 0.10: match schedule — `matches.scheduled_at`, `set_match_time()`, `schedule_fixtures()` (drafted, not yet run).
 - 0.9: lineups, per-tournament match settings, on-field rules, added time (run on the TEST project; M7 42/42 PASS, reported by the founder).
 - 0.8: squads, live football events, scoring lock, man of the match and delete protection (drafted, not yet run).
