@@ -51,3 +51,8 @@
 - **What was run:** nothing on the database yet. Migration `20261215000000_lineups_and_match_settings.sql` and `supabase/tests/20261215000000_milestone7_lineups_tests.sql` (42 checks, 00-41) were written and parse-checked with pglast (top-level SQL: 29 statements; all five plpgsql function bodies parse).
 - **First run:** NOT YET RUN. On the TEST project, in order: paste migration 0009 (expect "Success. No rows returned"), then run the M7 script (needs `alice@khelayon.test` and `bob@khelayon.test`; it cleans `M7 test%` data first; the last statement prints the results table). Expect 42 rows, all PASS. Do not re-run `milestone6_live_tests.sql` after 0009.
 - **Limits:** parse-checked only. Column names, RPC signatures and the `public_live_match` payload were verified against the web code and the test script, not against a live database. The claim lock inside event recording is not covered by this test (see KNOWN_ISSUES).
+
+### 2026-12-14: milestone 7 result and batch G web checks
+- **M7 result:** the founder ran migration 0009 and the M7 script on the TEST project and reported "nothing failed" — 42 of 42 checks PASS (reported, not independently verified here; no run log pasted).
+- **Batch G web checks:** `tsc --noEmit` passes; eslint on the touched files adds no new errors (the 3 remaining are the pre-existing setState-in-effect pattern). `next build` could not run in this environment because fonts.googleapis.com is unreachable (network restriction); run it before deploying, as with previous batches.
+- **Not covered:** browser walkthrough of tap scoring, share and goal alerts (manual, mobile too); the scoring-claim lock inside add_match_event remains untested (see KNOWN_ISSUES).

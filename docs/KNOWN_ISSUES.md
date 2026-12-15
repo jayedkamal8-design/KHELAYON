@@ -59,9 +59,16 @@ Resolved: the font build error (Big Shoulders) and deployment of the redesign an
 
 
 ## Status update 2026-12-14 (batch G database, migration 0009)
-- Migration 0009 and the M7 test script (42 checks) are written but NOT YET RUN. Order on the TEST project: run `20261215000000_lineups_and_match_settings.sql` first (needs 0001-0008), then `supabase/tests/20261215000000_milestone7_lineups_tests.sql` and check all 42 rows PASS. Do not re-run `milestone6_live_tests.sql` after 0009; it describes the system before lineups.
+- Migration 0009 and the M7 test script (42 checks) were run on the TEST project by the founder, who reported that nothing failed (42/42 PASS; output not pasted, so not independently verified). Run order used: 0001-0008, then `20261215000000_lineups_and_match_settings.sql`, then the M7 script. Do not re-run `milestone6_live_tests.sql` after 0009; it describes the system before lineups.
 - `add_match_event()` was rewritten inside 0009 (the 0008 body is not in the repository). Role permission is enforced, but if 0008 also checked the scoring claim inside `add_match_event`, that check was not carried over; `claim_scoring`/`ping_scoring` are unchanged and the M7 script does not cover the claim lock. Verify manually if the one-scorer-at-a-time lock feels weaker.
 - Legacy check constraints on `match_events` were dropped and replaced by one `match_events_sane` check (type list, side, minute range); per-event validation now lives in `add_match_event()` only.
 - `players_per_side >= 3` applies to every sport; badminton or other formats would need a migration change if they ever use the column.
 - Lineup and event permission accepts any assigned role (role-name allowlist, e.g. denying read-only viewers, deferred until the exact role strings in `role_assignments` are confirmed).
 - `public_live_match()` shows team names (and participant/partner names for individual and pair entries) but does not show lineup lists; the public page cannot show who is on the field yet.
+
+## Status update 2026-12-14 (batch G web)
+- Migration 0009 + M7 tests: the founder reported the run passing (42/42). Not independently verified; no output pasted.
+- Goal alerts on the public live page are page-open desktop notifications only (Web Notifications API). There is no push notification for closed tabs or phones; that needs a push service later.
+- The quick-tap scorer sheet lists the whole squad, including bench and sent-off players; the database rejects them with a clear message. Filtering the sheet to on-field players is a later refinement.
+- `next build` could not be run in the agent environment (Google Fonts unreachable). tsc and eslint pass; run the production build before deploying.
+- The scoring-claim check inside add_match_event (if 0008 had one) is still not carried over; M7 does not cover it.

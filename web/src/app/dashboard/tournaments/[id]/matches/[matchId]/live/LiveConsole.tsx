@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
 import { inputClass } from "@/components/dashboard/FormField";
@@ -10,8 +10,10 @@ import {
   currentMinute,
   deriveFootball,
   eventMinuteText,
+  isRunning,
   nextPeriods,
   type LiveEvent,
+  type MatchSettings,
 } from "@/lib/footballLive";
 import { addEvent, claimScoring, finishLiveMatch, pingScoring, undoLastEvent } from "./actions";
 
@@ -77,6 +79,8 @@ export function LiveConsole({
   otherActive,
   matchStatus,
   serverTime,
+  settings,
+  publicUrl,
 }: {
   tournamentId: string;
   matchId: string;
@@ -89,6 +93,8 @@ export function LiveConsole({
   otherActive: boolean;
   matchStatus: string;
   serverTime: string;
+  settings: MatchSettings;
+  publicUrl: string | null;
 }) {
   const router = useRouter();
   const [now, setNow] = useState(() => Date.parse(serverTime));
@@ -105,11 +111,56 @@ export function LiveConsole({
   const [minuteEdited, setMinuteEdited] = useState(false);
 
   const state = deriveFootball(events);
-  const clock = currentMinute(state, now);
+  const clock = currentMinute(state, now, settings);
   const minuteValue = minuteEdited ? minute : clock === null ? minute : String(clock);
   const sidePlayers = players.filter((p) => p.side === side);
-  const periods = nextPeriods(state, isKnockout);
+  const periods = nextPeriods(state, isKnockout, settings);
   const live = matchStatus === "live" || matchStatus === "scheduled";
+
+  // Quick tap: one-tap goals (the most frequent event) with a player picker.
+  const [quickSide, setQuickSide] = useState<"home" | "away" | null>(null);
+  const [copied, setCopied] = useState(false);
+  const quickPlayers = quickSide ? players.filter((p) => p.side === quickSide) : [];
+
+  // Score flash when the score changes.
+  const [pop, setPop] = useState<{ side: "home" | "away"; t: number } | null>(null);
+  const prevScores = useRef<{ home: number; away: number } | null>(null);
+  const popCount = useRef(0);
+  useEffect(() => {
+    const prev = prevScores.current;
+    prevScores.current = { home: state.home, away: state.away };
+    if (!prev || (prev.home === state.home && prev.away === state.away)) return;
+    popCount.current += 1;
+    setPop({ side: state.home > prev.home ? "home" : "away", t: popCount.current });
+  }, [state.home, state.away]);
+  useEffect(() => {
+    if (!pop) return;
+    const id = window.setTimeout(() => setPop(null), 1000);
+    return () => window.clearTimeout(id);
+  }, [pop]);
+
+  function quickGoal(s: "home" | "away", playerId: string) {
+    if (clock === null) return;
+    const fd = new FormData();
+    fd.set("tournamentId", tournamentId);
+    fd.set("matchId", matchId);
+    fd.set("kind", "goal");
+    fd.set("side", s);
+    fd.set("minute", String(clock));
+    fd.set("player", playerId);
+    fd.set("assist", "");
+    setQuickSide(null);
+    evAction(fd);
+  }
+
+  function copyViewerLink() {
+    if (!publicUrl) return;
+    const absolute = new URL(publicUrl, window.location.origin).href;
+    void navigator.clipboard.writeText(absolute).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    });
+  }
 
   // Re-sync with the server every 5 seconds and sync the clock.
   useEffect(() => {
@@ -151,23 +202,112 @@ export function LiveConsole({
       {/* Scoreboard */}
       <section className="rounded-sm bg-night p-5 text-white" aria-label="Current score">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-          <p className="text-right font-display text-xl font-extrabold uppercase leading-tight sm:text-3xl">{homeName}</p>
+          <div className="text-right">
+            <p className="font-display text-xl font-extrabold uppercase leading-tight sm:text-3xl">{homeName}</p>
+            {state.goals.some((g) => g.scoringSide === "home") && (
+              <ul className="mt-2 space-y-0.5 text-xs text-white/60">
+                {state.goals
+                  .filter((g) => g.scoringSide === "home")
+                  .slice()
+                  .reverse()
+                  .map((g) => (
+                    <li key={g.id}>
+                      {eventMinuteText(g.minute)} {g.player ?? "Unknown player"}
+                      {g.kind === "penalty" ? " (P)" : g.kind === "own_goal" ? " (OG)" : ""}
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </div>
           <p className="font-display text-6xl font-black tabular-nums leading-none sm:text-7xl">
-            {state.home}
+            <span key={pop?.t ?? "h"} className={pop?.side === "home" ? "score-pop" : ""}>
+              {state.home}
+            </span>
             <span className="px-2 text-white/40">–</span>
-            {state.away}
+            <span key={`${pop?.t ?? "a"}-a`} className={pop?.side === "away" ? "score-pop" : ""}>
+              {state.away}
+            </span>
           </p>
-          <p className="text-left font-display text-xl font-extrabold uppercase leading-tight sm:text-3xl">{awayName}</p>
+          <div className="text-left">
+            <p className="font-display text-xl font-extrabold uppercase leading-tight sm:text-3xl">{awayName}</p>
+            {state.goals.some((g) => g.scoringSide === "away") && (
+              <ul className="mt-2 space-y-0.5 text-xs text-white/60">
+                {state.goals
+                  .filter((g) => g.scoringSide === "away")
+                  .slice()
+                  .reverse()
+                  .map((g) => (
+                    <li key={g.id}>
+                      {eventMinuteText(g.minute)} {g.player ?? "Unknown player"}
+                      {g.kind === "penalty" ? " (P)" : g.kind === "own_goal" ? " (OG)" : ""}
+                    </li>
+                  ))}
+              </ul>
+            )}
+          </div>
         </div>
         <p className="mt-4 text-center font-display text-2xl font-extrabold text-accent">
-          {clockLabel(state, now)}
+          {clockLabel(state, now, settings)}
         </p>
         {state.shootout.homeKicks + state.shootout.awayKicks > 0 && (
           <p className="mt-1 text-center text-sm text-white/80">
             Penalties: {state.shootout.home} – {state.shootout.away}
           </p>
         )}
+        <div className="mt-4 flex items-center justify-center gap-3">
+          {publicUrl ? (
+            <button
+              type="button"
+              onClick={copyViewerLink}
+              className="rounded-sm border border-white/25 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white/85 hover:border-white/50"
+            >
+              {copied ? "Link copied" : "Copy viewer link"}
+            </button>
+          ) : (
+            <p className="text-xs text-white/50">
+              Publish the tournament to get a shareable public page for this match.
+            </p>
+          )}
+        </div>
       </section>
+
+      {/* Quick tap: one-tap goals */}
+      {live && hasControl && state.started && isRunning(state.period) && clock !== null && (
+        <section aria-label="Quick goals" className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            disabled={evPending}
+            onClick={() => {
+              if (players.some((p) => p.side === "home")) setQuickSide("home");
+              else quickGoal("home", "");
+            }}
+            className="rounded-sm bg-ink px-4 py-5 text-left text-white hover:bg-ink-2 disabled:opacity-50"
+          >
+            <span className="block text-xs font-bold uppercase tracking-widest text-white/60">
+              Tap to score · {clock}&apos;
+            </span>
+            <span className="mt-1 block font-display text-2xl font-black uppercase leading-tight">
+              + {homeName}
+            </span>
+          </button>
+          <button
+            type="button"
+            disabled={evPending}
+            onClick={() => {
+              if (players.some((p) => p.side === "away")) setQuickSide("away");
+              else quickGoal("away", "");
+            }}
+            className="rounded-sm bg-accent px-4 py-5 text-left text-ink hover:opacity-90 disabled:opacity-50"
+          >
+            <span className="block text-xs font-bold uppercase tracking-widest text-ink/70">
+              Tap to score · {clock}&apos;
+            </span>
+            <span className="mt-1 block font-display text-2xl font-black uppercase leading-tight">
+              + {awayName}
+            </span>
+          </button>
+        </section>
+      )}
 
       {/* Control */}
       {live && !hasControl && (
@@ -410,6 +550,68 @@ export function LiveConsole({
           </form>
           <Msg state={finishState} />
         </section>
+      )}
+
+      {/* Scorer picker for quick-tap goals */}
+      {quickSide && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose the scorer"
+          onClick={() => setQuickSide(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-t-sm bg-surface p-4 sm:rounded-sm"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-semibold">
+                Who scored? {eventMinuteText(clock)}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setQuickSide(null)}
+                className="text-sm font-semibold underline"
+              >
+                Cancel
+              </button>
+            </div>
+            <p className="mt-0.5 text-xs text-muted">
+              {quickSide === "home" ? homeName : awayName}
+            </p>
+            <ul className="mt-3 max-h-[60vh] space-y-2 overflow-auto">
+              <li>
+                <button
+                  type="button"
+                  disabled={evPending}
+                  onClick={() => quickGoal(quickSide, "")}
+                  className="h-12 w-full rounded-sm border border-line px-4 text-left text-sm font-semibold text-muted hover:border-ink disabled:opacity-50"
+                >
+                  No scorer recorded
+                </button>
+              </li>
+              {quickPlayers.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    disabled={evPending}
+                    onClick={() => quickGoal(quickSide, p.id)}
+                    className="flex h-14 w-full items-center gap-3 rounded-sm border border-line px-4 text-left hover:border-ink disabled:opacity-50"
+                  >
+                    <span className="w-8 shrink-0 font-display text-lg font-black tabular-nums">
+                      {p.shirt ?? "–"}
+                    </span>
+                    <span className="font-semibold">{p.name}</span>
+                  </button>
+                </li>
+              ))}
+              {quickPlayers.length === 0 && (
+                <li className="text-sm text-muted">No squad players for this team yet.</li>
+              )}
+            </ul>
+          </div>
+        </div>
       )}
     </div>
   );

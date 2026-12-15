@@ -158,6 +158,12 @@ async function LiveLoader({
         otherActive={otherActive}
         matchStatus={m.status}
         serverTime={new Date(serverNow).toISOString()}
+        settings={{
+          matchMinutes: t.match_minutes ?? 90,
+          extraTimeMinutes: t.extra_time_minutes ?? 0,
+          playersPerSide: t.players_per_side ?? 11,
+        }}
+        publicUrl={t.status === "published" ? `/t/${t.slug}/live/${m.id}` : null}
       />
     </div>
   );
