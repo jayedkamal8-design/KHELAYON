@@ -56,3 +56,8 @@
 - **M7 result:** the founder ran migration 0009 and the M7 script on the TEST project and reported "nothing failed" — 42 of 42 checks PASS (reported, not independently verified here; no run log pasted).
 - **Batch G web checks:** `tsc --noEmit` passes; eslint on the touched files adds no new errors (the 3 remaining are the pre-existing setState-in-effect pattern). `next build` could not run in this environment because fonts.googleapis.com is unreachable (network restriction); run it before deploying, as with previous batches.
 - **Not covered:** browser walkthrough of tap scoring, share and goal alerts (manual, mobile too); the scoring-claim lock inside add_match_event remains untested (see KNOWN_ISSUES).
+
+### 2026-12-15: batch H paste entry
+- **What was run:** `tsc --noEmit` clean; eslint clean on `bulkEntry.ts`, the paste page/form/action and the entries page.
+- **Result:** code written, NOT YET exercised in a browser. Manual walkthrough pending: paste a multi-column block, a single column of names, a row with an error, a duplicate of an existing entry.
+- **Limits:** no automated tests; the server re-validates everything the preview shows.

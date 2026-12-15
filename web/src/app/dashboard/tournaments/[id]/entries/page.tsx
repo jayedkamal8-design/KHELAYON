@@ -90,20 +90,30 @@ async function EntryList({ params }: { params: Promise<{ id: string }> }) {
               Entries
             </h1>
           </div>
-          <ButtonLink href={`/dashboard/tournaments/${t.id}/entries/new`} variant="accent">
-            Add entry
-          </ButtonLink>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href={`/dashboard/tournaments/${t.id}/entries/new`} variant="accent">
+              Add entry
+            </ButtonLink>
+            <ButtonLink href={`/dashboard/tournaments/${t.id}/entries/paste`} variant="secondary">
+              Paste from Excel
+            </ButtonLink>
+          </div>
         </div>
       </header>
 
       {entries.length === 0 ? (
         <EmptyState
           title="No entries yet"
-          text="Add the first entry yourself. Online registration for participants is not available yet."
+          text="Add the first entry yourself, or paste a whole list from Excel. Online registration for participants is not available yet."
           action={
-            <ButtonLink href={`/dashboard/tournaments/${t.id}/entries/new`} variant="accent">
-              Add entry
-            </ButtonLink>
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href={`/dashboard/tournaments/${t.id}/entries/new`} variant="accent">
+                Add entry
+              </ButtonLink>
+              <ButtonLink href={`/dashboard/tournaments/${t.id}/entries/paste`} variant="secondary">
+                Paste from Excel
+              </ButtonLink>
+            </div>
           }
         />
       ) : (
