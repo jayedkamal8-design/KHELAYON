@@ -24,6 +24,8 @@ import {
 } from "@/lib/fixtureDisplay";
 import { CreateFixturesForm, ResetFixtures } from "./FixtureControls";
 import { AdvanceQualifiers } from "./AdvanceQualifiers";
+import { AddMatchCard } from "./AddMatchCard";
+import { CustomGroupsCard } from "./CustomGroupsCard";
 import { inputClass } from "@/components/dashboard/FormField";
 import { Loading } from "@/components/Loading";
 
@@ -96,6 +98,11 @@ async function FixturesLoader({
     </header>
   );
 
+  const approved = entries.filter((e) => e.status === "approved");
+  const entryOptions = approved
+    .map((e) => ({ id: e.id, name: entryName(e) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
   // 1. Fixtures already exist: show them, never regenerate silently.
   if (saved.length > 0) {
     const canReset = saved.every((m) => m.status === "scheduled");
@@ -126,12 +133,16 @@ async function FixturesLoader({
             Some matches have already started, so these fixtures can no longer be reset.
           </p>
         )}
+        <AddMatchCard
+          tournamentId={t.id}
+          entries={entryOptions}
+          showGroup={t.format === "groups"}
+        />
       </div>
     );
   }
 
   // 2. Not enough approved entries.
-  const approved = entries.filter((e) => e.status === "approved");
   if (approved.length < 2) {
     return (
       <div className="space-y-10">
@@ -149,16 +160,19 @@ async function FixturesLoader({
     );
   }
 
-  // 3. Group stage: the group settings must make sense for these entries.
+  // 3. Group stage: the group settings must make sense for these entries
+  // (a saved custom group card replaces the automatic-draw requirements).
   const isGroups = t.format === "groups";
   const groupCount = t.group_count ?? 0;
   const qualifyPerGroup = t.qualify_per_group ?? 0;
+  const custom = (t.custom_groups ?? null) as Record<string, string> | null;
   if (
     isGroups &&
-    (groupCount < 2 ||
-      groupCount > 8 ||
-      (qualifyPerGroup !== 1 && qualifyPerGroup !== 2) ||
-      approved.length < groupCount * 2)
+    ((qualifyPerGroup !== 1 && qualifyPerGroup !== 2) ||
+      (!custom &&
+        (groupCount < 2 ||
+          groupCount > 8 ||
+          approved.length < groupCount * 2)))
   ) {
     return (
       <div className="space-y-10">
@@ -178,6 +192,45 @@ async function FixturesLoader({
 
   // 4. Preview, then save.
   const approvedIds = approved.map((e) => e.id);
+
+  // Custom groups: every approved entry must be assigned sensibly.
+  if (isGroups && custom) {
+    const counts = new Map<string, number>();
+    let missing = 0;
+    for (const id of approvedIds) {
+      const g = custom[id];
+      if (!g || !/^[A-H]$/.test(g)) {
+        missing++;
+        continue;
+      }
+      counts.set(g, (counts.get(g) ?? 0) + 1);
+    }
+    const small = [...counts.entries()].filter(([, n]) => n < 2);
+    if (missing > 0 || counts.size < 2 || small.length > 0) {
+      const problem =
+        missing > 0
+          ? `${missing} approved entr${missing > 1 ? "ies have" : "y has"} no group yet.`
+          : counts.size < 2
+            ? "Use at least 2 groups."
+            : `Each group needs at least 2 teams — too small: ${small
+                .map(([g, n]) => `Group ${g} (${n})`)
+                .join(", ")}.`;
+      return (
+        <div className="space-y-8">
+          {header}
+          <p className="border border-line bg-surface p-4 text-sm font-semibold text-danger">
+            {problem}
+          </p>
+          <CustomGroupsCard
+            tournamentId={t.id}
+            entries={entryOptions}
+            current={custom}
+          />
+        </div>
+      );
+    }
+  }
+
   const entryKey = fingerprint(approvedIds);
   const parsedSeed = Number.parseInt(first(sp.seed), 10);
   const seed =
@@ -194,6 +247,7 @@ async function FixturesLoader({
     doubleRoundRobin: double,
     groupCount,
     qualifyPerGroup,
+    customGroups: custom ?? undefined,
   });
 
   const nextShuffle = new URLSearchParams({ mode, seed: String(seed + 1) });
@@ -250,6 +304,14 @@ async function FixturesLoader({
         </form>
       </section>
 
+      {isGroups && (
+        <CustomGroupsCard
+          tournamentId={t.id}
+          entries={entryOptions}
+          current={custom}
+        />
+      )}
+
       <section aria-labelledby="preview">
         <h2 id="preview" className="text-xs font-semibold uppercase tracking-widest text-muted">
           Preview: {matches.length} matches
@@ -266,6 +328,12 @@ async function FixturesLoader({
         double={double}
         entryKey={entryKey}
         matchCount={matches.length}
+      />
+
+      <AddMatchCard
+        tournamentId={t.id}
+        entries={entryOptions}
+        showGroup={isGroups}
       />
     </div>
   );

@@ -216,12 +216,26 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - Migration 0013: `grant select/update (group_count, qualify_per_group) on public.tournaments to authenticated`.
 - Rule for future columns on `tournaments`: **always add an explicit select/update grant.**
 
+## 11l. create_group_fixtures() — fixture creation for the group stage (migration 0014; DRAFT, NOT YET RUN)
+
+- `create_fixtures()` (source not in this repo) rejects the group-stage payload: knockout slots have no entries and no sources until the groups finish, and it may whitelist formats. Migration 0014 adds `create_group_fixtures(p_tournament, p_matches jsonb)` with the same validations (assigned role or creator; refuses existing fixtures; every non-null entry must be approved and belong to the tournament), inserting `group_label` / `home_qualifier` / `away_qualifier` inline and resolving `home_source_round`/`home_source_match_no` references to ids in a second pass. Audited as `fixtures.create`.
+- The app routes format `groups` to this function; `set_match_slots()` (0011) remains the tool for advancing qualifiers into the knockout.
+- Rule: group-stage fixture creation never touches `create_fixtures()`.
+
+## 11m. Custom fixtures — organizer groups + manual matches (migration 0015; DRAFT, NOT YET RUN)
+
+- `tournaments.custom_groups` (jsonb): `{ entryId: "A" }` — the organizer's own group assignment for format `groups`; null = automatic draw. **Explicit select/update grants included** (column-grant rule from 0013).
+- `add_custom_match(p_tournament, p_home, p_away, p_label, p_group)`: inserts one scheduled match; both entries must be approved and belong to the tournament; a repeated `round_label` joins that round (match_no + 1), otherwise a new round starts; optional group letter (uppercased); audited `match.custom_add`.
+- The fixtures page shows a **Custom Groups card** (drives preview + creation) and an **Add Match card** (both branches); `create_fixtures()` is still never used for groups — `create_group_fixtures()` (0014) handles generation, `add_custom_match()` handles hand-made rows.
+
 ## 11a. Next step
 
 Build the Next.js app foundation on top of this database (login and workspace pages), testing each piece.
 
 ## 12. Document history
 
+- 0.15: custom fixtures — `custom_groups` (+ grants) and `add_custom_match()` (drafted, not yet run; MUST run before the deploy that selects `custom_groups`).
+- 0.14: `create_group_fixtures()` for the group stage (drafted, not yet run).
 - 0.13: select/update grants for `group_count`, `qualify_per_group` (drafted, not yet run).
 - 0.12: allow `groups` in the `tournaments.format` check (drafted, not yet run).
 - 0.11: group stage — `group_count`, `qualify_per_group`, `group_label`, qualifier codes, `set_match_slots()` (drafted, not yet run).

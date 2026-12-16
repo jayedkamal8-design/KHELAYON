@@ -101,32 +101,47 @@
   }
 }
 
-/* Sporty loading indicator: bouncing, spinning ball */
-.kh-ball {
-  width: 1.25rem;
-  height: 1.25rem;
-  flex: none;
-  border-radius: 9999px;
-  border: 2px solid var(--color-ink);
-  background:
-    radial-gradient(circle at 30% 28%, var(--color-surface) 0 22%, transparent 23%),
-    radial-gradient(circle at 72% 68%, var(--color-ink) 0 16%, transparent 17%),
-    var(--color-accent);
-  animation: kh-ball-bounce 0.7s ease-in-out infinite;
+/* Sporty loading indicator: ball rolling across a pitch strip */
+.kh-roll-ball {
+  animation: kh-roll 1.15s ease-in-out infinite alternate;
 }
 
-@keyframes kh-ball-bounce {
-  0%,
+@keyframes kh-roll {
+  0% {
+    transform: translateX(-1.75rem) rotate(0deg);
+  }
   100% {
-    transform: translateY(0) rotate(0deg);
+    transform: translateX(10.75rem) rotate(720deg);
+  }
+}
+
+.kh-dots::after {
+  content: "";
+  animation: kh-dots 1.2s steps(4, end) infinite;
+}
+
+@keyframes kh-dots {
+  0% {
+    content: "";
+  }
+  25% {
+    content: ".";
   }
   50% {
-    transform: translateY(-0.7rem) rotate(200deg);
+    content: "..";
+  }
+  75% {
+    content: "...";
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kh-ball {
+  .kh-roll-ball {
     animation: none;
+    transform: translateX(4.75rem);
+  }
+  .kh-dots::after {
+    animation: none;
+    content: "...";
   }
 }

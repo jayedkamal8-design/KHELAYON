@@ -3,6 +3,9 @@
 All notable changes, newest first.
 
 ## [Unreleased]
+- Custom fixtures: organizer chooses the groups (Custom Groups card, per-entry A–H assignment stored in `tournaments.custom_groups`, "Use automatic draw" to reset) and adds matches by hand (Add Match card: home/away/round label/optional group → `add_custom_match()`), on both the preview and saved fixture views. Migration 0015 (NOT YET RUN — must run before deploy).
+- Loading v2: a football rolling across a pitch strip with a stepped ellipsis replaces the bounced ball.
+- FIX: group fixture creation failed with the generic "could not be saved / no permission" message — `create_fixtures()` (source not in repo) rejects the group payload. Migration 0014 adds `create_group_fixtures()` (same validations, group/qualifier columns inline, audited) and the app routes group tournaments to it, showing our own error messages verbatim and logging the rest (NOT YET RUN).
 - FIX: saving Group settings failed with the generic "could not be saved / no permission" message — the base schema grants `tournaments` UPDATE column-by-column, and the 0011 columns had no grant. Migration 0013 grants select/update on `group_count`/`qualify_per_group` (NOT YET RUN).
 - Sporty loading indicator: bouncing, spinning ball (`components/Loading.tsx` + `kh-ball` keyframes) replaces the plain "Loading…" text on all 17 Suspense fallbacks.
 - `updateTournament` now logs the real database error to the server logs (Vercel) behind the generic "could not be saved" message.
