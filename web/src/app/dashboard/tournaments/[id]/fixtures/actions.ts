@@ -170,10 +170,15 @@ export async function createFixtures(
     if (rpcError.code === "P0001") {
       return { ok: false, message: rpcError.message };
     }
+    // Anything else: show the real reason (this is the organizer's own
+    // dashboard) — the old permission wording hid SQL errors such as the
+    // create_group_fixtures signature mismatch.
     return {
       ok: false,
-      message:
-        "The fixtures could not be saved. You may not have permission to create fixtures.",
+      message: `The fixtures could not be saved: ${rpcError.message}`.slice(
+        0,
+        320
+      ),
     };
   }
 
@@ -587,7 +592,7 @@ export async function addCustomMatch(
     if (error.code === "P0001") return { ok: false, message: error.message };
     return {
       ok: false,
-      message: "The match could not be added. You may not have permission.",
+      message: `The match could not be added: ${error.message}`.slice(0, 320),
     };
   }
   revalidatePath(`/dashboard/tournaments/${t.id}/fixtures`);

@@ -28,3 +28,8 @@ All notable changes, newest first.
 - Database: Milestone 1 migrations (tables, access rules, signup automation, grants) and access-rule test script added; passed 13/13 checks on the TEST project.
 - Documentation drafts added (PRD, ARCHITECTURE, DATABASE, DEVELOPMENT_PLAN, DEVELOPMENT_LOG, TESTING, KNOWN_ISSUES).
 - No application features exist yet.
+
+
+## 2026-12-19 — FIX: group fixtures save (0016) + real error toasts
+- **Root cause**: app calls `create_group_fixtures(p_tournament, p_matches jsonb)`; migration 0014 created a 6-parameter function → "function not found" → generic permission toast. Migration 0016 provides the jsonb overload (payload inserts, source resolution, derived group settings, audit, grants) and drops the dead 0014 variant (which also crashed with 22P02).
+- Fixture/custom-match failure toasts now include the real error message.

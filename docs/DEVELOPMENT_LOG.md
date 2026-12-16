@@ -140,3 +140,9 @@ A running diary of what was done and why. Newest entry at the top.
 - Project named KHELAYON; GitHub repository created (contains README.md).
 - Drafted PRD.md, ARCHITECTURE.md, DATABASE.md, DEVELOPMENT_PLAN.md, DEVELOPMENT_LOG.md, CHANGELOG.md, TESTING.md, KNOWN_ISSUES.md.
 - No code written. No database created.
+
+
+## 2026-12-19 — Group fixtures still failing: signature mismatch
+- User reported the same permission toast after PR #10. Diagnosis: `supabase.rpc("create_group_fixtures", {p_tournament, p_matches})` vs 0014's `(p_tournament, p_home, p_away, p_slots, p_qualify, p_group_count)` → PostgREST PGRST202/42883 → generic fallback. tsc cannot catch RPC signature mismatches (loose rpc types) — cross-check call vs `create function` by hand.
+- 0016: jsonb overload mirroring base create_fixtures (entries/status validation, home_source_match_id resolution by (round, match_no), organization_id/created_by on inserts, creator/manager permission check, derived group_count/qualify_per_group, audit_logs), drop the 6-param variant, toasts show rpcError.message.
+- Gates: pglast (parse_sql + parse_plpgsql on body) OK, tsc clean, eslint clean.
