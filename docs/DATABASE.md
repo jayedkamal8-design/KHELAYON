@@ -249,3 +249,23 @@ Build the Next.js app foundation on top of this database (login and workspace pa
 - 0.3: scorekeeper links support two modes (signed-in default, link-only with extra limits).
 - 0.2: roles approach approved; added access requests, invitation links and scorekeeper limits.
 - 0.1: first draft.
+
+
+## 2026-12-19: migration 0016 — fix create_group_fixtures (the real "permission" error)
+
+- **Root cause of "The fixtures could not be saved. You may not have permission
+  to create fixtures."**: the app calls
+  `create_group_fixtures({ p_tournament, p_matches })` (jsonb payload, same shape
+  as base `create_fixtures`), but migration 0014 created a **six-parameter**
+  function → PostgREST "could not find the function" → not a P0001 RAISE → the
+  action's generic fallback (which read like a permissions bug).
+- **0016** creates the jsonb overload the action actually calls: validates the
+  payload (approved `entries`, uuid guards, match_no present), inserts with
+  `home_source_match_id` resolved from (round, match_no), derives
+  `group_count`/`qualify_per_group` from what was created, audits to
+  `audit_logs`, same creator/manager permission rule as
+  `set_match_time`/`schedule_fixtures`, explicit revoke/grant.
+- **Drops** the dead 0014 variant (its qualifier defaults crashed with 22P02).
+- The action's fallback toasts now include the real error message.
+- Rule reaffirmed: **the RPC signature in the action and in the migration must
+  be cross-checked** — tsc/eslint cannot catch a p_matches vs positional mismatch.

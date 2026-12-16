@@ -103,3 +103,14 @@
 - **Custom fixtures:** `tournaments.custom_groups` jsonb map (grants included — 0013 rule) + `add_custom_match(home, away, label, group)` (same-label rounds join, else next round; approved-entries check; audited `match.custom_add`). UI: CustomGroupsCard (per-entry A–H selects, save/clear) drives the preview and creation; AddMatchCard (home/away/label/group) on both the preview and saved branches. Generator honours `customGroups` (actual letters preserved for badges/qualifier codes).
 - **Loader v2:** ball rolling across a dashed pitch strip + stepped ellipsis (`kh-roll`/`kh-dots`, reduced-motion safe) replaces the bounced ball.
 - **Result:** NOT YET RUN / deployed. ⚠️ `TOURNAMENT_COLUMNS` now selects `custom_groups` — **run migration 0015 BEFORE merging this PR** or every tournament page breaks with a missing-column error.
+
+
+## 2026-12-19: group fixtures save (0014 + 0016)
+
+| # | Step | Expected |
+|---|------|----------|
+| 1 | Run migrations 0014 (optional, dropped by 0016), 0015, 0016 on TEST | No errors |
+| 2 | Fixtures page → create group fixtures | Fixtures appear (group table + qualifiers) — no toast |
+| 3 | If any error occurs | Toast shows the **real** SQL message (no more generic permission wording) |
+| 4 | Custom groups → Save groups → create | Preview keeps your letters (A, C, …) on badges and A1/B2 codes |
+| 5 | Add Match → save | New match appears under its round label |
