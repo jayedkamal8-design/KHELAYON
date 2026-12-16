@@ -33,3 +33,6 @@ All notable changes, newest first.
 ## 2026-12-19 — FIX: group fixtures save (0016) + real error toasts
 - **Root cause**: app calls `create_group_fixtures(p_tournament, p_matches jsonb)`; migration 0014 created a 6-parameter function → "function not found" → generic permission toast. Migration 0016 provides the jsonb overload (payload inserts, source resolution, derived group settings, audit, grants) and drops the dead 0014 variant (which also crashed with 22P02).
 - Fixture/custom-match failure toasts now include the real error message.
+
+## 2026-12-19 — FIX: group fixtures save (0017)
+- "Every match needs both teams" came from 0016 requiring uuids on qualifier rows, which are empty until their group matches finish. 0017 validates only present ids, requires both teams only on non-qualifier rows, restores two-pass source resolution.
