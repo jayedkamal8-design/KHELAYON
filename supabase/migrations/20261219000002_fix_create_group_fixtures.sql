@@ -20,6 +20,11 @@
 -- Verify: save group fixtures from the app -> toast shows a real message or the
 -- fixtures page shows the group table.
 
+-- A previous attempt may already have created a (uuid, jsonb) function with a
+-- different return type — CREATE OR REPLACE cannot change return types (42P13),
+-- so drop whatever is there first, then create the correct one.
+drop function if exists public.create_group_fixtures(uuid, jsonb);
+
 create or replace function public.create_group_fixtures(
   p_tournament uuid,
   p_matches jsonb
