@@ -269,3 +269,14 @@ Build the Next.js app foundation on top of this database (login and workspace pa
 - The action's fallback toasts now include the real error message.
 - Rule reaffirmed: **the RPC signature in the action and in the migration must
   be cross-checked** — tsc/eslint cannot catch a p_matches vs positional mismatch.
+
+## 2026-12-19: migration 0017 — qualifier rows may have no teams
+
+- 0016's validation required a uuid on every payload row; group-stage payloads
+  contain qualifier matches whose home/away entries are NULL by design (filled
+  later from `home_source_match_id` / `home_qualifier` codes) -> P0001
+  "Every match needs both teams" on every save.
+- 0017: validate ids only when present (uuid + approved entry); a row with no
+  qualifier code must have both teams; source references resolved in a second
+  pass over the whole payload (order-independent, 0014 behaviour);
+  `round_label` defaults to ''.
