@@ -28,6 +28,8 @@ export type GenerateOptions = {
   // Group stage only.
   groupCount?: number;
   qualifyPerGroup?: number;
+  // Organizer's own group assignment { entryId: "A" } — overrides the draw.
+  customGroups?: Record<string, string>;
 };
 
 export function mulberry32(seed: number): () => number {
@@ -214,9 +216,13 @@ export function generateFixtures(
   if (format === "round_robin") return roundRobin(order, options.doubleRoundRobin);
   if (format === "single_elimination") return singleElimination(order);
   if (format === "groups") {
-    const gc = options.groupCount ?? 0;
     const q = options.qualifyPerGroup ?? 0;
-    if (gc < 2 || gc > 8 || (q !== 1 && q !== 2) || entryIds.length < gc * 2) {
+    if (q !== 1 && q !== 2) return [];
+    if (options.customGroups) {
+      return groupStage(order, 0, q, options.doubleRoundRobin, options.customGroups);
+    }
+    const gc = options.groupCount ?? 0;
+    if (gc < 2 || gc > 8 || entryIds.length < gc * 2) {
       return [];
     }
     return groupStage(order, gc, q, options.doubleRoundRobin);
@@ -236,18 +242,34 @@ export function groupStage(
   order: string[],
   groupCount: number,
   qualify: number,
-  double: boolean
+  double: boolean,
+  customGroups?: Record<string, string>
 ): GeneratedMatch[] {
-  const n = order.length;
-  const base = Math.floor(n / groupCount);
-  const rem = n % groupCount;
   const groups: string[][] = [];
-  let idx = 0;
-  for (let g = 0; g < groupCount; g++) {
-    const size = base + (g < rem ? 1 : 0);
-    groups.push(order.slice(idx, idx + size));
-    idx += size;
+  let customLetters: string[] | null = null;
+  if (customGroups) {
+    // Organizer's own assignment: letters A.. in order, entries in draw order.
+    customLetters = [...new Set(Object.values(customGroups))].sort();
+    if (customLetters.length < 2) return [];
+    for (const letter of customLetters) {
+      const members = order.filter((id) => customGroups![id] === letter);
+      if (members.length < 2) return [];
+      groups.push(members);
+    }
+  } else {
+    const n = order.length;
+    const base = Math.floor(n / groupCount);
+    const rem = n % groupCount;
+    let idx = 0;
+    for (let g = 0; g < groupCount; g++) {
+      const size = base + (g < rem ? 1 : 0);
+      groups.push(order.slice(idx, idx + size));
+      idx += size;
+    }
   }
+
+  const letterOf = (i: number): string =>
+    customLetters && customLetters[i] ? customLetters[i] : groupLetter(i);
 
   // Group matches, numbered as shared matchdays across all groups.
   const perGroup = groups.map((g) => roundRobin(g, double));
@@ -268,7 +290,7 @@ export function groupStage(
           round: md,
           matchNo: no,
           roundLabel: `Matchday ${md}`,
-          groupLabel: groupLetter(g),
+          groupLabel: letterOf(g),
           homeQualifier: null,
           awayQualifier: null,
         });
@@ -282,7 +304,7 @@ export function groupStage(
   // fields and shift the rounds after the matchdays.
   const codes: string[] = [];
   for (let pos = 1; pos <= qualify; pos++) {
-    for (let g = 0; g < groupCount; g++) codes.push(`${groupLetter(g)}${pos}`);
+    for (let g = 0; g < groups.length; g++) codes.push(`${letterOf(g)}${pos}`);
   }
   const ko = singleElimination(codes).map((m) => ({
     ...m,

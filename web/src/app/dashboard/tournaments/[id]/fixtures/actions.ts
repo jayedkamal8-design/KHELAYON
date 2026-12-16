@@ -74,17 +74,50 @@ export async function createFixtures(
 
   const groupCount = t.group_count ?? 0;
   const qualifyPerGroup = t.qualify_per_group ?? 0;
-  if (
+  const customGroups = (t.custom_groups ?? null) as Record<string, string> | null;
+  if (t.format === "groups" && qualifyPerGroup !== 1 && qualifyPerGroup !== 2) {
+    return {
+      ok: false,
+      message: "Qualifiers per group must be 1 or 2 (Edit tournament → Group settings).",
+    };
+  }
+  if (t.format === "groups" && customGroups) {
+    const missing = ids.filter((id) => !(id in customGroups));
+    if (missing.length > 0) {
+      return {
+        ok: false,
+        message: `The group assignment is out of date (${missing.length} entr${
+          missing.length > 1 ? "ies have" : "y has"
+        } no group). Save the group card again.`,
+      };
+    }
+    const counts = new Map<string, number>();
+    for (const id of ids) {
+      const g = customGroups[id];
+      counts.set(g, (counts.get(g) ?? 0) + 1);
+    }
+    if (counts.size < 2) {
+      return { ok: false, message: "Use at least 2 groups." };
+    }
+    const small = [...counts.entries()].filter(([, n]) => n < 2);
+    if (small.length > 0) {
+      return {
+        ok: false,
+        message: `Each group needs at least 2 teams — too small: ${small
+          .map(([g, n]) => `Group ${g} (${n})`)
+          .join(", ")}.`,
+      };
+    }
+  } else if (
     t.format === "groups" &&
     (groupCount < 2 ||
       groupCount > 8 ||
-      (qualifyPerGroup !== 1 && qualifyPerGroup !== 2) ||
       ids.length < groupCount * 2)
   ) {
     return {
       ok: false,
       message:
-        "The group settings do not fit these entries: choose 2 to 8 groups and 1 or 2 qualifiers per group, with at least 2 approved entries per group (Edit tournament → Group settings).",
+        "The group settings do not fit these entries: choose 2 to 8 groups with at least 2 approved entries per group (Edit tournament → Group settings), or save a custom group card.",
     };
   }
 
@@ -94,58 +127,54 @@ export async function createFixtures(
     doubleRoundRobin: text(formData, "double") === "1" && t.format === "round_robin",
     groupCount,
     qualifyPerGroup,
+    customGroups: customGroups ?? undefined,
   });
   if (matches.length === 0) {
     return { ok: false, message: "No fixtures could be generated." };
   }
 
-  const { error: rpcError } = await supabase.rpc("create_fixtures", {
+  // Group stage uses its own creation function (create_fixtures rejects the
+  // group payload: knockout slots have no entries/sources until the groups
+  // finish, and it may whitelist formats). Group labels and qualifier codes
+  // travel in the same payload.
+  const dbMatches = toDatabaseJson(matches);
+  const isGroups = t.format === "groups";
+  const payload = isGroups
+    ? dbMatches.map((m, i) => ({
+        ...m,
+        group_label: matches[i].groupLabel ?? null,
+        home_qualifier: matches[i].homeQualifier ?? null,
+        away_qualifier: matches[i].awayQualifier ?? null,
+      }))
+    : dbMatches;
+  const rpcName = isGroups ? "create_group_fixtures" : "create_fixtures";
+  const { error: rpcError } = await supabase.rpc(rpcName, {
     p_tournament: t.id,
-    p_matches: toDatabaseJson(matches),
+    p_matches: payload,
   });
 
   if (rpcError) {
+    console.error(
+      "createFixtures rpc failed:",
+      rpcName,
+      rpcError.code,
+      rpcError.message
+    );
     if (rpcError.code === "23505") {
       return {
         ok: false,
         message: "Fixtures already exist for this tournament. Nothing was changed.",
       };
     }
+    // P0001 = our own RAISE EXCEPTION messages; they are safe to show.
+    if (rpcError.code === "P0001") {
+      return { ok: false, message: rpcError.message };
+    }
     return {
       ok: false,
       message:
         "The fixtures could not be saved. You may not have permission to create fixtures.",
     };
-  }
-
-  // Group stage: create_fixtures() does not know about group labels and
-  // qualifier codes, so save them right after it succeeds.
-  if (t.format === "groups") {
-    const slots = matches
-      .filter((m) => m.groupLabel || m.homeQualifier || m.awayQualifier)
-      .map((m) => {
-        const slot: Record<string, unknown> = {
-          round: m.round,
-          match_no: m.matchNo,
-        };
-        if (m.groupLabel) slot.group_label = m.groupLabel;
-        if (m.homeQualifier) slot.home_qualifier = m.homeQualifier;
-        if (m.awayQualifier) slot.away_qualifier = m.awayQualifier;
-        return slot;
-      });
-    if (slots.length > 0) {
-      const { error: slotError } = await supabase.rpc("set_match_slots", {
-        p_tournament: t.id,
-        p_slots: slots,
-      });
-      if (slotError) {
-        return {
-          ok: false,
-          message:
-            "Fixtures were created, but the group labels could not be saved. Reset the fixtures and create them again.",
-        };
-      }
-    }
   }
 
   // Optional: give every match a kick-off time (first match at startWhen,
@@ -404,4 +433,164 @@ export async function advanceQualifiers(
       updates.length > 1 ? "es were" : " was"
     } filled from the group tables.`,
   };
+}
+
+// Saves the organizer's own group assignment { entryId: "A" } (or clears it
+// to restore the automatic draw).
+export async function saveCustomGroups(
+  _previous: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const tournamentId = text(formData, "tournamentId");
+  if (!UUID_PATTERN.test(tournamentId)) {
+    return { ok: false, message: "Invalid request." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const t = await getOwnTournament(supabase, tournamentId);
+  if (!t) return { ok: false, message: "Tournament not found." };
+  if (t.format !== "groups") {
+    return { ok: false, message: "Only group-stage tournaments use groups." };
+  }
+
+  if (text(formData, "intent") === "clear") {
+    const { error } = await supabase
+      .from("tournaments")
+      .update({ custom_groups: null })
+      .eq("id", t.id);
+    if (error) {
+      console.error("saveCustomGroups clear failed:", error.code, error.message);
+      return { ok: false, message: "The automatic draw could not be restored." };
+    }
+    revalidatePath(`/dashboard/tournaments/${t.id}/fixtures`);
+    return { ok: true, message: "Automatic draw restored." };
+  }
+
+  const raw = text(formData, "assignment");
+  let assignment: Record<string, string>;
+  try {
+    const parsed: unknown = JSON.parse(raw || "{}");
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("not an object");
+    }
+    assignment = parsed as Record<string, string>;
+  } catch {
+    return { ok: false, message: "The group assignment was not understood. Try again." };
+  }
+
+  const { data, error } = await supabase
+    .from("entries")
+    .select("id")
+    .eq("tournament_id", t.id)
+    .eq("status", "approved")
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
+  if (error) return { ok: false, message: "The entries could not be loaded." };
+  const ids = ((data ?? []) as { id: string }[]).map((r) => r.id);
+  if (ids.length < 2) {
+    return { ok: false, message: "At least 2 approved entries are needed." };
+  }
+
+  const missing = ids.filter((id) => !assignment[id]);
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      message: `Every approved entry needs a group — ${missing.length} ${
+        missing.length > 1 ? "are" : "is"
+      } still unassigned.`,
+    };
+  }
+  const badLetter = Object.values(assignment).find((v) => !/^[A-H]$/.test(v));
+  if (badLetter !== undefined) {
+    return { ok: false, message: "Groups must be letters A to H." };
+  }
+  const counts = new Map<string, number>();
+  for (const id of ids) {
+    const g = assignment[id];
+    counts.set(g, (counts.get(g) ?? 0) + 1);
+  }
+  if (counts.size < 2) {
+    return { ok: false, message: "Use at least 2 groups." };
+  }
+  const small = [...counts.entries()].filter(([, n]) => n < 2);
+  if (small.length > 0) {
+    return {
+      ok: false,
+      message: `Each group needs at least 2 teams — too small: ${small
+        .map(([g, n]) => `Group ${g} (${n})`)
+        .join(", ")}.`,
+    };
+  }
+
+  const clean: Record<string, string> = {};
+  for (const id of ids) clean[id] = assignment[id];
+
+  const { error: saveError } = await supabase
+    .from("tournaments")
+    .update({ custom_groups: clean })
+    .eq("id", t.id);
+  if (saveError) {
+    console.error("saveCustomGroups failed:", saveError.code, saveError.message);
+    return { ok: false, message: "The groups could not be saved. Try again." };
+  }
+  revalidatePath(`/dashboard/tournaments/${t.id}/fixtures`);
+  return { ok: true, message: "Groups saved — the preview below uses them." };
+}
+
+// Adds one hand-made match (home vs away) with a free-text round label.
+export async function addCustomMatch(
+  _previous: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const tournamentId = text(formData, "tournamentId");
+  const home = text(formData, "home");
+  const away = text(formData, "away");
+  const label = text(formData, "label");
+  const group = text(formData, "group");
+  if (
+    !UUID_PATTERN.test(tournamentId) ||
+    !UUID_PATTERN.test(home) ||
+    !UUID_PATTERN.test(away)
+  ) {
+    return { ok: false, message: "Invalid request." };
+  }
+  if (home === away) {
+    return { ok: false, message: "Pick two different teams." };
+  }
+  if (group !== "" && !/^[A-H]$/.test(group)) {
+    return { ok: false, message: "Group must be a letter A to H (or none)." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const t = await getOwnTournament(supabase, tournamentId);
+  if (!t) return { ok: false, message: "Tournament not found." };
+
+  const { error } = await supabase.rpc("add_custom_match", {
+    p_tournament: t.id,
+    p_home: home,
+    p_away: away,
+    p_label: label,
+    p_group: group === "" ? null : group,
+  });
+  if (error) {
+    console.error("addCustomMatch rpc failed:", error.code, error.message);
+    if (error.code === "P0001") return { ok: false, message: error.message };
+    return {
+      ok: false,
+      message: "The match could not be added. You may not have permission.",
+    };
+  }
+  revalidatePath(`/dashboard/tournaments/${t.id}/fixtures`);
+  revalidatePath(`/dashboard/tournaments/${t.id}/standings`);
+  return { ok: true, message: "Match added." };
 }

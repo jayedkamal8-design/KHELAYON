@@ -2,6 +2,22 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-15: custom fixtures (groups + manual matches) + loader v2
+- User: "add customizable fixture where organizer can create which team will play and which team will be in groups" + "the loading animation is trash".
+- **Migration 0015 (DRAFT — not yet run, MUST run before this deploys):** `tournaments.custom_groups` jsonb (+ select/update grants, per the 0013 rule) and `add_custom_match(p_tournament, p_home, p_away, p_label, p_group)` — approved-entries check, same free-text label joins the same round (else next round), optional group letter, audited `match.custom_add`.
+- **Generator:** `GenerateOptions.customGroups` — groupStage uses the organizer's letters (preserved verbatim for badges and `A1`/`B2` qualifier codes), each group ≥2, ≥2 groups; automatic draw unchanged when absent.
+- **Actions:** `saveCustomGroups` (validates every approved entry assigned, letters A–H, ≥2 groups, ≥2 per group; `intent=clear` restores the draw), `addCustomMatch` (P0001 messages verbatim), createFixtures validates the custom assignment and passes it to the generator.
+- **UI:** CustomGroupsCard (per-entry selects, shown for groups above the preview; warning + card if the assignment went stale) and AddMatchCard (home/away/label/group) on both branches; preview options section untouched otherwise.
+- **Loader v2:** `components/Loading.tsx` — SVG ball rolling across a dashed turf strip (`kh-roll`, alternate) + stepped ellipsis (`kh-dots`), reduced-motion safe; old bounce CSS removed.
+- ⚠️ `TOURNAMENT_COLUMNS` now includes `custom_groups` — 0015 must run BEFORE merge/deploys or tournament pages break (same class of trap as 0011).
+- Gates: tsc clean; eslint clean on all touched files; pglast OK. (Note: `web/node_modules` disappeared mid-session; `npm ci` restored it.)
+
+## 2026-12-15: FIX — group fixtures: own creation function (migration 0014)
+- Reported: "The fixtures could not be saved. You may not have permission to create fixtures." — the non-23505 path of `createFixtures`. Reasoning: all four migrations are provably in (fixtures page renders and selects their columns), so `create_fixtures()` itself rejects the group payload. Two candidates: knockout slots have null entries AND null sources until groups finish (every side in its output has always been entry-XOR-source), or it whitelists formats. Source not in repo → cannot patch it.
+- **Migration 0014 (DRAFT — not yet run):** `create_group_fixtures(p_tournament, p_matches)` — SECURITY DEFINER; permission = assigned role/creator; refuses existing fixtures; entries must be approved + belong; inserts group_label/home_qualifier/away_qualifier inline; second pass resolves `home_source_round/match_no` refs to ids; audited `fixtures.create`.
+- Action: format `groups` → new rpc (payload merged via `toDatabaseJson` + labels/qualifiers, index-aligned); the post-create `set_match_slots` step removed (inline now — `set_match_slots` remains for advancing qualifiers); P0001 messages shown verbatim; `console.error` on any rpc failure for Vercel.
+- Gates: pglast OK; tsc clean; eslint clean.
+
 ## 2026-12-15: FIX — group settings save denied (column-level grants; migration 0013)
 - The generic "Your changes could not be saved…" persisted after the logging deploy. Evidence gathered: the edit page renders (its SELECT includes `group_count`, and the page throws on select errors) ⇒0011's columns exist and SELECT is allowed; the UPDATE is what fails. Migration 0009 in the repo contains `grant select/update (match_minutes, ...) on public.tournaments to authenticated` with the comment "explicit grants for the new columns" — the base schema is **column-granted** on tournaments, so any later column needs its own grant. 0011 forgot them.
 - **Migration 0013 (DRAFT — not yet run):** `grant select/update (group_count, qualify_per_group) on public.tournaments to authenticated` — same pattern as 0009. Parsed with pglast.
