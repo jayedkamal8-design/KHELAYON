@@ -1,24 +1,26 @@
 -- Migration 0016: create_group_fixtures(p_tournament, p_matches jsonb) — the
--- signature the app ACTUALLY calls — and drop the dead six-parameter variant.
+-- signature the app calls — replaced with a hardened body.
 --
--- ROOT CAUSE of "The fixtures could not be saved. You may not have permission":
---   the app calls  supabase.rpc("create_group_fixtures", { p_tournament, p_matches })
---   migration 0014 created  create_group_fixtures(p_tournament, p_home, p_away,
---                                                 p_slots, p_qualify, p_group_count)
---   -> PostgREST: could not find the function (uuid, jsonb) -> not a P0001 RAISE
---   -> the action's generic fallback message (looked like a permissions bug).
--- 0016 creates the jsonb overload the action calls (mirrors base create_fixtures:
--- payload rows carry round/match_no/round_label/entries/qualifiers/group_label,
--- source matches are resolved to home_source_match_id), with the same permission
--- rule as set_match_time/schedule_fixtures, derived group settings, audit log,
--- and explicit grants. The 0014 variant (never callable by the app; its
--- qualifier defaults crashed with 22P02) is dropped if it was ever run.
+-- History of "The fixtures could not be saved. You may not have permission":
+--   * first report: the function did NOT exist yet in the DB (0014 had not
+--     been run) -> PostgREST "function not found" -> not a P0001 RAISE ->
+--     the action's generic fallback (wording looked like a permissions bug)
+--   * 0014 created the (uuid, jsonb) function with `returns integer`
+--   * this file cannot CREATE OR REPLACE across return types (42P13), so it
+--     drops the existing (uuid, jsonb) function first, then creates the
+--     void version the app ignores return values for
+--
+-- Body differences vs 0014: format='groups' check, payload cap, uuid guards
+-- (no 22P02 on malformed ids), sources resolved during insert, group_count /
+-- qualify_per_group derived from what was created (keeps custom-group letter
+-- counts in step), audit action 'match.group_fixtures', explicit grants.
+-- Also drops the dead six-parameter variant if it was ever created.
 --
 -- Run AFTER 0015 (which adds tournaments.custom_groups). Non-destructive:
 -- raises without touching rows if fixtures already exist.
 --
--- Verify: save group fixtures from the app -> toast shows a real message or the
--- fixtures page shows the group table.
+-- Verify: save group fixtures from the app -> fixtures appear, or a toast
+-- carrying the real SQL message.
 
 -- A previous attempt may already have created a (uuid, jsonb) function with a
 -- different return type — CREATE OR REPLACE cannot change return types (42P13),
