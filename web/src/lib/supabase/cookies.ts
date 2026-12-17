@@ -1,5 +1,5 @@
 // Long-lived auth cookies: the session survives browser restarts and visits
-// for 30 days; middleware re-issues them (sliding) on every request.
+// for 30 days; src/proxy.ts re-issues them (sliding) on every request.
 // NOTE: the Supabase JWT secret never lives in app code — it stays in the
 // Supabase project. Persistence comes from refresh cookies, not from the JWT.
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days

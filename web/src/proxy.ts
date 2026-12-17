@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { SERVER_COOKIE_OPTIONS } from "@/lib/supabase/cookies";
 
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -9,6 +10,9 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(url, key, {
+    // Re-issues refreshed auth cookies with the 30-day lifetime (sliding
+    // expiry) — this is what keeps users signed in across visits.
+    cookieOptions: SERVER_COOKIE_OPTIONS,
     cookies: {
       getAll() {
         return request.cookies.getAll();
