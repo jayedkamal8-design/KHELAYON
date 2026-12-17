@@ -5,6 +5,7 @@ import { getWorkspaces } from "@/lib/tournaments";
 import { UUID_PATTERN } from "@/lib/formState";
 import { TOURNAMENT_COLUMNS, type Tournament } from "@/lib/tournamentMeta";
 import { EditTournamentForm } from "./EditTournamentForm";
+import { DeleteTournamentPanel } from "./DeleteTournamentPanel";
 import { Loading } from "@/components/Loading";
 
 async function EditLoader({ params }: { params: Promise<{ id: string }> }) {
@@ -35,6 +36,7 @@ async function EditLoader({ params }: { params: Promise<{ id: string }> }) {
         </h1>
       </header>
       <EditTournamentForm t={t} />
+      <DeleteTournamentPanel tournamentId={t.id} tournamentName={t.name} />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   type CreateState,
   type FormValues,
 } from "@/lib/tournamentValidation";
+import { assertEntitled } from "@/lib/entitlements";
 
 function text(formData: FormData, key: string): string {
   const v = formData.get(key);
@@ -43,6 +44,17 @@ export async function createTournament(
   }
 
   const supabase = await createClient();
+
+  // Server-side plan enforcement: active-tournament limit + account
+  // suspension. Never trust hidden fields or the UI alone.
+  try {
+    await assertEntitled(supabase, "create_tournament");
+  } catch (e) {
+    return {
+      errors: {},
+      message: e instanceof Error ? e.message : "Your plan does not allow this action.",
+    };
+  }
   const {
     data: { user },
   } = await supabase.auth.getUser();

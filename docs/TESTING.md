@@ -144,3 +144,24 @@ Migration: `20261220000000_result_edit_and_goal_cancel.sql` (TEST first). Requir
 | 11 | Confirm the result, then try to edit | Form is replaced by: "This result is confirmed… reopen it first"; Reopen → edit → re-confirm works |
 | 12 | With a later-round knockout match already started, edit the feeder result after reopen | Refused: "A later round match that depends on this result has already started…" |
 | 13 | Undo last event as scorekeeper (regression) | Still works exactly as before |
+
+## 2026-12-21 · Platform admin & launch promotion (migration 0026) — run on TEST
+
+Setup: run `20261221000000_admin_subscriptions_promo.sql`, then `select public.grant_platform_admin('your-test-admin@email');` in the SQL editor. Keep one non-admin test account.
+
+| # | Steps | Expected |
+|---|-------|----------|
+| 1 | Sign in as the granted admin, open /admin | Overview with real numbers |
+| 2 | Open /admin as the non-admin account | Redirected to /dashboard — no admin data |
+| 3 | Try `select admin_platform_stats()` from the non-admin session (SQL/proxy) | "Not allowed" |
+| 4 | Admin users search by name/email/ID + tournaments search/filter | Correct results, pagination works |
+| 5 | Grant Premium (30 days) to a user, then revoke | Plan badge updates; audit rows `admin.subscription_granted` / `_revoked` with before/after |
+| 6 | Activate the promotion (Pricing → save with active + window) | EVERY existing account shows Premium + expiry; /pricing shows the banner |
+| 7 | Register a brand-new account during the window | It lands on Premium immediately (no per-user row created) |
+| 8 | Set the promo end to now (or wait) | All accounts return to their own plan (Free by default); nothing deleted, nothing charged |
+| 9 | Free organizer with 2 active tournaments tries a 3rd | Refused server-side with a clear upgrade message |
+| 10 | Suspend a user, have them try to create a tournament | Refused ("This account is suspended"); restore works |
+| 11 | Edit a plan price in /admin/pricing | /pricing reflects it; `admin.plan_updated` audit has before/after |
+| 12 | Create a tournament, then delete it from Settings → Danger zone (type the name) | Deleted + redirected to the list; `tournament.deleted` audit; no orphaned fixtures/entries |
+| 13 | Record a payment on an entry, then try to delete the tournament | Refused with "financial records must be kept" — archive works instead |
+| 14 | User without the tournament tries delete_tournament via RPC | Rejected |
