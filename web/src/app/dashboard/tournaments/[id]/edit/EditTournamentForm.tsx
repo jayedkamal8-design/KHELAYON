@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/Button";
 import { Field, inputClass, textareaClass } from "@/components/dashboard/FormField";
+import { BannerUpload } from "@/components/dashboard/BannerUpload";
 import { updateTournament } from "../actions";
 import {
   formatInfo,
@@ -364,6 +365,10 @@ export function EditTournamentForm({ t }: { t: Tournament }) {
           </div>
         </section>
       )}
+
+      <div className="mt-8">
+        <BannerUpload currentUrl={t.banner_url} disabled={pending} />
+      </div>
 
       {state.message && (
         <p role="alert" className="text-sm font-semibold text-danger">

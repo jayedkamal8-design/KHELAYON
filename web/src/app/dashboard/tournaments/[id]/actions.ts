@@ -10,6 +10,7 @@ import {
   type FormValues,
 } from "@/lib/tournamentValidation";
 import { UUID_PATTERN, type ActionState } from "@/lib/formState";
+import { isOwnBannerUrl, removeBannerObject } from "@/lib/bannerUrl";
 
 function text(formData: FormData, key: string): string {
   const v = formData.get(key);
@@ -72,6 +73,21 @@ export async function updateTournament(
     entry_fee_notes: values.entryFeeNotes || null,
     venue_notes: values.venueNotes || null,
   };
+
+  // Banner: replace (a fresh upload in the caller's own folder), or remove.
+  // The previous stored object is cleaned up best-effort.
+  const bannerUrl = text(formData, "bannerUrl");
+  const bannerRemove = text(formData, "bannerRemove") === "1";
+  if (bannerRemove) {
+    patch.banner_url = null;
+    if (current.banner_url) await removeBannerObject(current.banner_url);
+  } else if (bannerUrl && bannerUrl !== current.banner_url) {
+    if (!isOwnBannerUrl(bannerUrl, user.id)) {
+      return { errors: {}, message: "The banner could not be verified. Upload it again." };
+    }
+    patch.banner_url = bannerUrl;
+    if (current.banner_url) await removeBannerObject(current.banner_url);
+  }
   const matchMinutes = text(formData, "matchMinutes");
   const extraTimeMinutes = text(formData, "extraTimeMinutes");
   const playersPerSide = text(formData, "playersPerSide");

@@ -204,3 +204,45 @@ export async function setTournamentState(
   revalidatePath("/explore");
   return { ok: true, message: "Tournament updated." };
 }
+
+// Permanent deletion from the admin area — same safeguards as the organizer
+// flow (payment records block deletion; audit keeps the counts).
+export async function deleteTournamentAdmin(
+  _previous: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const tournamentId = text(formData, "tournamentId");
+  const nameConfirm = text(formData, "nameConfirm");
+  const reason = text(formData, "reason");
+  if (!tournamentId || nameConfirm === "") {
+    return { ok: false, message: "Type the tournament name to confirm deletion." };
+  }
+
+  try {
+    const supabase = await adminClient();
+    const { data: t } = await supabase
+      .from("tournaments")
+      .select("name")
+      .eq("id", tournamentId)
+      .maybeSingle();
+    if (!t) return { ok: false, message: "Tournament not found." };
+
+    const typed = nameConfirm.trim().replace(/\s+/g, " ");
+    const actual = (t.name as string).trim().replace(/\s+/g, " ");
+    if (typed.toLowerCase() !== actual.toLowerCase()) {
+      return { ok: false, message: `The name does not match. Type "${actual}" exactly to confirm.` };
+    }
+
+    const { error } = await supabase.rpc("delete_tournament", {
+      p_tournament: tournamentId,
+      p_reason: reason ? `admin: ${reason}` : "admin deletion",
+    });
+    if (error) return { ok: false, message: dbMessage(error.code, error.message, "The tournament could not be deleted.") };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "The tournament could not be deleted." };
+  }
+
+  refreshAdmin();
+  revalidatePath("/explore");
+  return { ok: true, message: "Tournament deleted." };
+}
