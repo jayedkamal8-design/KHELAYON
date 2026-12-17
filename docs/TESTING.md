@@ -124,3 +124,23 @@
 | 3 | Entries with >20 entries | "Showing 1–20 of N", page numbers, prev/next; summary still totals ALL entries |
 | 4 | Change "Per page" to 50 | List re-renders, ?size=50 in URL |
 | 5 | ?page=999 on a list | Clamps to the last page (no empty screen) |
+
+## 2026-12-14 · Live scoring corrections (PR #21 + P0) — run on TEST
+
+Migration: `20261220000000_result_edit_and_goal_cancel.sql` (TEST first). Requires two accounts: the tournament owner/manager and a second person as scorekeeper.
+
+| # | Steps | Expected |
+|---|-------|----------|
+| 1 | Kick off a football match, tap Goal (home) → pick a scorer | Player picker stays open while "Saving match event…" shows; closes only after the save; score updates immediately with NO page refresh |
+| 2 | Immediately tap Goal again (quick double attempt) | Buttons are disabled while saving — each goal is stored exactly once (check the timeline count) |
+| 3 | Kill the network mid-save (dev tools offline) | The picker stays open with an error message; retry works |
+| 4 | In the picker, choose the no-scorer option | Goal recorded as "Unknown player" |
+| 5 | Open the same live page in a second browser as a read-only viewer | Score updates appear within ~5 seconds without refreshing |
+| 6 | As the scorer (has control) | The page does NOT auto-poll (actions are never interrupted) |
+| 7 | Cancel a specific goal (not the last event) via "Cancel goal" + reason | Struck-through in the timeline with the reason; score recalculates immediately everywhere (live, fixtures, results, standings, public page); audit_logs row `match_event.cancelled` |
+| 8 | As the scorekeeper only (no manager role) try "Cancel goal" | No button (or server refusal: "Only the tournament owner or a manager can cancel events") |
+| 9 | Try to cancel via the API as another organizer | Rejected server-side |
+| 10 | Save a football result → open the match page | Form shows the current score ("Edit result"); save a correction | The SAME result row is updated (no duplicates); match returns to "waiting for confirmation"; fixtures/results/standings/public update |
+| 11 | Confirm the result, then try to edit | Form is replaced by: "This result is confirmed… reopen it first"; Reopen → edit → re-confirm works |
+| 12 | With a later-round knockout match already started, edit the feeder result after reopen | Refused: "A later round match that depends on this result has already started…" |
+| 13 | Undo last event as scorekeeper (regression) | Still works exactly as before |

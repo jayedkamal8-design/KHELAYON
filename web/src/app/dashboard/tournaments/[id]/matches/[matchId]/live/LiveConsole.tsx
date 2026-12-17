@@ -15,7 +15,7 @@ import {
   type LiveEvent,
   type MatchSettings,
 } from "@/lib/footballLive";
-import { addEvent, claimScoring, finishLiveMatch, pingScoring, saveLineups, undoLastEvent } from "./actions";
+import { addEvent, cancelEvent, claimScoring, finishLiveMatch, pingScoring, saveLineups, undoLastEvent } from "./actions";
 
 export type ConsolePlayer = { id: string; name: string; shirt: number | null; side: "home" | "away" };
 
@@ -80,6 +80,7 @@ export function LiveConsole({
   events,
   hasControl,
   otherActive,
+  canManage,
   matchStatus,
   serverTime,
   settings,
@@ -95,6 +96,7 @@ export function LiveConsole({
   events: LiveEvent[];
   hasControl: boolean;
   otherActive: boolean;
+  canManage: boolean;
   matchStatus: string;
   serverTime: string;
   settings: MatchSettings;
@@ -107,6 +109,7 @@ export function LiveConsole({
 
   const [evState, evAction, evPending] = useActionState<ActionState, FormData>(addEvent, idleState);
   const [undoState, undoAction, undoPending] = useActionState<ActionState, FormData>(undoLastEvent, idleState);
+  const [cancelState, cancelAction, cancelPending] = useActionState<ActionState, FormData>(cancelEvent, idleState);
   const [claimState, claimAction, claimPending] = useActionState<ActionState, FormData>(claimScoring, idleState);
   const [finishState, finishAction, finishPending] = useActionState<ActionState, FormData>(finishLiveMatch, idleState);
   const [lineupState, lineupAction, lineupPending] = useActionState<ActionState, FormData>(saveLineups, idleState);
@@ -152,6 +155,7 @@ export function LiveConsole({
 
   // Quick tap: one-tap goals (the most frequent event) with a player picker.
   const [quickSide, setQuickSide] = useState<"home" | "away" | null>(null);
+  const [canceling, setCanceling] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const quickPlayers = quickSide ? players.filter((p) => p.side === quickSide) : [];
 
@@ -653,13 +657,70 @@ export function LiveConsole({
           )}
         </div>
         <Msg state={undoState} />
+        <Msg state={cancelState} />
         {timeline.length === 0 ? (
           <p className="mt-3 border-t border-ink/20 py-4 text-sm text-ink-2">No events yet.</p>
         ) : (
           <ul className="mt-2 border-t border-ink/20">
             {timeline.map((e) => (
               <li key={e.id} className="border-b border-line py-2.5 text-sm">
-                {line(e, homeName, awayName)}
+                {e.voidedAt ? (
+                  <div>
+                    <p className="text-ink-2 line-through">{line(e, homeName, awayName)}</p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      Cancelled{e.voidReason ? ` · reason: ${e.voidReason}` : ""}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                    <p>{line(e, homeName, awayName)}</p>
+                    {canManage && (e.type === "goal" || e.type === "own_goal") && canceling !== e.id && (
+                      <button
+                        type="button"
+                        onClick={() => setCanceling(e.id)}
+                        className="shrink-0 text-xs font-semibold underline"
+                      >
+                        Cancel goal
+                      </button>
+                    )}
+                    {canManage && (e.type === "goal" || e.type === "own_goal") && canceling === e.id && (
+                      <form action={cancelAction} className="w-full border-t border-line pt-2">
+                        <input type="hidden" name="tournamentId" value={tournamentId} />
+                        <input type="hidden" name="matchId" value={matchId} />
+                        <input type="hidden" name="eventId" value={e.id} />
+                        <p className="text-xs font-semibold text-ink-2">
+                          Cancel this goal? It stays on the record as cancelled and the score is
+                          recalculated immediately.
+                        </p>
+                        <label className="mt-2 block text-xs font-semibold text-muted">
+                          Reason (optional)
+                          <input
+                            name="reason"
+                            maxLength={200}
+                            placeholder="e.g. wrong scorer, ball had gone out"
+                            className={inputClass + " mt-1"}
+                          />
+                        </label>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button
+                            type="submit"
+                            variant="primary"
+                            disabled={cancelPending}
+                          >
+                            {cancelPending ? "Cancelling..." : "Cancel goal"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => setCanceling(null)}
+                          >
+                            Keep it
+                          </Button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -673,7 +734,8 @@ export function LiveConsole({
           <p className="mt-1 max-w-xl text-sm text-ink-2">
             The result is worked out from the events above: {state.home}–{state.away}
             {state.reachedExtraTime ? " after extra time" : ""}. Saving it for review lets
-            the tournament owner or manager confirm it. Events cannot be changed afterwards.
+            the tournament owner or manager confirm it. A wrong goal can be cancelled from
+            the timeline above with a reason; it stays on the record as cancelled.
           </p>
           <form action={finishAction} className="mt-4 flex flex-wrap gap-2">
             {hidden}

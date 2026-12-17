@@ -10,7 +10,7 @@ import {
   type ResultErrors,
   type ResultInput,
 } from "@/lib/resultRules";
-import { submitResult } from "./actions";
+import { editResult, submitResult } from "./actions";
 
 export function ResultForm({
   tournamentId,
@@ -19,6 +19,8 @@ export function ResultForm({
   isKnockout,
   homeName,
   awayName,
+  initial,
+  editMode,
 }: {
   tournamentId: string;
   matchId: string;
@@ -26,9 +28,15 @@ export function ResultForm({
   isKnockout: boolean;
   homeName: string;
   awayName: string;
+  /** Existing saved result, so the organiser can correct it in place. */
+  initial?: ResultInput | null;
+  editMode?: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(submitResult, idleResultState);
-  const [v, setV] = useState<ResultInput>(emptyResultInput);
+  const [state, formAction, pending] = useActionState(
+    editMode ? editResult : submitResult,
+    idleResultState
+  );
+  const [v, setV] = useState<ResultInput>(initial ?? emptyResultInput);
   const [errors, setErrors] = useState<ResultErrors>({});
 
   useEffect(() => {
@@ -312,17 +320,33 @@ export function ResultForm({
       )}
 
       <div className="flex flex-wrap gap-2 border-t border-line pt-5">
-        <Button key="save" type="submit" name="intent" value="save" variant="secondary" disabled={pending}>
-          {pending ? "Saving..." : "Save for review"}
-        </Button>
-        <Button key="confirm" type="submit" name="intent" value="confirm" variant="accent" disabled={pending}>
-          Save and confirm
-        </Button>
+        {editMode ? (
+          <Button key="save" type="submit" name="intent" value="edit" variant="accent" disabled={pending}>
+            {pending ? "Saving..." : "Save changes"}
+          </Button>
+        ) : (
+          <>
+            <Button key="save" type="submit" name="intent" value="save" variant="secondary" disabled={pending}>
+              {pending ? "Saving..." : "Save for review"}
+            </Button>
+            <Button key="confirm" type="submit" name="intent" value="confirm" variant="accent" disabled={pending}>
+              Save and confirm
+            </Button>
+          </>
+        )}
       </div>
-      <p className="text-xs text-muted">
-        &quot;Save and confirm&quot; makes the result official straight away and is only
-        available to the tournament owner or manager. Everyone else uses &quot;Save for review&quot;.
-      </p>
+      {editMode ? (
+        <p className="text-xs text-muted">
+          The corrected result replaces the saved one — nothing is duplicated. It goes
+          back to &quot;waiting for confirmation&quot;; confirm it from the review panel below.
+          A confirmed result must be reopened before it can be edited.
+        </p>
+      ) : (
+        <p className="text-xs text-muted">
+          &quot;Save and confirm&quot; makes the result official straight away and is only
+          available to the tournament owner or manager. Everyone else uses &quot;Save for review&quot;.
+        </p>
+      )}
     </form>
   );
 }

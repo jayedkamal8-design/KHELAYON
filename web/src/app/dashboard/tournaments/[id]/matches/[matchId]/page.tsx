@@ -12,6 +12,7 @@ import {
   type SavedMatch,
 } from "@/lib/fixtureDisplay";
 import { resultText, type ResultLike } from "@/lib/resultDisplay";
+import { resultToInput } from "@/lib/resultRules";
 import { formatDate } from "@/lib/tournamentMeta";
 import { AwaitingControls, ReopenControls } from "./ResultControls";
 import { MatchSchedule } from "./MatchSchedule";
@@ -187,9 +188,14 @@ async function MatchLoader({
       {(m.status === "scheduled" || m.status === "awaiting_confirmation") && (
         <section aria-labelledby="enter">
           <h2 id="enter" className="font-display text-2xl font-extrabold uppercase">
-            {result ? "Replace the entered result" : "Enter the result"}
+            {result ? "Edit result" : "Enter the result"}
           </h2>
-          {decided ? (
+          {decided && result?.confirmed_at ? (
+            <p className="mt-3 border border-line bg-surface p-5 text-sm text-ink-2">
+              This result is confirmed. To correct it, reopen it above first — that
+              keeps the confirmation workflow and knockout progression intact.
+            </p>
+          ) : decided ? (
             <div className="mt-4">
               <ResultForm
                 key={`${m.status}-${result?.entered_at ?? "none"}`}
@@ -199,6 +205,8 @@ async function MatchLoader({
                 isKnockout={isKnockout}
                 homeName={homeName}
                 awayName={awayName}
+                initial={result ? resultToInput(t.sport, result) : null}
+                editMode={!!result}
               />
             </div>
           ) : (
