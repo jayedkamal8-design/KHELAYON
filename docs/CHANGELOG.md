@@ -36,3 +36,8 @@ All notable changes, newest first.
 
 ## 2026-12-19 — FIX: group fixtures save (0017)
 - "Every match needs both teams" came from 0016 requiring uuids on qualifier rows, which are empty until their group matches finish. 0017 validates only present ids, requires both teams only on non-qualifier rows, restores two-pass source resolution.
+
+## 2026-12-19 — Batch L: skeletons, loading screens, pagination, persistent sign-in
+- **Skeleton loading**: reusable `Skeleton`/`ListSkeleton`/`DetailSkeleton` components + 9 route-level `loading.tsx` files (dashboard, tournaments, tournament detail, entries, fixtures, standings ×2, matches, public /t/[slug]) — navigations show shimmering skeletons instead of blocking.
+- **Pagination**: server-safe `Pagination` component (links + `?page=`/`?size=`, 20/50/100) on the entries table (summary still covers all entries) and the tournaments list.
+- **Persistent sign-in**: 30-day auth cookies (`SERVER`/`BROWSER_COOKIE_OPTIONS`) + new `src/middleware.ts` that refreshes the session (sliding expiry) on every request. No JWT secret in app code — it stays in Supabase; persistence comes from refresh cookies.

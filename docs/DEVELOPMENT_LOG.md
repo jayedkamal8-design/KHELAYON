@@ -155,3 +155,19 @@ A running diary of what was done and why. Newest entry at the top.
   assumptions about "every match has teams". Reading fixtureGenerator.ts
   (singleElimination/groupStage) settled it in one look — do that FIRST next
   time instead of guessing row shapes.
+## 2026-12-19 — 0019: stop inferring columns
+- organization_id on matches was pure analogy (tournaments/team_members have
+  it). The runtime error named it only after earlier validation bugs were
+  cleared — each fix peeled one layer. From now on: insert only columns
+  listed in SAVED_MATCH_COLUMNS plus ones referenced by base-schema
+  functions; guard optional tables with to_regclass.
+## 2026-12-19 — 0020: proven-column rule for matches inserts
+- Insert columns now = SAVED_MATCH_COLUMNS ∩ what we need + tournament_id.
+  Nothing inferred from sibling tables. Ask the user for
+  information_schema.columns output when a column error appears — one query
+  ends the guesswork loop.
+
+## 2026-12-19 — Batch L notes
+- Cookie options must differ per client: browser (document.cookie) cannot set httpOnly — passing it is ignored, but keep the objects separate for clarity.
+- Next 16.5 still supports `middleware.ts` (proxy.ts is the new alias); @supabase/ssr 0.12.7 accepts `cookieOptions` on both clients.
+- Pagination via searchParams + Links keeps list pages as server components (no client state); clamp `page` after knowing the total.

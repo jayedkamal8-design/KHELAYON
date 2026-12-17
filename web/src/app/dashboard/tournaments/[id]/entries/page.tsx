@@ -20,9 +20,21 @@ import {
   type Payment,
 } from "@/lib/entryMeta";
 import { formatDate, participantLabel } from "@/lib/tournamentMeta";
-import { Loading } from "@/components/Loading";
+import { ListSkeleton } from "@/components/Skeleton";
+import {
+  Pagination,
+  parsePagination,
+} from "@/components/dashboard/Pagination";
 
-async function EntryList({ params }: { params: Promise<{ id: string }> }) {
+async function EntryList({
+  params,
+  page,
+  pageSize,
+}: {
+  params: Promise<{ id: string }>;
+  page: number;
+  pageSize: number;
+}) {
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
 
@@ -71,6 +83,12 @@ async function EntryList({ params }: { params: Promise<{ id: string }> }) {
     (sum, e) => sum + paymentTotals(paymentsByEntry.get(e.id) ?? []).net,
     0
   );
+
+  // The summary above covers ALL entries; the list below shows one page.
+  const pages = Math.max(1, Math.ceil(entries.length / pageSize));
+  const current = Math.min(page, pages);
+  const start = (current - 1) * pageSize;
+  const pageEntries = entries.slice(start, start + pageSize);
 
   return (
     <div className="space-y-10">
@@ -169,7 +187,7 @@ async function EntryList({ params }: { params: Promise<{ id: string }> }) {
               <span>Added</span>
             </div>
             <ul className="border-t border-ink/20 sm:border-t-0">
-              {entries.map((e) => (
+              {pageEntries.map((e) => (
                 <li key={e.id} className="border-b border-line">
                   <Link
                     href={`/dashboard/tournaments/${t.id}/entries/${e.id}`}
@@ -198,6 +216,12 @@ async function EntryList({ params }: { params: Promise<{ id: string }> }) {
             <p className="mt-3 text-xs text-muted">
               Statuses: {Object.values(STATUS_LABELS).slice(1).join(", ")}.
             </p>
+            <Pagination
+              basePath={`/dashboard/tournaments/${t.id}/entries`}
+              page={current}
+              pageSize={pageSize}
+              total={entries.length}
+            />
           </section>
         </>
       )}
@@ -205,10 +229,17 @@ async function EntryList({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-export default function EntriesPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EntriesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { page, pageSize } = parsePagination(await searchParams);
   return (
-    <Suspense fallback={<Loading />}>
-      <EntryList params={params} />
+    <Suspense fallback={<ListSkeleton rows={8} />}>
+      <EntryList params={params} page={page} pageSize={pageSize} />
     </Suspense>
   );
 }
