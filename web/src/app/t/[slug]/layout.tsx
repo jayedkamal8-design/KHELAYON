@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PublicNav } from "@/components/PublicNav";
+import { TournamentBanner } from "@/components/public/TournamentBanner";
 import { loadPublicTournament } from "@/lib/publicTournament";
 import { formatDate, formatInfo } from "@/lib/tournamentMeta";
 
@@ -25,8 +26,18 @@ export async function generateMetadata({
   return {
     title: `${t.name} | Khelayon`,
     description,
-    openGraph: { title: `${t.name} | Khelayon`, description, type: "website" },
-    twitter: { title: `${t.name} | Khelayon`, description },
+    openGraph: {
+      title: `${t.name} | Khelayon`,
+      description,
+      type: "website",
+      images: t.banner_url ? [{ url: t.banner_url, width: 1600, height: 900 }] : undefined,
+    },
+    twitter: {
+      title: `${t.name} | Khelayon`,
+      description,
+      card: t.banner_url ? "summary_large_image" : "summary",
+      images: t.banner_url ? [t.banner_url] : undefined,
+    },
   };
 }
 
@@ -54,6 +65,9 @@ async function PublicHero({ params }: Params) {
 
   return (
     <>
+      {t.banner_url && (
+        <TournamentBanner url={t.banner_url} name={t.name} />
+      )}
       <section className="bg-night text-white">
         <div className="mx-auto max-w-6xl px-5 py-10 lg:py-14">
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/70">

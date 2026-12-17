@@ -6,6 +6,7 @@ import { UUID_PATTERN } from "@/lib/formState";
 import { ButtonLink } from "@/components/Button";
 import { PublishControls } from "./PublishControls";
 import { Loading } from "@/components/Loading";
+import { TournamentBanner } from "@/components/public/TournamentBanner";
 import {
   TOURNAMENT_COLUMNS,
   formatDate,
@@ -86,6 +87,8 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           </>
         )}
       </p>
+
+      <TournamentBanner url={t.banner_url} name={t.name} />
 
       {t.description && (
         <p className="max-w-2xl whitespace-pre-line text-ink-2">{t.description}</p>

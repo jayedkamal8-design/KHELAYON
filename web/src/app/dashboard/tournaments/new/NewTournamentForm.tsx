@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
+import { BannerUpload } from "@/components/dashboard/BannerUpload";
 import { createTournament } from "./actions";
 import {
   FIELD_STEP,
@@ -436,6 +437,12 @@ export function NewTournamentForm() {
           </p>
         )}
       </section>
+
+      {/* Banner stays mounted across steps so the hidden inputs survive the
+          stepper; it is shown on the final step. */}
+      <div className={step === 3 ? "mt-8" : "hidden"}>
+        <BannerUpload />
+      </div>
 
       <div className="mt-8 flex items-center justify-between border-t border-line pt-6">
         {step > 1 ? (

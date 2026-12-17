@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatFee, formatInfo, sportInfo } from "@/lib/tournamentMeta";
 import { Loading } from "@/components/Loading";
+import { TournamentBanner } from "@/components/public/TournamentBanner";
 
 const PAGE_SIZE = 12;
 const SPORTS = ["football", "cricket", "badminton"] as const;
@@ -20,6 +21,7 @@ type TournamentCard = {
   entry_fee: number | string | null;
   entry_fee_currency: string;
   venue_notes: string | null;
+  banner_url: string | null;
 };
 
 function one(value: string | string[] | undefined): string {
@@ -47,7 +49,9 @@ function TournamentCardView({ tournament }: { tournament: TournamentCard }) {
     : "Not announced";
 
   return (
-    <article className="flex h-full flex-col border border-line bg-surface p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+    <article className="flex h-full flex-col border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-md">
+      <TournamentBanner url={tournament.banner_url} name={tournament.name} compact />
+      <div className="flex flex-1 flex-col p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-muted">
           <span className={`h-2.5 w-2.5 ${sport?.dot ?? "bg-muted"}`} />
@@ -85,6 +89,7 @@ function TournamentCardView({ tournament }: { tournament: TournamentCard }) {
           View tournament <span aria-hidden className="ml-2">→</span>
         </Link>
       </div>
+      </div>
     </article>
   );
 }
@@ -102,7 +107,7 @@ async function ExploreResults({ searchParams }: { searchParams: Promise<Search> 
   let request = supabase
     .from("tournaments")
     .select(
-      "id, name, slug, sport, description, format, start_date, registration_deadline, entry_fee, entry_fee_currency, venue_notes",
+      "id, name, slug, sport, description, format, start_date, registration_deadline, entry_fee, entry_fee_currency, venue_notes, banner_url",
       { count: "exact" }
     )
     .eq("status", "published");

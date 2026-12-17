@@ -9,6 +9,7 @@ import {
   type FormValues,
 } from "@/lib/tournamentValidation";
 import { assertEntitled } from "@/lib/entitlements";
+import { isOwnBannerUrl } from "@/lib/bannerUrl";
 
 function text(formData: FormData, key: string): string {
   const v = formData.get(key);
@@ -55,10 +56,18 @@ export async function createTournament(
       message: e instanceof Error ? e.message : "Your plan does not allow this action.",
     };
   }
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+
+  // The banner was uploaded by BannerUpload into this user's own media
+  // folder; reject anything else.
+  const bannerUrl = text(formData, "bannerUrl");
+  if (bannerUrl && !isOwnBannerUrl(bannerUrl, user.id)) {
+    return { errors: {}, message: "The banner could not be verified. Upload it again." };
+  }
 
   // New tournaments go into the user's personal workspace for now.
   const { data: workspace } = await supabase
@@ -100,6 +109,7 @@ export async function createTournament(
         entry_fee_currency: "BDT",
         entry_fee_notes: values.entryFeeNotes || null,
         venue_notes: values.venueNotes || null,
+        banner_url: bannerUrl || null,
         created_by: user.id,
       })
       .select("id")

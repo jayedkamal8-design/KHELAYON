@@ -108,6 +108,14 @@ async function TournamentList({
                 <td className="px-4 py-3">
                   <p>
                     <Link
+                      href={`/admin/tournaments/${t.id}`}
+                      className="text-sm font-semibold underline"
+                    >
+                      Details
+                    </Link>
+                  </p>
+                  <p>
+                    <Link
                       href={`/t/${t.slug}`}
                       className="text-sm font-semibold underline"
                     >
@@ -175,7 +183,7 @@ export default async function AdminTournamentsPage({
             type="search"
             name="q"
             defaultValue={query}
-            placeholder="Name or sport…"
+            placeholder="Name, sport or organizer email…"
             className={inputClass + " mt-1 block w-full max-w-sm"}
           />
         </label>

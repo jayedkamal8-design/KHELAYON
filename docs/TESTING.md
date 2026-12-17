@@ -165,3 +165,22 @@ Setup: run `20261221000000_admin_subscriptions_promo.sql`, then `select public.g
 | 12 | Create a tournament, then delete it from Settings → Danger zone (type the name) | Deleted + redirected to the list; `tournament.deleted` audit; no orphaned fixtures/entries |
 | 13 | Record a payment on an entry, then try to delete the tournament | Refused with "financial records must be kept" — archive works instead |
 | 14 | User without the tournament tries delete_tournament via RPC | Rejected |
+
+## 2026-12-22 · Tournament deletion, admin access, banners (migration 0028) — run on TEST
+
+Run `20261222000000_admin_tournament_search_organizer.sql` after 0026/0027. Setup: one admin (`grant_platform_admin`), two organizers (A owns the test tournament).
+
+| # | Steps | Expected |
+|---|-------|----------|
+| 1 | Organizer A: Settings → Danger zone → Delete (type the name) | Deleted, redirected to the tournament list, `tournament.deleted` audit row |
+| 2 | Organizer B: call delete_tournament on A's tournament | Rejected ("Only the tournament owner…") |
+| 3 | With payment records on an entry, try to delete | Refused — "financial records must be kept"; Archive works |
+| 4 | Signed-out / ordinary user opens /admin routes | Redirected away; admin RPCs return "Not allowed" |
+| 5 | Admin: users search + tournaments search (name, sport, ORGANIZER email) | Correct results with pagination |
+| 6 | Admin: tournament detail page | Entries, fixtures+scores, organizer/workspace, moderation + delete with reason |
+| 7 | Admin suspend/restore + delete actions | `admin.*` / `tournament.deleted` audit rows with reason + before/after |
+| 8 | Create Tournament step 3 → pick an image | 16:9 preview appears ("Uploading…"), stored in your own media folder |
+| 9 | Edit Tournament → replace banner, then Remove banner (save) | Public page, Explore card and workspace overview update; old file cleaned up best-effort |
+| 10 | Try to save another user's media URL as bannerUrl (crafted form) | Rejected — "banner could not be verified" |
+| 11 | Tournament without a banner | Default branded KHELAYON banner everywhere; all pages keep working |
+| 12 | Open public page + share preview (WhatsApp/Twitter card) | Banner shows cropped 16:9; og:image is the banner |
