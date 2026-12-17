@@ -93,20 +93,14 @@ async function EntryList({
   return (
     <div className="space-y-10">
       <header>
-        <Link
-          href={`/dashboard/tournaments/${t.id}`}
-          className="text-sm font-semibold underline"
-        >
-          Back to {t.name}
-        </Link>
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-muted">
               {participantLabel(t.participant_type)} · Registration closes{" "}
               {formatDate(t.registration_deadline)}
             </p>
-            <h1 className="mt-1 font-display text-5xl font-black uppercase tracking-tight">
-              Entries
+            <h1 className="font-display text-4xl font-black uppercase tracking-tight sm:text-5xl">
+              Registrations
             </h1>
           </div>
           <div className="flex flex-wrap gap-2">

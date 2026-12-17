@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/dashboard/EmptyState";
 import { ButtonLink } from "@/components/Button";
 import { loadDashboardMatches, formatKick, type MyMatch } from "@/lib/dashboardMatches";
 import { savedMatchTitle } from "@/lib/fixtureDisplay";
+import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Loading } from "@/components/Loading";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -84,14 +85,12 @@ async function MatchCentreLoader() {
 
   return (
     <div className="space-y-10">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted">
-          All your tournaments
-        </p>
-        <h1 className="mt-1 font-display text-5xl font-black uppercase tracking-tight">
-          Match centre
-        </h1>
-      </header>
+      <PageHeader
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Live scoring" }]}
+        eyebrow="All your tournaments"
+        title="Live scoring"
+        description="Matches waiting for confirmation, live matches and recent results."
+      />
 
       {groups.length === 0 ? (
         <EmptyState

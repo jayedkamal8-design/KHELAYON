@@ -1,15 +1,10 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Logo } from "@/components/Logo";
 import { MobileTabs, SidebarNav } from "@/components/dashboard/DashboardNav";
-
-const acrossAll = [
-  { href: "/dashboard/fixtures", label: "Fixtures" },
-  { href: "/dashboard/matches", label: "Match centre" },
-  { href: "/dashboard/standings", label: "Standings" },
-];
 
 async function Shell({ children }: { children: ReactNode }) {
   const supabase = await createClient();
@@ -34,31 +29,13 @@ async function Shell({ children }: { children: ReactNode }) {
         <div className="mt-8">
           <SidebarNav />
         </div>
-        <div className="mt-8">
-          <p className="px-3 text-[11px] font-semibold uppercase tracking-widest text-white/50">
-            Across all tournaments
-          </p>
-          <ul className="mt-2 space-y-1">
-            {acrossAll.map((s) => (
-              <li key={s.href}>
-                <Link
-                  href={s.href}
-                  className="block px-3 py-1.5 text-sm text-white/70 hover:text-white"
-                >
-                  {s.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="mt-6">
-          <p className="px-3 text-[11px] font-semibold uppercase tracking-widest text-white/50">
-            Coming later
-          </p>
-          <ul className="mt-2 space-y-1">
-            <li className="px-3 py-1.5 text-sm text-white/40">Media studio</li>
-          </ul>
-        </div>
+        <Link
+          href="/dashboard/tournaments/new"
+          className="mt-7 flex items-center justify-center gap-2 bg-accent px-3 py-2.5 text-sm font-bold text-ink transition hover:brightness-95"
+        >
+          <Plus size={16} aria-hidden />
+          New tournament
+        </Link>
         <div className="mt-auto border-t border-night-line pt-4">
           <p className="truncate px-1 text-sm font-medium">{name}</p>
           <form action="/auth/signout" method="post" className="mt-3">

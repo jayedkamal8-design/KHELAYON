@@ -1,16 +1,13 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaces } from "@/lib/tournaments";
 import { UUID_PATTERN } from "@/lib/formState";
 import { ButtonLink } from "@/components/Button";
-import { StatusChip } from "@/components/product/StatusChip";
 import { PublishControls } from "./PublishControls";
 import { Loading } from "@/components/Loading";
 import {
   TOURNAMENT_COLUMNS,
-  chipStatus,
   formatDate,
   formatFee,
   formatInfo,
@@ -72,26 +69,23 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="space-y-10">
-      <div>
-        <Link href="/dashboard/tournaments" className="text-sm font-semibold underline">
-          Back to tournaments
-        </Link>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <StatusChip status={chipStatus(t.status)} />
-          <span className="flex items-center gap-2 text-sm text-muted">
-            <span aria-hidden className={`h-2.5 w-2.5 ${sport?.dot ?? "bg-muted"}`} />
-            {sport?.label ?? t.sport}
-          </span>
-        </div>
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-          <h1 className="font-display text-5xl font-black uppercase leading-none tracking-tight">
-            {t.name}
-          </h1>
-          <ButtonLink href={`/dashboard/tournaments/${t.id}/edit`} variant="secondary">
-            Edit details
-          </ButtonLink>
-        </div>
-      </div>
+      <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+        <span aria-hidden className={`h-2.5 w-2.5 ${sport?.dot ?? "bg-muted"}`} />
+        {sport?.label ?? t.sport}
+        {t.format && (
+          <>
+            <span aria-hidden>·</span>
+            {formatInfo(t.format)?.label ?? t.format}
+          </>
+        )}
+        {t.start_date && (
+          <>
+            <span aria-hidden>·</span>
+            {formatDate(t.start_date)}
+            {t.end_date ? ` → ${formatDate(t.end_date)}` : ""}
+          </>
+        )}
+      </p>
 
       {t.description && (
         <p className="max-w-2xl whitespace-pre-line text-ink-2">{t.description}</p>

@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/dashboard/EmptyState";
 import { ButtonLink } from "@/components/Button";
 import { loadDashboardMatches } from "@/lib/dashboardMatches";
 import { formatInfo } from "@/lib/tournamentMeta";
+import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Loading } from "@/components/Loading";
 
 async function StandingsOverviewLoader() {
@@ -22,14 +23,12 @@ async function StandingsOverviewLoader() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted">
-          All your tournaments
-        </p>
-        <h1 className="mt-1 font-display text-5xl font-black uppercase tracking-tight">
-          Standings
-        </h1>
-      </header>
+      <PageHeader
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Results & standings" }]}
+        eyebrow="All your tournaments"
+        title="Results & standings"
+        description="League and group tables for every round-robin or group tournament you run."
+      />
 
       {withTables.length === 0 ? (
         <EmptyState

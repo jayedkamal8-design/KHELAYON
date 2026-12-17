@@ -8,6 +8,7 @@ import {
   formatKick,
 } from "@/lib/dashboardMatches";
 import { savedMatchTitle } from "@/lib/fixtureDisplay";
+import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Loading } from "@/components/Loading";
 
 function timeKey(iso: string | null): string {
@@ -30,14 +31,12 @@ async function FixturesLoader() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted">
-          All your tournaments
-        </p>
-        <h1 className="mt-1 font-display text-5xl font-black uppercase tracking-tight">
-          Fixtures
-        </h1>
-      </header>
+      <PageHeader
+        breadcrumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Fixtures & schedule" }]}
+        eyebrow="All your tournaments"
+        title="Fixtures & schedule"
+        description="Upcoming matches across every tournament you manage, with kick-off times."
+      />
 
       {upcoming.length === 0 ? (
         <EmptyState
