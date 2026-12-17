@@ -70,11 +70,14 @@ grant select, update on public.organizations to authenticated;
 grant select, update on public.tournaments to authenticated;
 
 -- 5. storage: public media bucket with per-user folders ----------------------
+-- NOTE: no `alter table storage.objects` here — Supabase runs the SQL editor
+-- as `postgres`, which does not own storage.objects (42501), and RLS is
+-- already enabled on it by default. Each policy create is guarded so one
+-- ownership hiccup cannot abort the rest; verify with the pg_policies query
+-- in the pull request / hand-off notes after running.
 insert into storage.buckets (id, name, public)
 values ('media', 'media', true)
 on conflict (id) do nothing;
-
-alter table storage.objects enable row level security;
 
 do $$
 begin
@@ -83,8 +86,12 @@ begin
     where schemaname = 'storage' and tablename = 'objects'
       and policyname = 'media_public_read'
   ) then
-    create policy media_public_read on storage.objects
-      for select using (bucket_id = 'media');
+    begin
+      create policy media_public_read on storage.objects
+        for select using (bucket_id = 'media');
+    exception when insufficient_privilege then
+      raise notice 'media_public_read not created: %', sqlerrm;
+    end;
   end if;
 
   if not exists (
@@ -92,13 +99,17 @@ begin
     where schemaname = 'storage' and tablename = 'objects'
       and policyname = 'media_insert_own_folder'
   ) then
-    create policy media_insert_own_folder on storage.objects
-      for insert to authenticated
-      with check (
-        bucket_id = 'media'
-        and (storage.foldername(name))[1] in ('avatars', 'orgs', 'tournaments')
-        and (storage.foldername(name))[2] = auth.uid()::text
-      );
+    begin
+      create policy media_insert_own_folder on storage.objects
+        for insert to authenticated
+        with check (
+          bucket_id = 'media'
+          and (storage.foldername(name))[1] in ('avatars', 'orgs', 'tournaments')
+          and (storage.foldername(name))[2] = auth.uid()::text
+        );
+    exception when insufficient_privilege then
+      raise notice 'media_insert_own_folder not created: %', sqlerrm;
+    end;
   end if;
 
   if not exists (
@@ -106,16 +117,20 @@ begin
     where schemaname = 'storage' and tablename = 'objects'
       and policyname = 'media_update_own_folder'
   ) then
-    create policy media_update_own_folder on storage.objects
-      for update to authenticated
-      using (
-        bucket_id = 'media'
-        and (storage.foldername(name))[2] = auth.uid()::text
-      )
-      with check (
-        bucket_id = 'media'
-        and (storage.foldername(name))[2] = auth.uid()::text
-      );
+    begin
+      create policy media_update_own_folder on storage.objects
+        for update to authenticated
+        using (
+          bucket_id = 'media'
+          and (storage.foldername(name))[2] = auth.uid()::text
+        )
+        with check (
+          bucket_id = 'media'
+          and (storage.foldername(name))[2] = auth.uid()::text
+        );
+    exception when insufficient_privilege then
+      raise notice 'media_update_own_folder not created: %', sqlerrm;
+    end;
   end if;
 
   if not exists (
@@ -123,12 +138,16 @@ begin
     where schemaname = 'storage' and tablename = 'objects'
       and policyname = 'media_delete_own_folder'
   ) then
-    create policy media_delete_own_folder on storage.objects
-      for delete to authenticated
-      using (
-        bucket_id = 'media'
-        and (storage.foldername(name))[2] = auth.uid()::text
-      );
+    begin
+      create policy media_delete_own_folder on storage.objects
+        for delete to authenticated
+        using (
+          bucket_id = 'media'
+          and (storage.foldername(name))[2] = auth.uid()::text
+        );
+    exception when insufficient_privilege then
+      raise notice 'media_delete_own_folder not created: %', sqlerrm;
+    end;
   end if;
 end $$;
 
