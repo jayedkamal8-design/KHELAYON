@@ -280,3 +280,14 @@ Build the Next.js app foundation on top of this database (login and workspace pa
   qualifier code must have both teams; source references resolved in a second
   pass over the whole payload (order-independent, 0014 behaviour);
   `round_label` defaults to ''.
+## 2026-12-19: migration 0018 — the real "both teams" rule (per side)
+
+- 0017's rule 3 demanded a team whenever `home_qualifier` was null, but
+  later knockout rounds (semis/finals) have NO teams and NO codes — only
+  `home_source_match_id` pointers (`singleElimination.side()` returns
+  `{ entry: null, source }`). Every save died at the first semi with
+  'Every match needs both teams'.
+- 0018: a side is valid if it has **at least one of** an entry id, a source
+  match number, or a qualifier code. Only all-three-missing raises.
+- Row inventory for group payloads: group matches = entries; KO round 1 =
+  codes ('A1','B1'); later KO rounds = sources; byes = a code on one side.

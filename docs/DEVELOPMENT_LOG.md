@@ -149,3 +149,9 @@ A running diary of what was done and why. Newest entry at the top.
 
 ## 2026-12-19 — 0017: qualifier rows are empty by design
 - Lesson: group-stage payload = group rows (both entries set) + qualifier rows (both entries null, codes like 'A1'). Validation must branch on the qualifier code, never assume every row has teams. Source resolution stays a separate pass (payload order is not a contract).
+## 2026-12-19 — 0018: validate against what the generator actually emits
+- Third pass at the same guard. The rule must be derived from the payload
+  inventory (group=entries, KO r1=codes, KO r2+=sources, bye=code), not from
+  assumptions about "every match has teams". Reading fixtureGenerator.ts
+  (singleElimination/groupStage) settled it in one look — do that FIRST next
+  time instead of guessing row shapes.
