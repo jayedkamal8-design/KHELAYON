@@ -21,6 +21,7 @@ async function Shell({ children }: { children: ReactNode }) {
     .maybeSingle();
   const name: string = profile?.display_name ?? "Organizer";
   const ent = await getEntitlements(supabase);
+  const { data: isAdmin } = await supabase.rpc("is_platform_admin");
 
   return (
     <div className="min-h-screen lg:flex">
@@ -39,6 +40,14 @@ async function Shell({ children }: { children: ReactNode }) {
           New tournament
         </Link>
         <div className="mt-auto border-t border-night-line pt-4">
+          {isAdmin === true && (
+            <Link
+              href="/admin"
+              className="mb-3 block border border-white/25 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-white/10"
+            >
+              Platform admin
+            </Link>
+          )}
           <p className="truncate px-1 text-sm font-medium">{name}</p>
           {ent && (
             <div className="mt-2 px-1">
@@ -69,11 +78,21 @@ async function Shell({ children }: { children: ReactNode }) {
           <Link href="/dashboard" aria-label="Khelayon dashboard">
             <Logo />
           </Link>
-          <form action="/auth/signout" method="post">
-            <button className="rounded-sm border border-line bg-surface px-3 py-1.5 text-sm font-semibold">
-              Sign out
-            </button>
-          </form>
+          <div className="flex items-center gap-2">
+            {isAdmin === true && (
+              <Link
+                href="/admin"
+                className="rounded-sm border border-line bg-surface px-3 py-1.5 text-sm font-semibold"
+              >
+                Admin
+              </Link>
+            )}
+            <form action="/auth/signout" method="post">
+              <button className="rounded-sm border border-line bg-surface px-3 py-1.5 text-sm font-semibold">
+                Sign out
+              </button>
+            </form>
+          </div>
         </div>
         <div className="mx-auto max-w-5xl px-5 py-8 lg:py-12">{children}</div>
       </div>
