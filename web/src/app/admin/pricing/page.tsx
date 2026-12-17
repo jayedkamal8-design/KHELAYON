@@ -4,7 +4,6 @@ import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Loading } from "@/components/Loading";
 import { PlanEditor } from "./PlanEditor";
 import { PromoControls } from "./PromoControls";
-import { currentServerTime } from "@/lib/clock";
 
 type PlanRow = {
   code: string;
@@ -41,19 +40,16 @@ async function PricingAdmin() {
     .select("*")
     .eq("id", true)
     .maybeSingle();
-  const { data: expiring, error: expError } = await supabase
-    .from("subscriptions")
-    .select("id, owner_user_id, plan_code, status, starts_at, ends_at, granted_by_admin, granted_reason")
-    .not("ends_at", "is", null)
-    .lte("ends_at", new Date(currentServerTime() + 30 * 24 * 3600 * 1000).toISOString())
-    .in("status", ["active", "trialing"])
-    .order("ends_at", { ascending: true })
-    .limit(25);
-  const { data: recent, error: recentError } = await supabase
-    .from("subscriptions")
-    .select("id, owner_user_id, plan_code, status, starts_at, ends_at, granted_by_admin, granted_reason")
-    .order("created_at", { ascending: false })
-    .limit(25);
+  // RLS only shows a user their own subscription rows, so the admin lists
+  // go through the admin_subscriptions() RPC (platform-admin check inside).
+  const { data: expiring, error: expError } = await supabase.rpc("admin_subscriptions", {
+    p_expiring_within_days: 30,
+    p_limit: 25,
+  });
+  const { data: recent, error: recentError } = await supabase.rpc("admin_subscriptions", {
+    p_expiring_within_days: null,
+    p_limit: 25,
+  });
 
   if (planError || promoError) {
     return (
