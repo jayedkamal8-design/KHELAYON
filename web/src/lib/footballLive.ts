@@ -15,6 +15,10 @@ export type LiveEvent = {
   other: string | null;
   payload: Record<string, unknown>;
   createdAt: string;
+  // A cancelled (voided) event stays in the timeline for history but never
+  // counts towards the score, the winner or the period state.
+  voidedAt: string | null;
+  voidReason: string | null;
 };
 
 export type Period =
@@ -105,7 +109,9 @@ const PERIOD_NAMES: Period[] = [
 
 const other = (s: "home" | "away"): "home" | "away" => (s === "home" ? "away" : "home");
 
-export function deriveFootball(events: LiveEvent[]): FootballState {
+export function deriveFootball(allEvents: LiveEvent[]): FootballState {
+  // Cancelled events are history, not play: exclude them from the maths.
+  const events = allEvents.filter((e) => !e.voidedAt);
   const state: FootballState = {
     home: 0,
     away: 0,
@@ -321,6 +327,8 @@ export function parseEvents(raw: unknown): LiveEvent[] {
           ? (x.payload as Record<string, unknown>)
           : {},
       createdAt: String(x.createdAt ?? ""),
+      voidedAt: typeof x.voidedAt === "string" ? x.voidedAt : null,
+      voidReason: typeof x.voidReason === "string" ? x.voidReason : null,
     });
   }
   return out;

@@ -95,10 +95,9 @@ async function LiveLoader({
   const { data: eventData, error: eventError } = await supabase
     .from("match_events")
     .select(
-      "id, seq, type, side, minute, payload, created_at, player:team_members!match_events_player_id_fkey(full_name, shirt_number), assist:team_members!match_events_assist_player_id_fkey(full_name), other:team_members!match_events_other_player_id_fkey(full_name)"
+      "id, seq, type, side, minute, payload, created_at, voided_at, void_reason, player:team_members!match_events_player_id_fkey(full_name, shirt_number), assist:team_members!match_events_assist_player_id_fkey(full_name), other:team_members!match_events_other_player_id_fkey(full_name)"
     )
     .eq("match_id", matchId)
-    .is("voided_at", null)
     .order("seq", { ascending: true });
   if (eventError) throw new Error("Could not load events");
   const events = parseEvents(
@@ -114,6 +113,8 @@ async function LiveLoader({
       other: (r.other as { full_name?: string } | null)?.full_name ?? null,
       payload: r.payload,
       createdAt: r.created_at,
+      voidedAt: (r.voided_at as string | null) ?? null,
+      voidReason: (r.void_reason as string | null) ?? null,
     }))
   );
 
@@ -140,6 +141,22 @@ async function LiveLoader({
   const fresh = session ? serverNow - new Date(session.last_seen).getTime() < 120000 : false;
   const hasControl = !!session && fresh && session.user_id === user.id;
   const otherActive = !!session && fresh && session.user_id !== user.id;
+
+  // Who may cancel a specific goal: the tournament owner or a manager.
+  // The console is already gated to the organiser's workspace; this narrows
+  // the Cancel button to managers. The database is the final authority.
+  let canManage = true;
+  try {
+    const { data: mgrRoles, error: roleError } = await supabase
+      .from("role_assignments")
+      .select("role")
+      .eq("user_id", user.id)
+      .in("role", ["organization owner", "tournament owner", "tournament manager"]);
+    if (!roleError) canManage = (mgrRoles?.length ?? 0) > 0;
+  } catch {
+    // If role_assignments is not readable, fall back to workspace membership.
+    canManage = true;
+  }
 
   return (
     <div className="space-y-8">
@@ -170,6 +187,7 @@ async function LiveLoader({
         events={events}
         hasControl={hasControl}
         otherActive={otherActive}
+        canManage={canManage}
         matchStatus={m.status}
         serverTime={new Date(serverNow).toISOString()}
         settings={{

@@ -228,6 +228,30 @@ export async function undoLastEvent(
   return { ok: true, message: "Last event undone." };
 }
 
+// Cancel ONE specific goal (not just the last event): the event is marked
+// cancelled with who/when/why and stays visible in the timeline; the score
+// is recalculated from the remaining events everywhere. Organiser action —
+// the database refuses anyone who is not the owner or a manager.
+export async function cancelEvent(
+  _previous: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const c = await context(formData);
+  const eventId = text(formData, "eventId");
+  const reason = text(formData, "reason");
+  if (!c || !UUID_PATTERN.test(eventId)) return { ok: false, message: "Invalid request." };
+
+  const { error } = await c.supabase.rpc("cancel_match_event", {
+    p_event: eventId,
+    p_reason: reason || null,
+  });
+  if (error) {
+    return { ok: false, message: dbMessage(error.code, error.message, "The goal could not be cancelled.") };
+  }
+  refresh(c.tournamentId, c.matchId);
+  return { ok: true, message: "Goal cancelled. The score has been recalculated." };
+}
+
 export async function finishLiveMatch(
   _previous: ActionState,
   formData: FormData
@@ -280,6 +304,8 @@ export async function finishLiveMatch(
     other: null,
     payload: r.payload ?? {},
     createdAt: r.created_at,
+    voidedAt: null,
+    voidReason: null,
   }));
 
   // The score comes from the recorded events, calculated here on the server.

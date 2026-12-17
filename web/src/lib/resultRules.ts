@@ -289,3 +289,43 @@ export type ResultFormState = {
 };
 
 export const idleResultState: ResultFormState = { ok: false, message: "", errors: {} };
+
+// Saved result row -> the edit form's input state, so the organiser sees the
+// current scores when correcting a result (P0: edit a previously saved result).
+export function resultToInput(
+  sport: string,
+  r: {
+    outcome: string;
+    decided_by: string;
+    home_score: number | null;
+    away_score: number | null;
+    details: Record<string, unknown> | null;
+    notes: string | null;
+  }
+): ResultInput {
+  const d = r.details ?? {};
+  const pens = Array.isArray(d.penalties) ? (d.penalties as unknown[]) : [];
+  const gamesRaw = Array.isArray(d.games) ? (d.games as unknown[]) : [];
+  const num = (v: unknown): string => (v === null || v === undefined ? "" : String(v));
+  return {
+    mode: r.decided_by === "walkover" ? "walkover" : "played",
+    homeScore: num(r.home_score),
+    awayScore: num(r.away_score),
+    extraTime: d.extraTime === true,
+    penHome: num(pens[0]),
+    penAway: num(pens[1]),
+    cricketOutcome: sport === "cricket" ? r.outcome : "",
+    homeRuns: num(d.homeRuns),
+    awayRuns: num(d.awayRuns),
+    margin: num(d.margin),
+    games: [0, 1, 2].map((i) => {
+      const g = gamesRaw[i] as { home?: unknown; away?: unknown } | undefined;
+      return { home: num(g?.home), away: num(g?.away) };
+    }),
+    retired: typeof d.retiredSide === "string" && d.retiredSide !== "",
+    retiredSide: typeof d.retiredSide === "string" ? d.retiredSide : "",
+    walkoverWinner:
+      r.decided_by === "walkover" ? (r.outcome === "home_win" ? "home" : "away") : "",
+    notes: r.notes ?? "",
+  };
+}
