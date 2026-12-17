@@ -23,10 +23,11 @@ type AdminUserRow = {
 
 const PAGE_SIZE = 20;
 
-async function UsersList({ query, page }: { query: string; page: number }) {
+async function UsersList({ query, page, role }: { query: string; page: number; role: string }) {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_users", {
+  const { data, error } = await supabase.rpc("admin_users_filtered", {
     p_query: query,
+    p_role: role,
     p_limit: PAGE_SIZE,
     p_offset: (page - 1) * PAGE_SIZE,
   });
@@ -117,7 +118,7 @@ async function UsersList({ query, page }: { query: string; page: number }) {
         <div className="flex gap-2">
           {page > 1 && (
             <Link
-              href={`/admin/users?q=${encodeURIComponent(query)}&page=${page - 1}`}
+              href={`/admin/users?q=${encodeURIComponent(query)}&role=${role}&page=${page - 1}`}
               className="border border-line px-3 py-1.5 text-sm font-semibold"
             >
               ← Previous
@@ -125,7 +126,7 @@ async function UsersList({ query, page }: { query: string; page: number }) {
           )}
           {rows.length === PAGE_SIZE && (
             <Link
-              href={`/admin/users?q=${encodeURIComponent(query)}&page=${page + 1}`}
+              href={`/admin/users?q=${encodeURIComponent(query)}&role=${role}&page=${page + 1}`}
               className="border border-line px-3 py-1.5 text-sm font-semibold"
             >
               Next →
@@ -140,11 +141,12 @@ async function UsersList({ query, page }: { query: string; page: number }) {
 export default async function AdminUsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; role?: string }>;
 }) {
   const sp = await searchParams;
   const query = (sp.q ?? "").trim();
   const page = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
+  const role = ["all", "organizer", "player"].includes(sp.role ?? "") ? (sp.role as string) : "all";
 
   return (
     <div>
@@ -153,7 +155,25 @@ export default async function AdminUsersPage({
         title="Users"
         description="Search every account by name, email or user ID. Select Manage to view details, subscriptions and moderation options."
       />
-      <form method="get" className="mt-6 flex flex-wrap gap-2">
+      <div className="mt-6 flex flex-wrap gap-2">
+        {([
+          { id: "all", label: "All users" },
+          { id: "organizer", label: "Organizers" },
+          { id: "player", label: "Players" },
+        ] as const).map((tab) => (
+          <Link
+            key={tab.id}
+            href={`/admin/users?q=${encodeURIComponent(query)}&role=${tab.id}`}
+            className={`rounded-full px-4 py-1.5 text-sm font-semibold ${
+              role === tab.id ? "bg-ink text-canvas" : "border border-line"
+            }`}
+          >
+            {tab.label}
+          </Link>
+        ))}
+      </div>
+      <form method="get" className="mt-4 flex flex-wrap gap-2">
+        <input type="hidden" name="role" value={role} />
         <input
           type="search"
           name="q"
@@ -171,8 +191,8 @@ export default async function AdminUsersPage({
         )}
       </form>
       <div className="mt-6">
-        <Suspense key={`${query}-${page}`} fallback={<Loading />}>
-          <UsersList query={query} page={page} />
+        <Suspense key={`${query}-${page}-${role}`} fallback={<Loading />}>
+          <UsersList query={query} page={page} role={role} />
         </Suspense>
       </div>
     </div>

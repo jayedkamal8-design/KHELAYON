@@ -129,8 +129,11 @@ export type Tournament = {
   qualify_per_group: number | null;
   custom_groups: Record<string, string> | null;
   banner_url: string | null;
+  banner_thumb_url: string | null;
+  banner_config: Record<string, unknown> | null;
+  logo_url: string | null;
   created_at: string;
 };
 
 export const TOURNAMENT_COLUMNS =
-  "id, organization_id, name, slug, sport, status, description, format, participant_type, start_date, end_date, registration_deadline, entry_fee, entry_fee_currency, entry_fee_notes, venue_notes, match_minutes, extra_time_minutes, players_per_side, group_count, qualify_per_group, custom_groups, banner_url, created_at";
+  "id, organization_id, name, slug, sport, status, description, format, participant_type, start_date, end_date, registration_deadline, entry_fee, entry_fee_currency, entry_fee_notes, venue_notes, match_minutes, extra_time_minutes, players_per_side, group_count, qualify_per_group, custom_groups, banner_url, banner_thumb_url, banner_config, logo_url, created_at";

@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
-import { BannerUpload } from "@/components/dashboard/BannerUpload";
+import { BannerStudio } from "@/components/dashboard/BannerStudio";
 import { createTournament } from "./actions";
 import {
   FIELD_STEP,
@@ -111,7 +111,13 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function NewTournamentForm() {
+export function NewTournamentForm({
+  userId,
+  organizerName,
+}: {
+  userId: string;
+  organizerName: string | null;
+}) {
   const [state, formAction, pending] = useActionState(
     createTournament,
     initialState
@@ -438,10 +444,22 @@ export function NewTournamentForm() {
         )}
       </section>
 
-      {/* Banner stays mounted across steps so the hidden inputs survive the
-          stepper; it is shown on the final step. */}
+      {/* Banner Studio stays mounted across steps so its hidden inputs survive
+          the stepper; it is shown on the final step. */}
       <div className={step === 3 ? "mt-8" : "hidden"}>
-        <BannerUpload />
+        <BannerStudio
+          sport={values.sport}
+          name={values.name || "New tournament"}
+          startDate={values.startDate || null}
+          organizerName={organizerName}
+          logoUrl={null}
+          initialConfig={null}
+          currentUrl={null}
+          currentThumb={null}
+          tournamentId={null}
+          userId={userId}
+          mode="create"
+        />
       </div>
 
       <div className="mt-8 flex items-center justify-between border-t border-line pt-6">

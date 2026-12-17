@@ -10,7 +10,7 @@ import {
   type FormValues,
 } from "@/lib/tournamentValidation";
 import { UUID_PATTERN, type ActionState } from "@/lib/formState";
-import { isOwnBannerUrl, removeBannerObject } from "@/lib/bannerUrl";
+import { isBannerUrlFor, removeBannerObject } from "@/lib/bannerUrl";
 
 function text(formData: FormData, key: string): string {
   const v = formData.get(key);
@@ -74,19 +74,38 @@ export async function updateTournament(
     venue_notes: values.venueNotes || null,
   };
 
-  // Banner: replace (a fresh upload in the caller's own folder), or remove.
-  // The previous stored object is cleaned up best-effort.
+  // Banner Studio: design config + custom image (replace/remove). URLs must
+  // live in the caller's own folder or this tournament's folder. Replaced
+  // and removed objects are cleaned up best-effort.
+  const bannerConfigRaw = text(formData, "bannerConfig");
+  if (bannerConfigRaw) {
+    try {
+      const parsed = JSON.parse(bannerConfigRaw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        patch.banner_config = parsed;
+      }
+    } catch {
+      return { errors: {}, message: "The banner design could not be saved. Try again." };
+    }
+  }
   const bannerUrl = text(formData, "bannerUrl");
+  const bannerThumbUrl = text(formData, "bannerThumbUrl");
   const bannerRemove = text(formData, "bannerRemove") === "1";
   if (bannerRemove) {
     patch.banner_url = null;
+    patch.banner_thumb_url = null;
     if (current.banner_url) await removeBannerObject(current.banner_url);
+    if (current.banner_thumb_url) await removeBannerObject(current.banner_thumb_url);
   } else if (bannerUrl && bannerUrl !== current.banner_url) {
-    if (!isOwnBannerUrl(bannerUrl, user.id)) {
+    if (!isBannerUrlFor(bannerUrl, user.id, current.id) || !isBannerUrlFor(bannerThumbUrl || bannerUrl, user.id, current.id)) {
       return { errors: {}, message: "The banner could not be verified. Upload it again." };
     }
     patch.banner_url = bannerUrl;
+    patch.banner_thumb_url = bannerThumbUrl || bannerUrl;
     if (current.banner_url) await removeBannerObject(current.banner_url);
+    if (current.banner_thumb_url && current.banner_thumb_url !== current.banner_url) {
+      await removeBannerObject(current.banner_thumb_url);
+    }
   }
   const matchMinutes = text(formData, "matchMinutes");
   const extraTimeMinutes = text(formData, "extraTimeMinutes");
@@ -258,7 +277,7 @@ export async function deleteTournamentAction(
 
   const { data: t } = await supabase
     .from("tournaments")
-    .select("id, name, banner_url, logo_url")
+    .select("id, name, banner_url, banner_thumb_url, logo_url")
     .eq("id", id)
     .maybeSingle();
   if (!t) return { ok: false, message: "Tournament not found." };

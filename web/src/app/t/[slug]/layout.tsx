@@ -61,13 +61,17 @@ export default async function PublicTournamentLayout({
 
 async function PublicHero({ params }: Params) {
   const { slug } = await params;
-  const { t, sport } = await loadPublicTournament(slug);
+  const { t, sport, organizer } = await loadPublicTournament(slug);
 
   return (
     <>
-      {t.banner_url && (
-        <TournamentBanner url={t.banner_url} name={t.name} />
-      )}
+      <TournamentBanner
+        t={{
+          ...t,
+          organizerName: organizer?.org_name ?? null,
+          logo_url: organizer?.org_logo_url ?? null,
+        }}
+      />
       <section className="bg-night text-white">
         <div className="mx-auto max-w-6xl px-5 py-10 lg:py-14">
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/70">

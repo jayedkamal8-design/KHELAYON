@@ -13,6 +13,9 @@ async function EditLoader({ params }: { params: Promise<{ id: string }> }) {
   if (!UUID_PATTERN.test(id)) notFound();
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   const workspaces = await getWorkspaces(supabase);
   const { data, error } = await supabase
     .from("tournaments")
@@ -27,6 +30,7 @@ async function EditLoader({ params }: { params: Promise<{ id: string }> }) {
   if (error) throw new Error("Could not load tournament");
   if (!data) notFound();
   const t = data as unknown as Tournament;
+  const orgName = workspaces.find((w) => w.id === t.organization_id)?.name ?? null;
 
   return (
     <div className="space-y-8">
@@ -35,7 +39,7 @@ async function EditLoader({ params }: { params: Promise<{ id: string }> }) {
           Edit details
         </h1>
       </header>
-      <EditTournamentForm t={t} />
+      <EditTournamentForm t={t} userId={user?.id ?? ""} organizerName={orgName} />
       <DeleteTournamentPanel tournamentId={t.id} tournamentName={t.name} />
     </div>
   );

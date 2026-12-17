@@ -22,6 +22,8 @@ type TournamentCard = {
   entry_fee_currency: string;
   venue_notes: string | null;
   banner_url: string | null;
+  banner_thumb_url: string | null;
+  banner_config: Record<string, unknown> | null;
 };
 
 function one(value: string | string[] | undefined): string {
@@ -50,7 +52,7 @@ function TournamentCardView({ tournament }: { tournament: TournamentCard }) {
 
   return (
     <article className="flex h-full flex-col border border-line bg-surface transition hover:-translate-y-0.5 hover:shadow-md">
-      <TournamentBanner url={tournament.banner_url} name={tournament.name} compact />
+      <TournamentBanner t={tournament} thumb />
       <div className="flex flex-1 flex-col p-5">
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-muted">
@@ -107,7 +109,7 @@ async function ExploreResults({ searchParams }: { searchParams: Promise<Search> 
   let request = supabase
     .from("tournaments")
     .select(
-      "id, name, slug, sport, description, format, start_date, registration_deadline, entry_fee, entry_fee_currency, venue_notes, banner_url",
+      "id, name, slug, sport, description, format, start_date, registration_deadline, entry_fee, entry_fee_currency, venue_notes, banner_url, banner_thumb_url, banner_config",
       { count: "exact" }
     )
     .eq("status", "published");

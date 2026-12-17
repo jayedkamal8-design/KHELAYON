@@ -184,3 +184,34 @@ Run `20261222000000_admin_tournament_search_organizer.sql` after 0026/0027. Setu
 | 10 | Try to save another user's media URL as bannerUrl (crafted form) | Rejected — "banner could not be verified" |
 | 11 | Tournament without a banner | Default branded KHELAYON banner everywhere; all pages keep working |
 | 12 | Open public page + share preview (WhatsApp/Twitter card) | Banner shows cropped 16:9; og:image is the banner |
+
+
+### 2026-12-14: banner studio, storage & Super Admin bootstrap (migration 20261223000000 — NOT YET RUN)
+
+**Run order on the TEST Supabase project** (SQL editor, filename order): `20261220000000`,
+`20261221000000`, `20261221000001`, `20261222000000`, then `20261223000000`. If the storage-policy
+statements fail with 42501, the migration prints the rules to set in Dashboard → Storage → Policies
+(see DATABASE.md §12). Gates before TEST: `tsc` 0 errors, `eslint` no new errors vs the 9-error
+baseline, `next build` exit 0, smoke 200s on /explore, /admin-setup, /admin/*.
+
+**Functional matrix (12 checks):**
+
+| # | Check | Steps | Expected |
+|---|---|---|---|
+| 1 | Automatic banner on create | Create a tournament without touching the studio | A rendered sport banner (name, date, format) appears everywhere — never blank |
+| 2 | Sport themes differ | Create football vs cricket vs badminton | Distinct art/theme per sport |
+| 3 | Custom upload | Banner Studio → upload a photo | Cropped 1600×900 banner + 640×360 thumbnail stored under `tournaments/{id}/`; card shows thumbnail |
+| 4 | Replacement & removal | Upload a second image; then Remove | Old objects cleaned up; area falls back to the automatic banner |
+| 5 | Auto banner returns | Remove the custom upload and save | Generated banner is back (test 1 design) |
+| 6 | Explore + public pages | Check `/explore` and `/t/{slug}` | Banner on cards (thumb) and full-res on the public page; og:image set |
+| 7 | Mobile layouts | Studio at phone width; public page at phone width | Mobile preview shows card aspect; no overflow |
+| 8 | Unauthorized cannot change | Signed-out / unrelated user posts a crafted `bannerUrl` to updateTournament | Rejected ("could not be verified"); storage policy also blocks cross-tournament uploads |
+| 9 | Secure init of MY account | Set `ADMIN_BOOTSTRAP_SECRET`, sign in, visit `/admin-setup` | Shows my name/email; requires secret + typed GRANT; success lands in `/admin` |
+| 10 | Ordinary users cannot self-init | Second account opens `/admin-setup` after bootstrap | "Permanently closed" — no path to grant; `admin_bootstrap_grant` raises |
+| 11 | Admin routes server-enforced | Non-admin requests `/admin/users`, `/admin/storage`, RPCs | Redirected; RPCs raise "Not allowed" |
+| 12 | Storage policies | User A tries to upload to `tournaments/{B}/…` | Insert refused by storage policy (and quota refused when over plan limit) |
+
+**Status (2026-12-14):** gates green (tsc 0; eslint = 9 pre-existing react-hooks + 3 pre-existing
+SiteFooter link errors, none from this work; `next build` exit 0; smoke 200s). The functional
+matrix is **pending**: the founder runs migration `20261223000000` on TEST first and walks the
+12 checks. Do not merge or deploy before that.
