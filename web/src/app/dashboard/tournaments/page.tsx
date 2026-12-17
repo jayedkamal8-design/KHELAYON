@@ -8,6 +8,8 @@ import {
   Pagination,
   parsePagination,
 } from "@/components/dashboard/Pagination";
+import { Plus } from "lucide-react";
+import { PageHeader } from "@/components/dashboard/PageHeader";
 import { ListSkeleton } from "@/components/Skeleton";
 
 async function TournamentList({
@@ -31,20 +33,22 @@ async function TournamentList({
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted">
-            {tournaments.length}{" "}
-            {tournaments.length === 1 ? "tournament" : "tournaments"}
-          </p>
-          <h1 className="mt-1 font-display text-5xl font-black uppercase tracking-tight">
-            Tournaments
-          </h1>
-        </div>
-        <ButtonLink href="/dashboard/tournaments/new" variant="accent">
-          New tournament
-        </ButtonLink>
-      </header>
+      <PageHeader
+        breadcrumbs={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "My tournaments" },
+        ]}
+        eyebrow={`${tournaments.length} ${
+          tournaments.length === 1 ? "tournament" : "tournaments"
+        }`}
+        title="My tournaments"
+        actions={
+          <ButtonLink href="/dashboard/tournaments/new" variant="accent">
+            <Plus size={16} aria-hidden />
+            New tournament
+          </ButtonLink>
+        }
+      />
 
       {tournaments.length === 0 ? (
         <EmptyState

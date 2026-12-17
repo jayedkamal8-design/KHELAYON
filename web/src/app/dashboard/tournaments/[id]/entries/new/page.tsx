@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getOwnTournament } from "@/lib/tournamentAccess";
@@ -19,14 +18,8 @@ async function Loader({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-8">
       <header>
-        <Link
-          href={`/dashboard/tournaments/${t.id}/entries`}
-          className="text-sm font-semibold underline"
-        >
-          Back to entries
-        </Link>
-        <p className="mt-3 text-xs font-semibold uppercase tracking-widest text-muted">
-          {t.name} · {participantLabel(t.participant_type)}
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted">
+          {participantLabel(t.participant_type)}
         </p>
         <h1 className="mt-1 font-display text-5xl font-black uppercase tracking-tight">
           Add entry

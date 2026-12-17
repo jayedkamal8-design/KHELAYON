@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getOwnTournament } from "@/lib/tournamentAccess";
@@ -83,13 +82,7 @@ async function EntryDetail({
   return (
     <div className="space-y-10">
       <header>
-        <Link
-          href={`/dashboard/tournaments/${t.id}/entries`}
-          className="text-sm font-semibold underline"
-        >
-          Back to entries
-        </Link>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <EntryStatusChip status={e.status} />
           <PaymentChip status={payStatus} />
           <span className="text-sm text-muted">

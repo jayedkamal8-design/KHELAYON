@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaces } from "@/lib/tournaments";
@@ -31,13 +30,7 @@ async function EditLoader({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-8">
       <header>
-        <Link
-          href={`/dashboard/tournaments/${t.id}`}
-          className="text-sm font-semibold underline"
-        >
-          Back to tournament
-        </Link>
-        <h1 className="mt-3 font-display text-5xl font-black uppercase tracking-tight">
+        <h1 className="font-display text-4xl font-black uppercase tracking-tight sm:text-5xl">
           Edit details
         </h1>
       </header>

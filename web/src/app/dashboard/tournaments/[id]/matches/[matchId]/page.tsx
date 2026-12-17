@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getOwnTournament } from "@/lib/tournamentAccess";
@@ -115,14 +114,8 @@ async function MatchLoader({
   return (
     <div className="space-y-10">
       <header>
-        <Link
-          href={`/dashboard/tournaments/${t.id}/fixtures`}
-          className="text-sm font-semibold underline"
-        >
-          Back to fixtures
-        </Link>
-        <p className="mt-3 text-xs font-semibold uppercase tracking-widest text-muted">
-          {t.name} · {savedMatchTitle(t.format, m)} ·{" "}
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted">
+          {savedMatchTitle(t.format, m)} ·{" "}
           <span className="capitalize">{m.status.replace(/_/g, " ")}</span>
         </p>
         <h1 className="mt-2 font-display text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">

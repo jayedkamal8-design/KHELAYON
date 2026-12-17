@@ -88,10 +88,7 @@ async function FixturesLoader({
   const format = formatInfo(t.format)?.label ?? t.format;
   const header = (
     <header>
-      <Link href={`/dashboard/tournaments/${t.id}`} className="text-sm font-semibold underline">
-        Back to {t.name}
-      </Link>
-      <p className="mt-3 text-xs font-semibold uppercase tracking-widest text-muted">{format}</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-muted">{format}</p>
       <h1 className="mt-1 font-display text-5xl font-black uppercase tracking-tight">
         Fixtures
       </h1>
