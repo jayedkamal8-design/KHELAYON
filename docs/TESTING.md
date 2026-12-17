@@ -114,3 +114,13 @@
 | 3 | If any error occurs | Toast shows the **real** SQL message (no more generic permission wording) |
 | 4 | Custom groups → Save groups → create | Preview keeps your letters (A, C, …) on badges and A1/B2 codes |
 | 5 | Add Match → save | New match appears under its round label |
+
+
+## 2026-12-19: Batch L — skeletons, pagination, session persistence
+| # | Step | Expected |
+|---|------|----------|
+| 1 | Sign in, close the browser completely, reopen later (within 30 days) | Still signed in |
+| 2 | Navigate dashboard → tournaments → detail | Skeleton shimmer while data loads |
+| 3 | Entries with >20 entries | "Showing 1–20 of N", page numbers, prev/next; summary still totals ALL entries |
+| 4 | Change "Per page" to 50 | List re-renders, ?size=50 in URL |
+| 5 | ?page=999 on a list | Clamps to the last page (no empty screen) |

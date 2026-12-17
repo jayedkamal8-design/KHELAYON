@@ -4,15 +4,30 @@ import { getMyTournaments, getWorkspaces } from "@/lib/tournaments";
 import { ButtonLink } from "@/components/Button";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { TournamentRow } from "@/components/dashboard/TournamentRow";
-import { Loading } from "@/components/Loading";
+import {
+  Pagination,
+  parsePagination,
+} from "@/components/dashboard/Pagination";
+import { ListSkeleton } from "@/components/Skeleton";
 
-async function TournamentList() {
+async function TournamentList({
+  page,
+  pageSize,
+}: {
+  page: number;
+  pageSize: number;
+}) {
   const supabase = await createClient();
   const workspaces = await getWorkspaces(supabase);
   const tournaments = await getMyTournaments(
     supabase,
     workspaces.map((w) => w.id)
   );
+
+  const pages = Math.max(1, Math.ceil(tournaments.length / pageSize));
+  const current = Math.min(page, pages);
+  const start = (current - 1) * pageSize;
+  const pageRows = tournaments.slice(start, start + pageSize);
 
   return (
     <div className="space-y-6">
@@ -50,20 +65,31 @@ async function TournamentList() {
             <span>Status</span>
           </div>
           <ul className="border-t border-ink/20 sm:border-t-0">
-            {tournaments.map((t) => (
+            {pageRows.map((t) => (
               <TournamentRow key={t.id} t={t} />
             ))}
           </ul>
+          <Pagination
+            basePath="/dashboard/tournaments"
+            page={current}
+            pageSize={pageSize}
+            total={tournaments.length}
+          />
         </div>
       )}
     </div>
   );
 }
 
-export default function TournamentsPage() {
+export default async function TournamentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { page, pageSize } = parsePagination(await searchParams);
   return (
-    <Suspense fallback={<Loading />}>
-      <TournamentList />
+    <Suspense fallback={<ListSkeleton rows={6} />}>
+      <TournamentList page={page} pageSize={pageSize} />
     </Suspense>
   );
 }

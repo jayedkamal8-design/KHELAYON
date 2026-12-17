@@ -166,3 +166,8 @@ A running diary of what was done and why. Newest entry at the top.
   Nothing inferred from sibling tables. Ask the user for
   information_schema.columns output when a column error appears — one query
   ends the guesswork loop.
+
+## 2026-12-19 — Batch L notes
+- Cookie options must differ per client: browser (document.cookie) cannot set httpOnly — passing it is ignored, but keep the objects separate for clarity.
+- Next 16.5 still supports `middleware.ts` (proxy.ts is the new alias); @supabase/ssr 0.12.7 accepts `cookieOptions` on both clients.
+- Pagination via searchParams + Links keeps list pages as server components (no client state); clamp `page` after knowing the total.
