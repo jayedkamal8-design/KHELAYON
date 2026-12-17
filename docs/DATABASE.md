@@ -175,6 +175,7 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - `matches.motm_player_id`: man of the match, for any sport with squads.
 - Delete protection: entries, payments and match events cannot be deleted directly, even by an administrator. Removing a whole tournament still cascades. A team that has an entry cannot be deleted.
 - Public: `public_live_match()` (events with names, no contact details), `public_results()` now includes the man of the match, `public_fixtures()` now includes the match id.
+- Since 0024 (`20261219000010_public_fixtures_groups.sql`): `public_fixtures()` also returns `group_label` and `scheduled_at`, `public_results()` also returns `group_label` (both rewritten via a guarded DO-block drop in case the database already had a different version). The public site uses them: `/t/[slug]` now has Overview, Fixtures, Standings, Results and Live sub-pages sharing one cached loader (`src/lib/publicTournament.ts`), group tables on the standings page, kick-off times on fixtures, a share button, and SEO metadata from the layout.
 - Live updates reach viewers by polling every 5 seconds. Supabase Realtime can replace this later without changing the data.
 - Not yet: cricket ball by ball (next), badminton rally by rally, assigning scorekeepers to specific matches.
 

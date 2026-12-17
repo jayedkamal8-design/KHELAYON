@@ -1,0 +1,162 @@
+import { cache } from "react";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import {
+  TOURNAMENT_COLUMNS,
+  sportInfo,
+  type Tournament,
+} from "@/lib/tournamentMeta";
+import { computeStandings, type StandingResult } from "@/lib/standings";
+
+export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+export type PublicFixture = {
+  round: number;
+  match_no: number;
+  round_label: string;
+  home_name: string;
+  away_name: string;
+  status: string;
+  match_id: string;
+  group_label: string | null;
+  scheduled_at: string | null;
+};
+
+export type PublicResult = {
+  round: number;
+  match_no: number;
+  round_label: string;
+  home_name: string;
+  away_name: string;
+  outcome: string;
+  decided_by: string;
+  home_score: number | null;
+  away_score: number | null;
+  details: Record<string, unknown> | null;
+  motm_name: string | null;
+  group_label: string | null;
+};
+
+export type StandingTable = {
+  label: string | null;
+  rows: ReturnType<typeof computeStandings>;
+};
+
+export type PublicTournamentData = Awaited<
+  ReturnType<typeof loadPublicTournament>
+>;
+
+/**
+ * One cached load per request for every public /t/[slug] page: the layout,
+ * overview, fixtures, standings, results and live pages all share it.
+ * Only PUBLISHED tournaments are ever returned. Throws notFound() otherwise.
+ */
+export const loadPublicTournament = cache(async (slug: string) => {
+  if (!SLUG_RE.test(slug) || slug.length > 80) notFound();
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tournaments")
+    .select(TOURNAMENT_COLUMNS)
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+  if (error) throw new Error("Could not load tournament");
+  if (!data) notFound();
+  const t = data as unknown as Tournament;
+  const sport = sportInfo(t.sport);
+
+  const { data: fixtureData } = await supabase.rpc("public_fixtures", {
+    p_slug: slug,
+  });
+  const fixtures = (fixtureData ?? []) as PublicFixture[];
+
+  const { data: resultData } = await supabase.rpc("public_results", {
+    p_slug: slug,
+  });
+  const results = (resultData ?? []) as PublicResult[];
+
+  const live = fixtures.filter((f) => f.status === "live");
+  const upcoming = fixtures
+    .filter((f) => f.status === "scheduled")
+    .sort((a, b) =>
+      (a.scheduled_at ?? "9999-12-31").localeCompare(
+        b.scheduled_at ?? "9999-12-31"
+      )
+    );
+
+  const rounds = new Map<number, { label: string; items: PublicFixture[] }>();
+  for (const f of fixtures) {
+    const r = rounds.get(f.round) ?? { label: f.round_label, items: [] };
+    r.items.push(f);
+    rounds.set(f.round, r);
+  }
+
+  const toStanding = (r: PublicResult): StandingResult => ({
+    homeKey: r.home_name,
+    awayKey: r.away_name,
+    outcome: r.outcome,
+    homeScore: r.home_score,
+    awayScore: r.away_score,
+    decidedBy: r.decided_by,
+    details: r.details,
+  });
+  const namesIn = (list: { home_name: string; away_name: string }[]) => {
+    const s = new Set<string>();
+    for (const x of list) {
+      if (x.home_name !== "To be decided") s.add(x.home_name);
+      if (x.away_name !== "To be decided") s.add(x.away_name);
+    }
+    return s;
+  };
+  const competitors = (names: Set<string>) =>
+    [...names].map((n) => ({ key: n, name: n }));
+
+  let standingTables: StandingTable[] = [];
+  if (t.format === "round_robin") {
+    const teamNames = namesIn(fixtures);
+    if (teamNames.size > 0) {
+      standingTables = [
+        {
+          label: null,
+          rows: computeStandings(
+            t.sport,
+            competitors(teamNames),
+            results.map(toStanding)
+          ),
+        },
+      ];
+    }
+  } else if (t.format === "groups") {
+    const groups = [
+      ...new Set(
+        fixtures.map((f) => f.group_label).filter((g): g is string => !!g)
+      ),
+    ].sort();
+    standingTables = groups
+      .map((g) => {
+        const gNames = namesIn(fixtures.filter((f) => f.group_label === g));
+        const gResults = results.filter((r) => r.group_label === g);
+        return {
+          label: `Group ${g}`,
+          rows: computeStandings(
+            t.sport,
+            competitors(gNames),
+            gResults.map(toStanding)
+          ),
+        };
+      })
+      .filter((table) => table.rows.length > 0);
+  }
+
+  return {
+    t,
+    sport,
+    fixtures,
+    results,
+    live,
+    upcoming,
+    rounds,
+    standingTables,
+  };
+});
