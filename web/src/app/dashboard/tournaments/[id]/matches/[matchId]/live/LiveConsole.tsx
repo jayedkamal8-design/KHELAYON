@@ -634,8 +634,6 @@ export function LiveConsole({
               </form>
             </section>
           )}
-
-          <Msg state={evState} />
         </>
       )}
 
