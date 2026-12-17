@@ -161,3 +161,8 @@ A running diary of what was done and why. Newest entry at the top.
   cleared — each fix peeled one layer. From now on: insert only columns
   listed in SAVED_MATCH_COLUMNS plus ones referenced by base-schema
   functions; guard optional tables with to_regclass.
+## 2026-12-19 — 0020: proven-column rule for matches inserts
+- Insert columns now = SAVED_MATCH_COLUMNS ∩ what we need + tournament_id.
+  Nothing inferred from sibling tables. Ask the user for
+  information_schema.columns output when a column error appears — one query
+  ends the guesswork loop.

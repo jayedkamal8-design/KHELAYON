@@ -302,3 +302,13 @@ Build the Next.js app foundation on top of this database (login and workspace pa
   never roll back the main write.
 - Lesson: columns used in INSERTs must be proven (SAVED_MATCH_COLUMNS or a
   base-function reference), not inferred by analogy from other tables.
+## 2026-12-19: migration 0020 — matches has no created_by either
+
+- 0019's insert then failed on created_by: matches has NEITHER organization_id
+  nor created_by. All other written columns are proven (SAVED_MATCH_COLUMNS is
+  selected successfully by the fixtures pages; tournament_id everywhere).
+- 0020 = 0019 minus created_by in both functions. Permission checks keep using
+  tournaments.created_by (exists) and role_assignments (exercised already).
+- Known landmine: base-schema functions set_lineup / set_match_time (0009/0010)
+  read v_match.created_by at runtime — they will fail the same way when used;
+  fix on report.
