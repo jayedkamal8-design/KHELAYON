@@ -348,6 +348,11 @@ export function LiveConsole({
         </section>
       )}
 
+      {evPending && (
+        <p className="text-sm font-semibold text-ink-2" role="status">Saving match event…</p>
+      )}
+      <Msg state={evState} />
+
       {/* Control */}
       {live && !hasControl && (
         <section className="border border-line bg-surface p-5">
