@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/Button";
-import { Field, inputClass } from "@/components/dashboard/FormField";
+import { Field, selectClass } from "@/components/dashboard/FormField";
 import { ASSIGNABLE_STATUSES, STATUS_LABELS } from "@/lib/entryMeta";
 import { idleState, type ActionState } from "@/lib/formState";
 import { setPaymentOverride, updateEntryStatus } from "./actions";
@@ -42,7 +42,7 @@ export function StatusForm({
             id="status"
             name="status"
             defaultValue={status}
-            className={`${inputClass} sm:max-w-xs`}
+            className={`${selectClass} sm:max-w-xs`}
           >
             {ASSIGNABLE_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -87,7 +87,7 @@ export function OverrideForm({
             id="override"
             name="override"
             defaultValue={override ?? "none"}
-            className={`${inputClass} sm:max-w-xs`}
+            className={`${selectClass} sm:max-w-xs`}
           >
             <option value="none">No flag</option>
             <option value="waived">Fee waived</option>

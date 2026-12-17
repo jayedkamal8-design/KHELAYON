@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/Button";
-import { Field, inputClass, textareaClass } from "@/components/dashboard/FormField";
+import { Field, inputClass, textareaClass, selectClass } from "@/components/dashboard/FormField";
 import {
   emptyResultInput,
   idleResultState,
@@ -90,7 +90,7 @@ export function ResultForm({
           name="mode"
           value={v.mode}
           onChange={(e) => set("mode", e.target.value)}
-          className={`${inputClass} sm:max-w-xs`}
+          className={`${selectClass} sm:max-w-xs`}
         >
           <option value="played">The match was played</option>
           <option value="walkover">Walkover (one side did not play)</option>
@@ -104,7 +104,7 @@ export function ResultForm({
             name="walkoverWinner"
             value={v.walkoverWinner}
             onChange={(e) => set("walkoverWinner", e.target.value)}
-            className={`${inputClass} sm:max-w-xs`}
+            className={`${selectClass} sm:max-w-xs`}
           >
             <option value="">Choose...</option>
             <option value="home">{homeName}</option>
@@ -186,7 +186,7 @@ export function ResultForm({
               name="cricketOutcome"
               value={v.cricketOutcome}
               onChange={(e) => set("cricketOutcome", e.target.value)}
-              className={`${inputClass} sm:max-w-md`}
+              className={`${selectClass} sm:max-w-md`}
             >
               <option value="">Choose...</option>
               <option value="home_win">{homeName} won</option>
@@ -287,7 +287,7 @@ export function ResultForm({
                 name="retiredSide"
                 value={v.retiredSide}
                 onChange={(e) => set("retiredSide", e.target.value)}
-                className={`${inputClass} sm:max-w-xs`}
+                className={`${selectClass} sm:max-w-xs`}
               >
                 <option value="">Choose...</option>
                 <option value="home">{homeName}</option>

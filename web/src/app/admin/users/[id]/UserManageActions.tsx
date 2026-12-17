@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Button } from "@/components/Button";
-import { inputClass } from "@/components/dashboard/FormField";
+import { inputClass, selectClass } from "@/components/dashboard/FormField";
 import { idleState, type ActionState } from "@/lib/formState";
 import { grantSubscription, revokeSubscription, suspendUser } from "../../actions";
 
@@ -40,7 +40,7 @@ export function UserManageActions({
           <div className="flex flex-wrap gap-3">
             <label className="text-xs font-semibold text-muted">
               Plan
-              <select name="plan" className={inputClass + " mt-1 block"} defaultValue="organizer_pro">
+              <select name="plan" className={selectClass + " mt-1 block"} defaultValue="organizer_pro">
                 {plans.map((p) => (
                   <option key={p.code} value={p.code}>
                     {p.name}

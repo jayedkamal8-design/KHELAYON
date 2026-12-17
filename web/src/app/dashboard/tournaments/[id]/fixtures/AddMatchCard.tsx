@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Button } from "@/components/Button";
-import { Field, inputClass } from "@/components/dashboard/FormField";
+import { Field, inputClass, selectClass } from "@/components/dashboard/FormField";
 import { idleState, type ActionState } from "@/lib/formState";
 import { addCustomMatch } from "./actions";
 
@@ -47,7 +47,7 @@ export function AddMatchCard({
             name="home"
             value={home}
             onChange={(e) => setHome(e.target.value)}
-            className={`${inputClass} mt-1.5`}
+            className={`${selectClass} mt-1.5`}
           >
             <option value="">Choose…</option>
             {sorted.map((e) => (
@@ -63,7 +63,7 @@ export function AddMatchCard({
             name="away"
             value={away}
             onChange={(e) => setAway(e.target.value)}
-            className={`${inputClass} mt-1.5`}
+            className={`${selectClass} mt-1.5`}
           >
             <option value="">Choose…</option>
             {sorted.map((e) => (
@@ -93,7 +93,7 @@ export function AddMatchCard({
               id="cmGroup"
               name="group"
               defaultValue=""
-              className={`${inputClass} mt-1.5`}
+              className={`${selectClass} mt-1.5`}
             >
               <option value="">None</option>
               {LETTERS.map((l) => (

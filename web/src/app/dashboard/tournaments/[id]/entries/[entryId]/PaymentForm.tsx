@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/Button";
-import { Field, inputClass } from "@/components/dashboard/FormField";
+import { Field, inputClass, selectClass } from "@/components/dashboard/FormField";
 import { PAYMENT_METHODS } from "@/lib/entryMeta";
 import {
   validatePayment,
@@ -81,7 +81,7 @@ export function PaymentForm({
             name="kind"
             value={values.kind}
             onChange={(e) => set("kind", e.target.value)}
-            className={inputClass}
+            className={selectClass}
           >
             <option value="payment">Payment received</option>
             <option value="refund">Refund given</option>
@@ -104,7 +104,7 @@ export function PaymentForm({
             name="method"
             value={values.method}
             onChange={(e) => set("method", e.target.value)}
-            className={inputClass}
+            className={selectClass}
           >
             {PAYMENT_METHODS.map((m) => (
               <option key={m.value} value={m.value}>

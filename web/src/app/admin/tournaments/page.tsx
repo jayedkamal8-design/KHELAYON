@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Loading } from "@/components/Loading";
 import { Button } from "@/components/Button";
-import { inputClass } from "@/components/dashboard/FormField";
+import { inputClass, selectClass } from "@/components/dashboard/FormField";
 import { TournamentModeration } from "./TournamentModeration";
 
 type Row = {
@@ -189,7 +189,7 @@ export default async function AdminTournamentsPage({
         </label>
         <label className="text-xs font-semibold text-muted">
           Status
-          <select name="status" defaultValue={status} className={inputClass + " mt-1 block"}>
+          <select name="status" defaultValue={status} className={selectClass + " mt-1 block"}>
             <option value="">All</option>
             {STATUSES.map((s) => (
               <option key={s} value={s}>
