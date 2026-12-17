@@ -47,7 +47,7 @@ async function SettingsBody() {
             .
           </li>
           <li>
-            Per-plan storage limits: <code>plan_limits.storage_mb</code> (change in Supabase SQL editor);
+            Per-plan storage limits: <code>plans.limits.storage_mb</code> (change in Supabase SQL editor);
             usage is on{" "}
             <Link href="/admin/storage" className="underline">
               Storage usage

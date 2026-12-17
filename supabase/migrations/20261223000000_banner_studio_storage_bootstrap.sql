@@ -184,11 +184,20 @@ begin
   select jsonb_build_object(
     'total_bytes', coalesce(sum((metadata->>'size')::bigint), 0),
     'file_count', count(*),
-    'by_folder', coalesce((select jsonb_object_agg(f.folder, f.bytes)
-      from (select (storage.foldername(name))[1] as folder,
-                   sum((metadata->>'size')::bigint) as bytes
-              from storage.objects where bucket_id = 'media'
-             group by 1) f), '{}'::jsonb)
+    'banner_bytes', coalesce(sum((metadata->>'size')::bigint) filter (where name like '%/banner-%'), 0),
+    'banner_count', count(*) filter (where name like '%/banner-%'),
+    'thumb_bytes', coalesce(sum((metadata->>'size')::bigint) filter (where name like '%/thumb-%'), 0),
+    'thumb_count', count(*) filter (where name like '%/thumb-%'),
+    'org_logo_bytes', coalesce(sum((metadata->>'size')::bigint) filter (where (storage.foldername(name))[1] = 'orgs'), 0),
+    'org_logo_count', count(*) filter (where (storage.foldername(name))[1] = 'orgs'),
+    'avatar_bytes', coalesce(sum((metadata->>'size')::bigint) filter (where (storage.foldername(name))[1] = 'avatars'), 0),
+    'avatar_count', count(*) filter (where (storage.foldername(name))[1] = 'avatars'),
+    'other_media_bytes', coalesce(sum((metadata->>'size')::bigint) filter (
+      where name not like '%/banner-%' and name not like '%/thumb-%'
+        and (storage.foldername(name))[1] not in ('orgs', 'avatars')), 0),
+    'other_media_count', count(*) filter (
+      where name not like '%/banner-%' and name not like '%/thumb-%'
+        and (storage.foldername(name))[1] not in ('orgs', 'avatars'))
   ) into v
   from storage.objects where bucket_id = 'media';
   return v;
@@ -204,7 +213,7 @@ grant execute on function public.admin_storage_stats() to authenticated;
 
 create or replace function public.admin_organizations(p_query text default '', p_limit int default 30, p_offset int default 0)
 returns table (
-  id uuid,
+  organization_id uuid,
   name text,
   type text,
   created_at timestamptz,
@@ -398,14 +407,14 @@ begin
   end if;
   return query
   select s.id,
-         s.owner_kind,
+         case when s.owner_organization_id is not null then 'organization' else 'user' end,
          s.owner_user_id,
          s.owner_organization_id,
          case
-           when s.owner_kind = 'organization' then coalesce(o.name, '')
+           when s.owner_organization_id is not null then coalesce(o.name, '')
            else coalesce(pr.display_name, u.email::text, '')
          end as owner_label,
-         s.plan, s.status, s.current_period_end, s.created_at
+         s.plan_code, s.status, s.ends_at, s.created_at
     from public.subscriptions s
     left join public.organizations o on o.id = s.owner_organization_id
     left join auth.users u on u.id = s.owner_user_id
@@ -489,8 +498,8 @@ begin
   else
     raise exception 'Bad kind';
   end if;
-  insert into public.audit_logs(actor_id, action, entity_type, entity_id, details)
-  values (auth.uid(), 'admin.report_' || p_status, p_kind, p_report_id, jsonb_build_object('status', p_status));
+  insert into public.audit_logs(actor_id, action, entity_type, entity_id, details, created_at)
+  values (auth.uid(), 'admin.report_' || p_status, p_kind, p_report_id, jsonb_build_object('status', p_status), now());
 end;
 $$;
 

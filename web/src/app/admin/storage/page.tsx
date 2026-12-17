@@ -9,14 +9,14 @@ type StorageStat = {
   file_count: number;
   banner_bytes: number;
   banner_count: number;
-  logo_bytes: number;
-  logo_count: number;
-  media_bytes: number;
-  media_count: number;
+  thumb_bytes: number;
+  thumb_count: number;
+  org_logo_bytes: number;
+  org_logo_count: number;
   avatar_bytes: number;
   avatar_count: number;
-  team_logo_bytes: number;
-  team_logo_count: number;
+  other_media_bytes: number;
+  other_media_count: number;
 };
 
 function mb(bytes: number): string {
@@ -26,23 +26,19 @@ function mb(bytes: number): string {
 async function StorageStats() {
   await requireAdmin();
   const supabase = await createClient();
-  const [{ data: stats, error }, { data: plans }, { data: limits }] = await Promise.all([
+  const [{ data: stats, error }, { data: plans }] = await Promise.all([
     supabase.rpc("admin_storage_stats"),
-    supabase.from("plans").select("id, name, display_name").order("name"),
-    // plan_limits carries the storage cap per plan
-    supabase.from("plan_limits").select("*"),
+    supabase.from("plans").select("code, name, limits").order("code"),
   ]);
   if (error || !stats) throw new Error("Could not load storage stats");
   const s = (Array.isArray(stats) ? stats[0] : stats) as StorageStat;
-  type LimitRow = Record<string, unknown> & { plan_id?: string; plan?: string; storage_mb?: number };
-  const limitRows = (limits ?? []) as LimitRow[];
 
   const rows: { label: string; bytes: number; count: number }[] = [
     { label: "Banners", bytes: s.banner_bytes, count: s.banner_count },
-    { label: "Team logos", bytes: s.team_logo_bytes, count: s.team_logo_count },
-    { label: "Organizer logos", bytes: s.logo_bytes, count: s.logo_count },
-    { label: "Media gallery", bytes: s.media_bytes, count: s.media_count },
+    { label: "Card thumbnails", bytes: s.thumb_bytes, count: s.thumb_count },
+    { label: "Organization logos", bytes: s.org_logo_bytes, count: s.org_logo_count },
     { label: "Avatars", bytes: s.avatar_bytes, count: s.avatar_count },
+    { label: "Other tournament media", bytes: s.other_media_bytes, count: s.other_media_count },
   ];
 
   return (
@@ -81,7 +77,7 @@ async function StorageStats() {
         <h2 className="font-display text-lg font-black uppercase tracking-wide">Per-plan storage limits</h2>
         <p className="mt-2 text-sm text-muted">
           Uploads are refused server-side when a workspace&apos;s files exceed its plan limit
-          (<code>assert_storage_quota</code> against <code>plan_limits.storage_mb</code>).
+          (<code>assert_storage_quota</code> against <code>plans.limits.storage_mb</code>).
         </p>
         <table className="mt-4 w-full text-sm">
           <thead>
@@ -92,14 +88,12 @@ async function StorageStats() {
           </thead>
           <tbody>
             {(plans ?? []).map((p) => {
-              const row = limitRows.find(
-                (l) => l.plan_id === p.id || l.plan === p.name
-              );
+              const mb = (p.limits as { storage_mb?: number } | null)?.storage_mb;
               return (
-                <tr key={p.name} className="border-b border-line last:border-0">
-                  <td className="px-3 py-2 font-semibold">{p.display_name}</td>
+                <tr key={p.code} className="border-b border-line last:border-0">
+                  <td className="px-3 py-2 font-semibold">{p.name}</td>
                   <td className="px-3 py-2 text-right">
-                    {typeof row?.storage_mb === "number" ? `${row.storage_mb} MB` : "—"}
+                    {typeof mb === "number" ? `${mb} MB` : "—"}
                   </td>
                 </tr>
               );
@@ -129,7 +123,7 @@ async function StorageStats() {
           </li>
           <li>
             If total usage approaches the project allowance, raise plan prices or lower
-            <code>plan_limits.storage_mb</code> before adding capacity — that is a billing decision.
+            <code>plans.limits.storage_mb</code> before adding capacity — that is a billing decision.
           </li>
         </ul>
       </div>
