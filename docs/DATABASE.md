@@ -158,7 +158,7 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - `public_fixtures()` returns names only, for published tournaments only.
 - The fixture generator (round robin, optional double; single elimination with byes) is pure code and is tested offline. The same draw number always gives the same fixtures.
 
-## 11e. Results (migration 0007; DRAFT, NOT YET RUN)
+## 11e. Results (migration 0007; RUN on TEST)
 
 - `match_results`: outcome (home_win, away_win, draw, tie, no_result), how it was decided (normal, extra time, penalties, walkover, retirement), scores, details (badminton games, penalties, cricket runs and margin), notes, who entered and confirmed it.
 - Lifecycle: scheduled, then awaiting_confirmation, then completed. Scorekeepers, owners and managers can enter a result; only the owner or manager can confirm, reject or reopen. Nothing is final because a score was typed.
@@ -166,7 +166,7 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - Standings are never stored: they are calculated from confirmed results in code. `public_results()` returns confirmed results of published tournaments, names only, without notes.
 - Not yet: cricket net run rate, detailed ball-by-ball or rally-by-rally scoring, per-tournament tie-breaker settings.
 
-## 11f. Squads, live football scoring, man of the match (migration 0008; DRAFT, NOT YET RUN)
+## 11f. Squads, live football scoring, man of the match (migration 0008; RUN on TEST)
 
 - `team_members` (squads): players belong to a team, have an optional shirt number, and are never deleted, only made inactive. Two active players cannot share a shirt number.
 - `match_events`: an append-only record of what happened (period changes, goals, own goals, cards, substitutions, shootout kicks). Undo voids an event; nothing is deleted. The score is always calculated from the events, never typed in.
@@ -188,7 +188,7 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - `public_live_match()` additionally returns `settings` (matchMinutes, extraTimeMinutes, playersPerSide) and `result` (null until the result is confirmed; then outcome, decidedBy, homeScore, awayScore). Still names only: no phone or email anywhere in the payload.
 - Not yet: tap-based scoring UI, scorer names and goal/card animations on the scoreboard, share link and notifications (batch G web work); cricket and badminton scoring.
 
-## 11h. Match schedule — kick-off times (migration 0010; DRAFT, NOT YET RUN)
+## 11h. Match schedule — kick-off times (migration 0010; RUN on TEST)
 
 - `matches.scheduled_at` (timestamptz): the kick-off time shown in the schedule; null = not set yet. The column is added with `if not exists`, so it is safe even if the original design's time column already exists.
 - `set_match_time(match, when)`: sets one match's kick-off. Only matches still `scheduled`; permission = any assigned role on the tournament/organization or the tournament creator. Audited as `match.time_set`.
@@ -196,7 +196,7 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - App: the fixture creation form has an optional "kick-off of the first match + minutes between matches" (Bangladesh time, Asia/Dhaka); the fixtures list shows each match's time; each match page can display and edit its own time.
 - Display convention: all kick-off times are formatted in Asia/Dhaka; the datetime-local input is interpreted as Bangladesh time (+06:00, no DST).
 
-## 11i. Group stage — groups with qualifiers (migration 0011; DRAFT, NOT YET RUN)
+## 11i. Group stage — groups with qualifiers (migration 0011; RUN on TEST)
 
 - `tournaments.group_count` (2–8, null unless format = groups) and `tournaments.qualify_per_group` (1 or 2): how many teams from each group reach the knockout.
 - `matches.group_label` ('A'…'H') marks group-stage matches; `matches.home_qualifier` / `away_qualifier` ('A1' = winner of Group A, 'A2' = runner-up) mark the knockout slots that are fed by a group position instead of a match.
@@ -204,30 +204,39 @@ Tables: `participants` (people), `teams`, `entries` (one registration in one tou
 - App flow: fixtures are generated with group matchdays + a knockout over qualifier codes; once every group match has a confirmed result the organizer presses "Fill the knockout from the group tables", which computes each group table with the same tie-breakers as the standings page and writes the top N into the slots.
 - Standings: one table per group, fed only by `group_label` matches; the knockout is shown in the fixtures.
 
-## 11j. Allow the 'groups' format (migration 0012; DRAFT, NOT YET RUN)
+## 11j. Allow the 'groups' format (migration 0012; RUN on TEST)
 
 - `tournaments.format` was created with a check allowing only `single_elimination` and `round_robin`, so creating a group-stage tournament failed with a check violation (the app showed "The tournament could not be saved. Please try again").
 - Migration 0012 drops that whitelist (by constraint name first, then any check constraint on the table whose definition mentions the old values) and re-adds `tournaments_format_check` with `('single_elimination', 'round_robin', 'groups')`.
 - Safe to re-run: drops are guarded, the final `add constraint` runs once per database.
 
-## 11k. Grants for the group settings columns (migration 0013; DRAFT, NOT YET RUN)
+## 11k. Grants for the group settings columns (migration 0013; RUN on TEST)
 
 - The base schema grants SELECT/UPDATE on `tournaments` **column by column** (migration 0009 added explicit grants for `match_minutes`, `extra_time_minutes`, `players_per_side` for the same reason).
 - Migration 0011 added `group_count`/`qualify_per_group` without grants → the edit page loads (its SELECT is allowed) but saving fails with the generic permission message because the UPDATE sets ungranted columns.
 - Migration 0013: `grant select/update (group_count, qualify_per_group) on public.tournaments to authenticated`.
 - Rule for future columns on `tournaments`: **always add an explicit select/update grant.**
 
-## 11l. create_group_fixtures() — fixture creation for the group stage (migration 0014; DRAFT, NOT YET RUN)
+## 11l. create_group_fixtures() — fixture creation for the group stage (migration 0014; RUN on TEST)
 
 - `create_fixtures()` (source not in this repo) rejects the group-stage payload: knockout slots have no entries and no sources until the groups finish, and it may whitelist formats. Migration 0014 adds `create_group_fixtures(p_tournament, p_matches jsonb)` with the same validations (assigned role or creator; refuses existing fixtures; every non-null entry must be approved and belong to the tournament), inserting `group_label` / `home_qualifier` / `away_qualifier` inline and resolving `home_source_round`/`home_source_match_no` references to ids in a second pass. Audited as `fixtures.create`.
 - The app routes format `groups` to this function; `set_match_slots()` (0011) remains the tool for advancing qualifiers into the knockout.
 - Rule: group-stage fixture creation never touches `create_fixtures()`.
 
-## 11m. Custom fixtures — organizer groups + manual matches (migration 0015; DRAFT, NOT YET RUN)
+## 11m. Custom fixtures — organizer groups + manual matches (migration 0015; RUN on TEST)
 
 - `tournaments.custom_groups` (jsonb): `{ entryId: "A" }` — the organizer's own group assignment for format `groups`; null = automatic draw. **Explicit select/update grants included** (column-grant rule from 0013).
 - `add_custom_match(p_tournament, p_home, p_away, p_label, p_group)`: inserts one scheduled match; both entries must be approved and belong to the tournament; a repeated `round_label` joins that round (match_no + 1), otherwise a new round starts; optional group letter (uppercased); audited `match.custom_add`.
 - The fixtures page shows a **Custom Groups card** (drives preview + creation) and an **Add Match card** (both branches); `create_fixtures()` is still never used for groups — `create_group_fixtures()` (0014) handles generation, `add_custom_match()` handles hand-made rows.
+
+## 11n. Organizer profile, organization branding, tournament branding (migration 0012 in the 0012+ numbering: `20261219000012_organizer_profile_branding.sql`; DRAFT, NOT YET RUN)
+
+- `profiles` gains: `avatar_url`, `bio` (max 500), `location`, `contact_email`, `contact_phone`, `contact_visibility` (`private` default / `public`), `facebook_url`, `instagram_url`, `youtube_url`, `website_url`.
+- `organizations` gains `logo_url`, `location`, `description`; `tournaments` gains `banner_url`, `logo_url` (tournament banner UI comes later).
+- One public `media` storage bucket: public read, writes only into the caller's own folder (`avatars/{uid}`, `orgs/{uid}`, `tournaments/{uid}`), 2 MB JPG/PNG/WebP enforced in the app.
+- `public_organizer(org_id)` (security definer): the ONLY public read of profiles/organizations — returns safe fields for organizations owning at least one PUBLISHED tournament; contact details only when `contact_visibility = 'public'`. The public hub calls it tolerantly, so pages keep working before this migration runs.
+- New grants are table-level `select, update` to `authenticated` (the base schema grants column-by-column — the 0013 lesson); RLS still limits rows to their owner.
+- App: Settings → Organizer profile (full form + avatar) and workspace branding (logo, location, about), public page `/org/[id]`, organizer card on `/t/[slug]`.
 
 ## 11a. Next step
 

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { ListSkeleton } from "@/components/Skeleton";
 import { ShareButton } from "@/components/ShareButton";
 import { StandingsView } from "@/components/StandingsView";
 import { resultText } from "@/lib/resultDisplay";
@@ -28,13 +30,25 @@ const SECTIONS = [
   { seg: "live", label: "Live", hint: "Matches in progress" },
 ] as const;
 
-export default async function PublicOverviewPage({
+export default function PublicOverviewPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-6xl px-5 py-12"><ListSkeleton rows={6} /></div>}>
+      <OverviewContent params={params} />
+    </Suspense>
+  );
+}
+
+async function OverviewContent({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { t, fixtures, results, live, upcoming, standingTables } =
+  const { t, organizer, fixtures, results, live, upcoming, standingTables } =
     await loadPublicTournament(slug);
 
   const recentResults = results.slice(-5).reverse();
@@ -50,6 +64,40 @@ export default async function PublicOverviewPage({
         )}
         <ShareButton title={t.name} />
       </div>
+
+      {organizer && (
+        <Link
+          href={`/org/${organizer.org_id}`}
+          className="mt-6 flex items-center gap-4 border border-line bg-surface p-4 transition hover:bg-canvas"
+        >
+          {organizer.org_logo_url || organizer.organizer_avatar_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={organizer.org_logo_url ?? organizer.organizer_avatar_url ?? ""}
+              alt=""
+              className="h-12 w-12 border border-line object-cover"
+            />
+          ) : (
+            <span
+              aria-hidden
+              className="flex h-12 w-12 items-center justify-center bg-ink font-display text-lg font-black text-white"
+            >
+              {organizer.org_name.charAt(0).toUpperCase()}
+            </span>
+          )}
+          <span className="min-w-0">
+            <span className="block text-[11px] font-bold uppercase tracking-widest text-muted">
+              Organizer{organizer.org_location ? ` · ${organizer.org_location}` : ""}
+            </span>
+            <span className="block truncate font-semibold">
+              {organizer.org_name}
+            </span>
+          </span>
+          <span className="ml-auto shrink-0 text-sm font-semibold underline">
+            View organizer
+          </span>
+        </Link>
+      )}
 
       <h2 className="mt-10 text-xs font-semibold uppercase tracking-widest text-muted">
         Tournament details

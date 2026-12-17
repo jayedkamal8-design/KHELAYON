@@ -42,6 +42,23 @@ export type StandingTable = {
   rows: ReturnType<typeof computeStandings>;
 };
 
+export type PublicOrganizer = {
+  org_id: string;
+  org_name: string;
+  org_logo_url: string | null;
+  org_location: string | null;
+  org_description: string | null;
+  organizer_name: string;
+  organizer_avatar_url: string | null;
+  organizer_bio: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  facebook_url: string | null;
+  instagram_url: string | null;
+  youtube_url: string | null;
+  website_url: string | null;
+};
+
 export type PublicTournamentData = Awaited<
   ReturnType<typeof loadPublicTournament>
 >;
@@ -65,6 +82,17 @@ export const loadPublicTournament = cache(async (slug: string) => {
   if (!data) notFound();
   const t = data as unknown as Tournament;
   const sport = sportInfo(t.sport);
+
+  // Tolerant: until migration 0012 has run, the RPC does not exist — the
+  // public hub must keep working without the organizer block.
+  let organizer: PublicOrganizer | null = null;
+  const { data: organizerData, error: organizerError } = await supabase.rpc(
+    "public_organizer",
+    { p_org_id: t.organization_id }
+  );
+  if (!organizerError) {
+    organizer = ((organizerData ?? [])[0] ?? null) as PublicOrganizer | null;
+  }
 
   const { data: fixtureData } = await supabase.rpc("public_fixtures", {
     p_slug: slug,
@@ -152,6 +180,7 @@ export const loadPublicTournament = cache(async (slug: string) => {
   return {
     t,
     sport,
+    organizer,
     fixtures,
     results,
     live,

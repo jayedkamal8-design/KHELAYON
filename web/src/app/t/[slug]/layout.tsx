@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PublicNav } from "@/components/PublicNav";
@@ -33,32 +34,42 @@ export default async function PublicTournamentLayout({
   params,
   children,
 }: Params & { children: React.ReactNode }) {
+  return (
+    <>
+      <SiteHeader />
+      <main>
+        <Suspense fallback={<div className="h-44 bg-night" aria-hidden />}>
+          <PublicHero params={params} />
+        </Suspense>
+        {children}
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
+
+async function PublicHero({ params }: Params) {
   const { slug } = await params;
   const { t, sport } = await loadPublicTournament(slug);
 
   return (
     <>
-      <SiteHeader />
-      <main>
-        <section className="bg-night text-white">
-          <div className="mx-auto max-w-6xl px-5 py-10 lg:py-14">
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/70">
-              <span
-                aria-hidden
-                className={`h-2.5 w-2.5 ${sport?.dot ?? "bg-muted"}`}
-              />
-              {sport?.label ?? t.sport} ·{" "}
-              {formatInfo(t.format)?.label ?? t.format}
-            </p>
-            <h1 className="mt-3 font-display text-4xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl">
-              {t.name}
-            </h1>
-          </div>
-        </section>
-        <PublicNav slug={slug} />
-        {children}
-      </main>
-      <SiteFooter />
+      <section className="bg-night text-white">
+        <div className="mx-auto max-w-6xl px-5 py-10 lg:py-14">
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/70">
+            <span
+              aria-hidden
+              className={`h-2.5 w-2.5 ${sport?.dot ?? "bg-muted"}`}
+            />
+            {sport?.label ?? t.sport} ·{" "}
+            {formatInfo(t.format)?.label ?? t.format}
+          </p>
+          <h1 className="mt-3 font-display text-4xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl">
+            {t.name}
+          </h1>
+        </div>
+      </section>
+      <PublicNav slug={slug} />
     </>
   );
 }

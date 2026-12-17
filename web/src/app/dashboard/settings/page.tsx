@@ -2,8 +2,15 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaces } from "@/lib/tournaments";
-import { ProfileForm, WorkspaceForm } from "./SettingsForms";
+import {
+  ProfileForm,
+  WorkspaceForm,
+  type OrganizerProfileInitial,
+} from "./SettingsForms";
 import { Loading } from "@/components/Loading";
+
+const PROFILE_COLUMNS =
+  "display_name, avatar_url, bio, location, contact_email, contact_phone, contact_visibility, facebook_url, instagram_url, youtube_url, website_url";
 
 async function SettingsContent() {
   const supabase = await createClient();
@@ -14,10 +21,24 @@ async function SettingsContent() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name")
+    .select(PROFILE_COLUMNS)
     .eq("id", user.id)
     .maybeSingle();
   const workspaces = await getWorkspaces(supabase);
+
+  const initial: OrganizerProfileInitial = {
+    displayName: profile?.display_name ?? "",
+    avatarUrl: profile?.avatar_url ?? null,
+    bio: profile?.bio ?? null,
+    location: profile?.location ?? null,
+    contactEmail: profile?.contact_email ?? null,
+    contactPhone: profile?.contact_phone ?? null,
+    contactVisibility: profile?.contact_visibility ?? "private",
+    facebookUrl: profile?.facebook_url ?? null,
+    instagramUrl: profile?.instagram_url ?? null,
+    youtubeUrl: profile?.youtube_url ?? null,
+    websiteUrl: profile?.website_url ?? null,
+  };
 
   return (
     <div className="space-y-12">
@@ -32,9 +53,13 @@ async function SettingsContent() {
 
       <section aria-labelledby="profile" className="space-y-3">
         <h2 id="profile" className="text-xs font-semibold uppercase tracking-widest text-muted">
-          Profile
+          Organizer profile
         </h2>
-        <ProfileForm initialName={profile?.display_name ?? ""} />
+        <p className="max-w-2xl text-sm text-muted">
+          This is what players see on your public organizer page. Your contact
+          details stay private unless you publish them.
+        </p>
+        <ProfileForm initial={initial} />
       </section>
 
       <section aria-labelledby="workspaces" className="space-y-6">
@@ -50,6 +75,9 @@ async function SettingsContent() {
             id={w.id}
             initialName={w.name}
             kind={w.type === "personal" ? "personal" : "organization"}
+            initialLocation={w.location ?? null}
+            initialDescription={w.description ?? null}
+            initialLogo={w.logo_url ?? null}
           />
         ))}
       </section>
