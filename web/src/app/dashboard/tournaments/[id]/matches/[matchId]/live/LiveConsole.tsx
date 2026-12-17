@@ -182,7 +182,8 @@ export function LiveConsole({
     fd.set("minute", String(clock));
     fd.set("player", playerId);
     fd.set("assist", "");
-    setQuickSide(null);
+    // Keep the player picker open until the server confirms the event.
+    // If saving fails, the scorer can correct the issue and retry.
     evAction(fd);
   }
 
@@ -204,10 +205,12 @@ export function LiveConsole({
     return () => clearInterval(id);
   }, [offset]);
   useEffect(() => {
-    if (!live) return;
+    // The active scorer receives fresh server data after each saved action.
+    // Poll only read-only viewers; polling the scorer can interrupt quick actions.
+    if (!live || hasControl) return;
     const id = setInterval(() => router.refresh(), 5000);
     return () => clearInterval(id);
-  }, [router, live]);
+  }, [router, live, hasControl]);
   // Heartbeat: keeps your control of the match alive.
   useEffect(() => {
     if (!hasControl || !live) return;
@@ -218,7 +221,10 @@ export function LiveConsole({
   }, [hasControl, live, matchId]);
   // After a successful event, let the minute follow the clock again.
   useEffect(() => {
-    if (evState.ok) setMinuteEdited(false);
+    if (evState.ok) {
+      setMinuteEdited(false);
+      setQuickSide(null);
+    }
   }, [evState]);
 
   const hidden = (
@@ -341,6 +347,11 @@ export function LiveConsole({
           </button>
         </section>
       )}
+
+      {evPending && (
+        <p className="text-sm font-semibold text-ink-2" role="status">Saving match event…</p>
+      )}
+      <Msg state={evState} />
 
       {/* Control */}
       {live && !hasControl && (
