@@ -211,7 +211,10 @@ baseline, `next build` exit 0, smoke 200s on /explore, /admin-setup, /admin/*.
 | 11 | Admin routes server-enforced | Non-admin requests `/admin/users`, `/admin/storage`, RPCs | Redirected; RPCs raise "Not allowed" |
 | 12 | Storage policies | User A tries to upload to `tournaments/{B}/…` | Insert refused by storage policy (and quota refused when over plan limit) |
 
-**Status (2026-12-14):** gates green (tsc 0; eslint = 9 pre-existing react-hooks + 3 pre-existing
-SiteFooter link errors, none from this work; `next build` exit 0; smoke 200s). The functional
-matrix is **pending**: the founder runs migration `20261223000000` on TEST first and walks the
-12 checks. Do not merge or deploy before that.
+**Status:** gates green (tsc 0; eslint = 9 pre-existing react-hooks + 3 pre-existing
+SiteFooter link errors, none from this work; `next build` exit 0; smoke 200s).
+**Migrations: APPLIED on TEST (reported by the founder)** — all five run in order
+(`20261220000000` → `20261221000000` → `20261221000001` → `20261222000000` → `20261223000000`);
+the verification query returned banner_columns=2, report_tables=2, functions=11, plan_rows=4,
+promo_rows=1, bootstrap={"bootstrap_open": true, "admin_count": 0} — every expectation matched.
+The 12-check functional matrix is **still pending**; walk it before any merge or deploy.
