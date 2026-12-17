@@ -2,7 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { Button } from "@/components/Button";
-import { inputClass, textareaClass } from "@/components/dashboard/FormField";
+import { textareaClass, selectClass } from "@/components/dashboard/FormField";
 import { INITIAL_STATUSES, STATUS_LABELS } from "@/lib/entryMeta";
 import {
   BULK_FIELDS,
@@ -69,7 +69,7 @@ export function BulkPasteForm({
             name="status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className={`${inputClass} mt-1.5`}
+            className={`${selectClass} mt-1.5`}
           >
             {INITIAL_STATUSES.map((s) => (
               <option key={s} value={s}>

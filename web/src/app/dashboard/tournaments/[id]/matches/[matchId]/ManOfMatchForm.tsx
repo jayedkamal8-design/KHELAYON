@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/Button";
-import { Field, inputClass } from "@/components/dashboard/FormField";
+import { Field, selectClass } from "@/components/dashboard/FormField";
 import { idleState, type ActionState } from "@/lib/formState";
 import { chooseManOfMatch } from "./live/actions";
 
@@ -37,7 +37,7 @@ export function ManOfMatchForm({
               id="motmPlayer"
               name="playerId"
               defaultValue={current ?? ""}
-              className={`${inputClass} sm:max-w-sm`}
+              className={`${selectClass} sm:max-w-sm`}
             >
               <option value="">Not chosen</option>
               {players.map((p) => (

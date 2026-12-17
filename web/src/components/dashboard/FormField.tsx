@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 
 export const inputClass =
   "h-11 w-full rounded-sm border border-line bg-surface px-3 text-base text-ink placeholder:text-muted focus:border-ink";
+// Dropdowns need the same field chrome plus the kh-select native-widget
+// pinning from globals.css (visible arrow, readable option list).
+export const selectClass = inputClass + " kh-select";
 export const textareaClass =
   "w-full rounded-sm border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted focus:border-ink";
 

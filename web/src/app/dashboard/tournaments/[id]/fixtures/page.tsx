@@ -26,7 +26,7 @@ import { CreateFixturesForm, ResetFixtures } from "./FixtureControls";
 import { AdvanceQualifiers } from "./AdvanceQualifiers";
 import { AddMatchCard } from "./AddMatchCard";
 import { CustomGroupsCard } from "./CustomGroupsCard";
-import { inputClass } from "@/components/dashboard/FormField";
+import { inputClass, selectClass } from "@/components/dashboard/FormField";
 import { Loading } from "@/components/Loading";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -264,7 +264,7 @@ async function FixturesLoader({
         <form method="get" className="mt-4 flex flex-wrap items-end gap-4">
           <label className="text-sm font-semibold">
             Seeding
-            <select name="mode" defaultValue={mode} className={`${inputClass} mt-1.5`}>
+            <select name="mode" defaultValue={mode} className={`${selectClass} mt-1.5`}>
               <option value="random">Random draw</option>
               <option value="entered">Order entered (first entry = top seed)</option>
             </select>

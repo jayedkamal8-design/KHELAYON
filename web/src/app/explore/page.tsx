@@ -157,7 +157,7 @@ async function ExploreResults({ searchParams }: { searchParams: Promise<Search> 
         </label>
         <label className="block text-xs font-bold uppercase tracking-widest text-muted">
           Sport
-          <select name="sport" defaultValue={sport} className="mt-2 block min-h-11 w-full border border-line bg-canvas px-3 text-sm font-normal text-ink">
+          <select name="sport" defaultValue={sport} className="kh-select mt-2 block min-h-11 w-full border border-line bg-canvas px-3 text-sm font-normal text-ink">
             <option value="">All sports</option>
             <option value="football">Football</option>
             <option value="cricket">Cricket</option>
@@ -166,7 +166,7 @@ async function ExploreResults({ searchParams }: { searchParams: Promise<Search> 
         </label>
         <label className="block text-xs font-bold uppercase tracking-widest text-muted">
           Entry fee
-          <select name="fee" defaultValue={fee} className="mt-2 block min-h-11 w-full border border-line bg-canvas px-3 text-sm font-normal text-ink">
+          <select name="fee" defaultValue={fee} className="kh-select mt-2 block min-h-11 w-full border border-line bg-canvas px-3 text-sm font-normal text-ink">
             <option value="">Any fee</option>
             <option value="free">Free</option>
             <option value="paid">Paid</option>

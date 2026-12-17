@@ -2,7 +2,7 @@
 
 import { useTransition, useState } from "react";
 import { Button } from "@/components/Button";
-import { inputClass } from "@/components/dashboard/FormField";
+import { inputClass, selectClass } from "@/components/dashboard/FormField";
 import {
   ACCENT_PRESETS,
   DEFAULT_BANNER_CONFIG,
@@ -246,7 +246,7 @@ export function BannerStudio({
               <select
                 value={config.textPosition}
                 onChange={(e) => set("textPosition", e.target.value as BannerConfig["textPosition"])}
-                className={inputClass + " mt-1 block"}
+                className={selectClass + " mt-1 block"}
               >
                 <option value="bottom-left">Bottom left</option>
                 <option value="bottom-center">Bottom center</option>

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/Button";
-import { Field, inputClass } from "@/components/dashboard/FormField";
+import { Field, inputClass, selectClass } from "@/components/dashboard/FormField";
 import { idleState, type ActionState } from "@/lib/formState";
 import { renameWorkspace, updateOrganizerProfile } from "./actions";
 
@@ -146,7 +146,7 @@ export function ProfileForm({ initial }: { initial: OrganizerProfileInitial }) {
             id="contactVisibility"
             name="contactVisibility"
             defaultValue={initial.contactVisibility === "public" ? "public" : "private"}
-            className={inputClass}
+            className={selectClass}
           >
             <option value="private">Only me — never shown publicly</option>
             <option value="public">Public — shown on my organizer page</option>

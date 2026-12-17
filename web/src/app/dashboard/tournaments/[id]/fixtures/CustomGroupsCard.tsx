@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { Button } from "@/components/Button";
-import { inputClass } from "@/components/dashboard/FormField";
+import { selectClass } from "@/components/dashboard/FormField";
 import { idleState, type ActionState } from "@/lib/formState";
 import { saveCustomGroups } from "./actions";
 
@@ -58,7 +58,7 @@ export function CustomGroupsCard({
               onChange={(ev) =>
                 setAssignment((prev) => ({ ...prev, [e.id]: ev.target.value }))
               }
-              className={`${inputClass} w-20 shrink-0`}
+              className={`${selectClass} w-20 shrink-0`}
             >
               <option value="">—</option>
               {LETTERS.map((l) => (

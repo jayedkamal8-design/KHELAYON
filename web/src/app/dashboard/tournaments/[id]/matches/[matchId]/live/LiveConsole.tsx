@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
-import { inputClass } from "@/components/dashboard/FormField";
+import { inputClass, selectClass } from "@/components/dashboard/FormField";
 import { idleState, type ActionState } from "@/lib/formState";
 import {
   clockLabel,
@@ -568,7 +568,7 @@ export function LiveConsole({
                   {kind !== "kick" && (
                     <label className="text-sm font-semibold">
                       {kind === "sub" ? "Player coming on" : kind === "goal" ? "Scorer" : "Player"}
-                      <select name="player" defaultValue="" className={`${inputClass} mt-1.5`}>
+                      <select name="player" defaultValue="" className={`${selectClass} mt-1.5`}>
                         <option value="">{kind === "goal" ? "Unknown" : "Choose..."}</option>
                         {sidePlayers.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -583,7 +583,7 @@ export function LiveConsole({
                   {kind === "goal" && (
                     <label className="text-sm font-semibold">
                       Assist (optional)
-                      <select name="assist" defaultValue="" className={`${inputClass} mt-1.5`}>
+                      <select name="assist" defaultValue="" className={`${selectClass} mt-1.5`}>
                         <option value="">None</option>
                         {sidePlayers.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -598,7 +598,7 @@ export function LiveConsole({
                   {kind === "sub" && (
                     <label className="text-sm font-semibold">
                       Player going off
-                      <select name="other" defaultValue="" className={`${inputClass} mt-1.5`}>
+                      <select name="other" defaultValue="" className={`${selectClass} mt-1.5`}>
                         <option value="">Choose...</option>
                         {sidePlayers.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -613,7 +613,7 @@ export function LiveConsole({
                   {kind === "kick" && (
                     <label className="text-sm font-semibold">
                       Result
-                      <select name="scored" defaultValue="yes" className={`${inputClass} mt-1.5`}>
+                      <select name="scored" defaultValue="yes" className={`${selectClass} mt-1.5`}>
                         <option value="yes">Scored</option>
                         <option value="no">Missed or saved</option>
                       </select>

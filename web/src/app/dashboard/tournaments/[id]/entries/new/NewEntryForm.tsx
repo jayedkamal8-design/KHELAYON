@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/Button";
-import { Field, inputClass, textareaClass } from "@/components/dashboard/FormField";
+import { Field, inputClass, textareaClass, selectClass } from "@/components/dashboard/FormField";
 import { addEntry } from "./actions";
 import { INITIAL_STATUSES, STATUS_LABELS } from "@/lib/entryMeta";
 import {
@@ -170,7 +170,7 @@ export function NewEntryForm({
             name="status"
             value={values.status}
             onChange={(e) => set("status", e.target.value)}
-            className={inputClass}
+            className={selectClass}
           >
             {INITIAL_STATUSES.map((s) => (
               <option key={s} value={s}>
