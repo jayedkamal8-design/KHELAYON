@@ -9,14 +9,26 @@ const GROUPS: { label: string; items: { href: string; label: string; exact?: boo
     items: [
       { href: "/admin", label: "Overview", exact: true },
       { href: "/admin/users", label: "Users" },
+      { href: "/admin/users?role=organizer", label: "Organizers" },
+      { href: "/admin/users?role=player", label: "Players" },
+      { href: "/admin/organizations", label: "Organizations" },
       { href: "/admin/tournaments", label: "Tournaments" },
     ],
   },
   {
     label: "Commerce",
     items: [
+      { href: "/admin/subscriptions", label: "Subscriptions" },
       { href: "/admin/pricing", label: "Pricing & plans" },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [
+      { href: "/admin/storage", label: "Storage usage" },
+      { href: "/admin/reports", label: "Reports & moderation" },
       { href: "/admin/activity", label: "Activity log" },
+      { href: "/admin/settings", label: "Platform settings" },
     ],
   },
 ];

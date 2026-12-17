@@ -88,7 +88,9 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         )}
       </p>
 
-      <TournamentBanner url={t.banner_url} name={t.name} />
+      <TournamentBanner
+        t={{ ...t, organizerName: workspaces.find((w) => w.id === t.organization_id)?.name ?? null }}
+      />
 
       {t.description && (
         <p className="max-w-2xl whitespace-pre-line text-ink-2">{t.description}</p>

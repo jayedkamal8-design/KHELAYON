@@ -9,7 +9,7 @@ import {
   type FormValues,
 } from "@/lib/tournamentValidation";
 import { assertEntitled } from "@/lib/entitlements";
-import { isOwnBannerUrl } from "@/lib/bannerUrl";
+import { isBannerUrlFor } from "@/lib/bannerUrl";
 
 function text(formData: FormData, key: string): string {
   const v = formData.get(key);
@@ -62,11 +62,25 @@ export async function createTournament(
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  // The banner was uploaded by BannerUpload into this user's own media
-  // folder; reject anything else.
+  // Banner Studio: staged uploads live in the caller's own media folder
+  // until the tournament exists; anything else is rejected.
   const bannerUrl = text(formData, "bannerUrl");
-  if (bannerUrl && !isOwnBannerUrl(bannerUrl, user.id)) {
+  const bannerThumbUrl = text(formData, "bannerThumbUrl");
+  if (bannerUrl && !isBannerUrlFor(bannerUrl, user.id)) {
     return { errors: {}, message: "The banner could not be verified. Upload it again." };
+  }
+  if (bannerThumbUrl && !isBannerUrlFor(bannerThumbUrl, user.id)) {
+    return { errors: {}, message: "The banner thumbnail could not be verified. Upload it again." };
+  }
+  let bannerConfig: Record<string, unknown> | null = null;
+  const bannerConfigRaw = text(formData, "bannerConfig");
+  if (bannerConfigRaw) {
+    try {
+      const parsed = JSON.parse(bannerConfigRaw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) bannerConfig = parsed;
+    } catch {
+      return { errors: {}, message: "The banner design could not be saved. Try again." };
+    }
   }
 
   // New tournaments go into the user's personal workspace for now.
@@ -110,6 +124,8 @@ export async function createTournament(
         entry_fee_notes: values.entryFeeNotes || null,
         venue_notes: values.venueNotes || null,
         banner_url: bannerUrl || null,
+        banner_thumb_url: bannerThumbUrl || bannerUrl || null,
+        banner_config: bannerConfig,
         created_by: user.id,
       })
       .select("id")

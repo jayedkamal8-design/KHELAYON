@@ -1,4 +1,23 @@
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { Loading } from "@/components/Loading";
 import { NewTournamentForm } from "./NewTournamentForm";
+
+async function NewTournamentLoader() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return <NewTournamentForm userId={user.id} organizerName={profile?.display_name ?? null} />;
+}
 
 export default function NewTournamentPage() {
   return (
@@ -11,7 +30,9 @@ export default function NewTournamentPage() {
           New tournament
         </h1>
       </header>
-      <NewTournamentForm />
+      <Suspense fallback={<Loading />}>
+        <NewTournamentLoader />
+      </Suspense>
     </div>
   );
 }

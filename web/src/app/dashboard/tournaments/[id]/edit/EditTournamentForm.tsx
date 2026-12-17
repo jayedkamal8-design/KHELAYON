@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/Button";
 import { Field, inputClass, textareaClass } from "@/components/dashboard/FormField";
-import { BannerUpload } from "@/components/dashboard/BannerUpload";
+import { BannerStudio } from "@/components/dashboard/BannerStudio";
 import { updateTournament } from "../actions";
 import {
   formatInfo,
@@ -21,7 +21,15 @@ import {
 
 const initialState: CreateState = { errors: {}, message: "" };
 
-export function EditTournamentForm({ t }: { t: Tournament }) {
+export function EditTournamentForm({
+  t,
+  userId,
+  organizerName,
+}: {
+  t: Tournament;
+  userId: string;
+  organizerName: string | null;
+}) {
   const [state, formAction, pending] = useActionState(
     updateTournament,
     initialState
@@ -367,7 +375,19 @@ export function EditTournamentForm({ t }: { t: Tournament }) {
       )}
 
       <div className="mt-8">
-        <BannerUpload currentUrl={t.banner_url} disabled={pending} />
+        <BannerStudio
+          sport={t.sport}
+          name={values.name || t.name}
+          startDate={values.startDate || t.start_date || null}
+          organizerName={organizerName}
+          logoUrl={t.logo_url}
+          initialConfig={t.banner_config}
+          currentUrl={t.banner_url}
+          currentThumb={t.banner_thumb_url}
+          tournamentId={t.id}
+          userId={userId}
+          mode="edit"
+        />
       </div>
 
       {state.message && (
