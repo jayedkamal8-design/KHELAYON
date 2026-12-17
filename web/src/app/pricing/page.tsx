@@ -119,9 +119,15 @@ async function PricingContent() {
 
   if (planError || !plans) {
     return (
-      <p className="border border-line bg-surface p-5 text-sm text-danger">
-        Plans could not be loaded. Please try again shortly.
-      </p>
+      <div className="border border-danger bg-surface p-5 text-sm">
+        <p className="font-semibold text-danger">Plans could not be loaded.</p>
+        <p className="mt-1 text-ink-2">
+          {planError?.message ?? "Unknown error"}. If this keeps happening, the
+          platform pricing tables may not be installed on this environment yet —
+          the operator needs to run migrations 0026 and 0027 on the Supabase
+          project.
+        </p>
+      </div>
     );
   }
 
