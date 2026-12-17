@@ -178,3 +178,8 @@ A running diary of what was done and why. Newest entry at the top.
   a permission-looking fallback. dbMessage kept for the other call sites.
 - Lineups still failing after 0009: awaiting diagnostic (pgrst reload +
   pg_proc presence of set_lineup) before assuming more missing objects.
+## 2026-12-19 — 0022: the if-not-exists trap
+- create table if not exists + pre-existing base table = silent schema drift,
+  first seen only when set_lineup wrote is_starter. The real-error toast
+  (PR #15) named the column on the first try — the diagnosis loop that took
+  five rounds for fixtures took one here.

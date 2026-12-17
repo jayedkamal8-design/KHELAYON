@@ -322,3 +322,17 @@ Build the Next.js app foundation on top of this database (login and workspace pa
   role_assignments; audit insert guarded with to_regclass.
 - The last known matches.created_by references are gone (0009's set_lineup
   joins tournaments and was always safe).
+## 2026-12-19: migration 0022 — match_lineups pre-existed without is_starter
+
+- "column is_starter of relation match_lineups does not exist": the base
+  schema already had match_lineups (match_id, side, player_id), so 0009's
+  `create table if not exists` silently SKIPPED and the table never gained
+  the lineup columns. Function and app agreed on is_starter; only the table
+  was behind.
+- 0022: `add column if not exists is_starter boolean not null default false`
+  (backfills), side index, RLS + the 0009 select policy (a pre-existing table
+  may have had no usable policy — the panel would show empty), select grants,
+  and `create table if not exists audit_logs` (set_lineup audits unguarded).
+- Rule: when a migration creates a table the base schema may already define,
+  follow with guarded `add column` repairs for every NEW column — `if not
+  exists` on CREATE TABLE hides the mismatch until runtime.
