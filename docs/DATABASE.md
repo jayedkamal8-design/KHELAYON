@@ -312,3 +312,13 @@ Build the Next.js app foundation on top of this database (login and workspace pa
 - Known landmine: base-schema functions set_lineup / set_match_time (0009/0010)
   read v_match.created_by at runtime — they will fail the same way when used;
   fix on report.
+## 2026-12-19: migration 0021 — set_match_time read matches.created_by
+
+- 0010 selected `v_match public.matches%rowtype` and checked
+  `v_match.created_by` — column does not exist (proven by 0019/0020) ->
+  runtime error on every call -> app fallback "The kick-off time could not be
+  set. You may not have permission."
+- 0021: same signature; permission via tournaments.created_by +
+  role_assignments; audit insert guarded with to_regclass.
+- The last known matches.created_by references are gone (0009's set_lineup
+  joins tournaments and was always safe).

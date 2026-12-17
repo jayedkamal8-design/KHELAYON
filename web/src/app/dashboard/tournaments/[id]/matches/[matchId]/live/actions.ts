@@ -188,7 +188,12 @@ export async function saveLineups(
       p_bench: bench,
     });
     if (error) {
-      return { ok: false, message: dbMessage(error.code, error.message, "Could not save the lineups.") };
+      // Show the real reason (organizer's own dashboard) — the old fallback
+      // hid structural errors such as a missing set_lineup function.
+      return {
+        ok: false,
+        message: `Could not save the lineups: ${error.message}`.slice(0, 320),
+      };
     }
   }
   refresh(c.tournamentId, c.matchId);
