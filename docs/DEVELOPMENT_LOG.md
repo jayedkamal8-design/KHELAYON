@@ -171,3 +171,10 @@ A running diary of what was done and why. Newest entry at the top.
 - Cookie options must differ per client: browser (document.cookie) cannot set httpOnly — passing it is ignored, but keep the objects separate for clarity.
 - Next 16.5 still supports `middleware.ts` (proxy.ts is the new alias); @supabase/ssr 0.12.7 accepts `cookieOptions` on both clients.
 - Pagination via searchParams + Links keeps list pages as server components (no client state); clamp `page` after knowing the total.
+
+## 2026-12-19 — 0021 + real-error toasts for lineups/kick-off
+- Surfaced raw rpc messages in saveLineups and setMatchTime catches (same
+  pattern as fixtures) so the next structural failure names itself instead of
+  a permission-looking fallback. dbMessage kept for the other call sites.
+- Lineups still failing after 0009: awaiting diagnostic (pgrst reload +
+  pg_proc presence of set_lineup) before assuming more missing objects.

@@ -182,12 +182,13 @@ export async function setMatchTime(
     p_when: iso,
   });
   if (error) {
+    // Show the real reason (organizer's own dashboard) — the old fallback
+    // hid the matches.created_by error in set_match_time.
     return {
       ok: false,
-      message: dbMessage(
-        error.code,
-        error.message,
-        "The kick-off time could not be set. You may not have permission."
+      message: `The kick-off time could not be set: ${error.message}`.slice(
+        0,
+        320
       ),
     };
   }
