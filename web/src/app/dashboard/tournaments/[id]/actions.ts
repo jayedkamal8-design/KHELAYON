@@ -184,3 +184,102 @@ export async function setTournamentStatus(
     message: status === "published" ? "Published." : "Unpublished.",
   };
 }
+
+// Archive when permanent deletion is refused (financial records), or as a
+// softer end-of-life. Keeps every record; hides the tournament from public
+// pages (status = archived).
+export async function archiveTournament(
+  _previous: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const id = text(formData, "id");
+  const reason = text(formData, "reason");
+  if (!UUID_PATTERN.test(id)) return { ok: false, message: "Invalid request." };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { error } = await supabase.rpc("archive_tournament", {
+    p_tournament: id,
+    p_reason: reason,
+  });
+  if (error) {
+    return {
+      ok: false,
+      message: error.code === "P0001" ? error.message : "The tournament could not be archived.",
+    };
+  }
+
+  revalidatePath(`/dashboard/tournaments/${id}`);
+  revalidatePath("/dashboard/tournaments");
+  revalidatePath("/explore");
+  return { ok: true, message: "Tournament archived. You can still see all its records." };
+}
+
+// Permanent deletion. The database refuses when payments were recorded
+// (financial records must be kept — archive instead) and only the owner or
+// a platform administrator may delete. Cascades fixtures, entries, results
+// and events; writes an audit record with the counts.
+export async function deleteTournamentAction(
+  _previous: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  const id = text(formData, "id");
+  const nameConfirm = text(formData, "nameConfirm");
+  const reason = text(formData, "reason");
+  if (!UUID_PATTERN.test(id) || nameConfirm === "") {
+    return { ok: false, message: "Type the tournament name to confirm deletion." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: t } = await supabase
+    .from("tournaments")
+    .select("id, name, banner_url, logo_url")
+    .eq("id", id)
+    .maybeSingle();
+  if (!t) return { ok: false, message: "Tournament not found." };
+
+  const typed = nameConfirm.trim().replace(/\s+/g, " ");
+  const actual = (t.name as string).trim().replace(/\s+/g, " ");
+  if (typed.toLowerCase() !== actual.toLowerCase()) {
+    return { ok: false, message: `The name does not match. Type "${actual}" exactly to confirm.` };
+  }
+
+  // Best-effort storage cleanup (banner/logo) before the row disappears.
+  try {
+    const paths: string[] = [];
+    for (const v of [t.banner_url, t.logo_url]) {
+      if (typeof v === "string" && v !== "" && !v.startsWith("http")) paths.push(v);
+    }
+    if (paths.length > 0) {
+      await supabase.storage.from("media").remove(paths);
+    }
+  } catch {
+    // Non-fatal: the database deletion below is the source of truth.
+  }
+
+  const { error } = await supabase.rpc("delete_tournament", {
+    p_tournament: id,
+    p_reason: reason,
+  });
+  if (error) {
+    return {
+      ok: false,
+      message:
+        error.code === "P0001"
+          ? error.message
+          : "The tournament could not be deleted. Try archiving it instead.",
+    };
+  }
+
+  revalidatePath("/dashboard/tournaments");
+  redirect("/dashboard/tournaments");
+}

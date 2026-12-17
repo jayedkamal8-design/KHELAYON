@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Logo } from "@/components/Logo";
 import { MobileTabs, SidebarNav } from "@/components/dashboard/DashboardNav";
+import { getEntitlements } from "@/lib/entitlements";
 
 async function Shell({ children }: { children: ReactNode }) {
   const supabase = await createClient();
@@ -19,6 +20,7 @@ async function Shell({ children }: { children: ReactNode }) {
     .eq("id", user.id)
     .maybeSingle();
   const name: string = profile?.display_name ?? "Organizer";
+  const ent = await getEntitlements(supabase);
 
   return (
     <div className="min-h-screen lg:flex">
@@ -38,6 +40,22 @@ async function Shell({ children }: { children: ReactNode }) {
         </Link>
         <div className="mt-auto border-t border-night-line pt-4">
           <p className="truncate px-1 text-sm font-medium">{name}</p>
+          {ent && (
+            <div className="mt-2 px-1">
+              {ent.is_premium ? (
+                <p className="border border-accent px-2 py-1 text-xs font-bold uppercase text-accent">
+                  Premium
+                  {ent.expires_at
+                    ? ` · until ${new Date(ent.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
+                    : ""}
+                </p>
+              ) : (
+                <Link href="/pricing" className="block text-xs font-semibold text-white/70 underline">
+                  Free plan · see Premium
+                </Link>
+              )}
+            </div>
+          )}
           <form action="/auth/signout" method="post" className="mt-3">
             <button className="w-full rounded-sm border border-white/25 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10">
               Sign out
