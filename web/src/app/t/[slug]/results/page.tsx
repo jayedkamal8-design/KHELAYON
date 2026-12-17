@@ -1,7 +1,21 @@
 import { resultText } from "@/lib/resultDisplay";
 import { loadPublicTournament } from "@/lib/publicTournament";
+import { Suspense } from "react";
+import { ListSkeleton } from "@/components/Skeleton";
 
-export default async function PublicResultsPage({
+export default function PublicResultsPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-6xl px-5 py-12"><ListSkeleton rows={7} /></div>}>
+      <ResultsContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ResultsContent({
   params,
 }: {
   params: Promise<{ slug: string }>;

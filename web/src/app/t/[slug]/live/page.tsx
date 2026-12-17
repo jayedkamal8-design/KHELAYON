@@ -1,8 +1,22 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { ListSkeleton } from "@/components/Skeleton";
 import { formatKick } from "@/lib/fixtureDisplay";
 import { loadPublicTournament } from "@/lib/publicTournament";
 
-export default async function PublicLiveHubPage({
+export default function PublicLiveHubPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-6xl px-5 py-12"><ListSkeleton rows={5} /></div>}>
+      <LiveHubContent params={params} />
+    </Suspense>
+  );
+}
+
+async function LiveHubContent({
   params,
 }: {
   params: Promise<{ slug: string }>;

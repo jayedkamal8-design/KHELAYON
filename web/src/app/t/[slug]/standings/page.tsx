@@ -1,8 +1,22 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { ListSkeleton } from "@/components/Skeleton";
 import { StandingsView } from "@/components/StandingsView";
 import { loadPublicTournament } from "@/lib/publicTournament";
 
-export default async function PublicStandingsPage({
+export default function PublicStandingsPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-6xl px-5 py-12"><ListSkeleton rows={6} /></div>}>
+      <StandingsContent params={params} />
+    </Suspense>
+  );
+}
+
+async function StandingsContent({
   params,
 }: {
   params: Promise<{ slug: string }>;

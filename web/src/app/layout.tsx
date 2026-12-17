@@ -1,26 +1,32 @@
 import type { Metadata } from "next";
-import {
-  Anek_Bangla,
-  Big_Shoulders,
-  Inter,
-  Noto_Sans_Bengali,
-} from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const notoBengali = Noto_Sans_Bengali({
-  subsets: ["bengali"],
-  weight: ["400", "500", "600", "700"],
+// Self-hosted variable fonts (SIL OFL, sourced from Fontsource) — same
+// families, weights and CSS variables as the previous next/font/google
+// setup, but the build no longer needs network access to Google Fonts.
+const inter = localFont({
+  src: "../fonts/inter-latin-wght-normal.woff2",
+  weight: "100 900",
+  style: "normal",
+  variable: "--font-inter",
+});
+const notoBengali = localFont({
+  src: "../fonts/noto-sans-bengali-bengali-wght-normal.woff2",
+  weight: "100 900",
+  style: "normal",
   variable: "--font-bengali",
 });
-const displayLatin = Big_Shoulders({
-  subsets: ["latin"],
-  weight: ["700", "800", "900"],
+const displayLatin = localFont({
+  src: "../fonts/big-shoulders-latin-wght-normal.woff2",
+  weight: "100 900",
+  style: "normal",
   variable: "--font-display-latin",
 });
-const displayBengali = Anek_Bangla({
-  subsets: ["bengali"],
-  weight: ["600", "700", "800"],
+const displayBengali = localFont({
+  src: "../fonts/anek-bangla-bengali-wght-normal.woff2",
+  weight: "100 800",
+  style: "normal",
   variable: "--font-display-bengali",
 });
 
