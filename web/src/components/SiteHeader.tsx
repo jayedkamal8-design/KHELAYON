@@ -4,6 +4,7 @@ import { Logo } from "./Logo";
 import { ButtonLink } from "./Button";
 
 const links = [
+  { href: "/explore", label: "Explore tournaments" },
   { href: "/#sports", label: "Sports" },
   { href: "/#capabilities", label: "Capabilities" },
   { href: "/#how-it-works", label: "How it works" },
@@ -25,19 +26,19 @@ export function SiteHeader({ tone = "light" }: { tone?: "light" | "dark" }) {
           <Logo tone={dark ? "light" : "dark"} />
         </Link>
 
-        <nav className="hidden items-center gap-8 md:flex" aria-label="Main">
+        <nav className="hidden items-center gap-6 lg:flex" aria-label="Main">
           {links.map((l) => (
-            <a
+            <Link
               key={l.href}
               href={l.href}
-              className={`text-xs font-semibold uppercase tracking-widest ${
+              className={`text-[11px] font-semibold uppercase tracking-widest ${
                 dark
                   ? "text-white/75 hover:text-white"
                   : "text-ink-2 hover:text-ink"
               }`}
             >
               {l.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
@@ -62,13 +63,13 @@ export function SiteHeader({ tone = "light" }: { tone?: "light" | "dark" }) {
           <div className="absolute right-0 mt-2 w-64 rounded-sm border border-line bg-surface p-3 text-ink shadow-lg">
             <nav className="flex flex-col" aria-label="Mobile">
               {links.map((l) => (
-                <a
+                <Link
                   key={l.href}
                   href={l.href}
                   className="rounded-sm px-3 py-2.5 text-sm font-medium text-ink-2 hover:bg-canvas"
                 >
                   {l.label}
-                </a>
+                </Link>
               ))}
             </nav>
             <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
