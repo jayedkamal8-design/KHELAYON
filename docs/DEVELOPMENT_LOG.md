@@ -155,3 +155,9 @@ A running diary of what was done and why. Newest entry at the top.
   assumptions about "every match has teams". Reading fixtureGenerator.ts
   (singleElimination/groupStage) settled it in one look — do that FIRST next
   time instead of guessing row shapes.
+## 2026-12-19 — 0019: stop inferring columns
+- organization_id on matches was pure analogy (tournaments/team_members have
+  it). The runtime error named it only after earlier validation bugs were
+  cleared — each fix peeled one layer. From now on: insert only columns
+  listed in SAVED_MATCH_COLUMNS plus ones referenced by base-schema
+  functions; guard optional tables with to_regclass.

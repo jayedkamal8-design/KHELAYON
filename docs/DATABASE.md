@@ -291,3 +291,14 @@ Build the Next.js app foundation on top of this database (login and workspace pa
   match number, or a qualifier code. Only all-three-missing raises.
 - Row inventory for group payloads: group matches = entries; KO round 1 =
   codes ('A1','B1'); later KO rounds = sources; byes = a code on one side.
+## 2026-12-19: migration 0019 — matches has no organization_id
+
+- Runtime error "organization_id ... matches ... was not created": matches has
+  NO organization_id column (org flows in via tournaments). Only our own
+  0014/0015/0018 ever referenced it — nothing in the base schema does.
+- 0019 rewrites create_group_fixtures AND add_custom_match without the column
+  (matches.created_by kept: base functions set_lineup/set_match_time read it)
+  and guards both audit inserts with to_regclass so a missing audit_logs can
+  never roll back the main write.
+- Lesson: columns used in INSERTs must be proven (SAVED_MATCH_COLUMNS or a
+  base-function reference), not inferred by analogy from other tables.
