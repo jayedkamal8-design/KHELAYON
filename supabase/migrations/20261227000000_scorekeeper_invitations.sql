@@ -57,8 +57,10 @@ create table if not exists public.match_scorekeepers (
   primary key (match_id, user_id)
 );
 
-create index on public.scorekeeper_invitations (tournament_id);
-create index on public.match_scorekeepers (user_id);
+create index if not exists scorekeeper_invitations_tournament_id_idx
+  on public.scorekeeper_invitations (tournament_id);
+create index if not exists match_scorekeepers_user_id_idx
+  on public.match_scorekeepers (user_id);
 
 -- Scoring-control sessions (single scorer + 2-minute takeover). Created
 -- defensively: the base schema has this table on TEST but it was never in git.
