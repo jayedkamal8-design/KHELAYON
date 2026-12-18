@@ -2,6 +2,14 @@
 
 A running diary of what was done and why. Newest entry at the top.
 
+## 2026-12-18: FINAL STABILIZATION pass — audit, lint zero, rule tests, schema recovery
+
+- **Audit:** every route, action layer and migration reviewed against the docs; found TESTING.md/KNOWN_ISSUES.md stale ("no code exists"), 12 lint errors in the accepted baseline, and — critical — the base schema (milestones 2–5 tables: entries, teams, participants, payments, matches, …) missing from the repo entirely.
+- **Lint 12 → 0:** the seven `useEffect` error-mirror blocks in the forms use React's adjust-during-render pattern; LiveConsole's clock is now a `useSyncExternalStore` second-ticker anchored to the server timestamp; `SiteFooter` hash links use `Link`; the live page's `Date.now()` moved to the HTTP `Date` header (request-time, render-pure).
+- **Tests 37 → 70:** new suites for standings + tie-breakers, result rules (football ET/pens/walkover, cricket outcomes, badminton best-of-three + retirement), fixture generation invariants (round robin pairs, bracket byes/sources, group qualifiers A1/B2), and a static DB-policy regression suite (definer search_path pinning, RLS enablement, no secrets in web/src, public_registration privacy, admin grant hygiene).
+- **Schema recovery:** migration 0001 (tables+RLS) and 0002 (grants) recovered from git history (c2672eb/19139c5 — they had been overwritten in-place by the milestone-1 access-test script) and restored to `supabase/migrations/`; the test script moved to `supabase/tests/`. The remaining gap (milestones 2–5 DDL) is documented with a `pg_dump`-based production bootstrap in `docs/PRODUCTION.md`.
+- **Docs:** TESTING.md and KNOWN_ISSUES.md rewritten to reality; new `docs/PRODUCTION.md` (cutover runbook) and `docs/RELEASE_CHECKLIST.md`.
+
 ## 2026-12-15: custom fixtures (groups + manual matches) + loader v2
 - User: "add customizable fixture where organizer can create which team will play and which team will be in groups" + "the loading animation is trash".
 - **Migration 0015 (DRAFT — not yet run, MUST run before this deploys):** `tournaments.custom_groups` jsonb (+ select/update grants, per the 0013 rule) and `add_custom_match(p_tournament, p_home, p_away, p_label, p_group)` — approved-entries check, same free-text label joins the same round (else next round), optional group letter, audited `match.custom_add`.

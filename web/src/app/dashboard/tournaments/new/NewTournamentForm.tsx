@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, type ReactNode } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { PaymentInstructionsFields } from "@/components/dashboard/PaymentInstructionsFields";
 import { BannerStudio } from "@/components/dashboard/BannerStudio";
@@ -128,13 +128,16 @@ export function NewTournamentForm({
   const [errors, setErrors] = useState<FieldErrors>({});
 
   // If the server rejects something, show the errors and jump to that step.
-  useEffect(() => {
+  // Adjusted during render (React's "adjust state when a prop changes" pattern).
+  const [prevServerState, setPrevServerState] = useState(state);
+  if (prevServerState !== state) {
+    setPrevServerState(state);
     const keys = Object.keys(state.errors) as (keyof FormValues)[];
     if (keys.length > 0) {
       setErrors(state.errors);
       setStep(Math.min(...keys.map((k) => FIELD_STEP[k])));
     }
-  }, [state]);
+  }
 
   function set<K extends keyof FormValues>(key: K, value: FormValues[K]) {
     setValues((prev) => {

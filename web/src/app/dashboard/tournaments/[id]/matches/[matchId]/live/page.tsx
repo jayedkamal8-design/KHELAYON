@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getOwnTournament } from "@/lib/tournamentAccess";
@@ -137,7 +138,9 @@ async function LiveLoader({
     .eq("match_id", matchId)
     .maybeSingle();
   const session = sessionData as { user_id: string; last_seen: string } | null;
-  const serverNow = Date.now();
+  // Request-time clock: the HTTP Date header is the server's send time, so
+  // the render stays pure and freshness is still measured server-side.
+  const serverNow = Date.parse((await headers()).get("date") ?? "") || 0;
   const fresh = session ? serverNow - new Date(session.last_seen).getTime() < 120000 : false;
   const hasControl = !!session && fresh && session.user_id === user.id;
   const otherActive = !!session && fresh && session.user_id !== user.id;

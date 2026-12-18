@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/Button";
 import { Field, inputClass, textareaClass, selectClass } from "@/components/dashboard/FormField";
@@ -27,9 +27,13 @@ export function NewEntryForm({
   const [values, setValues] = useState<EntryFormValues>(emptyEntryValues);
   const [errors, setErrors] = useState<EntryFieldErrors>({});
 
-  useEffect(() => {
+  // Mirror server-side errors into this form's local state during render
+  // (React's "adjust state when a prop changes" pattern — no effect needed).
+  const [prevServerState, setPrevServerState] = useState(state);
+  if (prevServerState !== state) {
+    setPrevServerState(state);
     if (Object.keys(state.errors).length > 0) setErrors(state.errors);
-  }, [state]);
+  }
 
   function set(key: keyof EntryFormValues, value: string) {
     setValues((prev) => ({ ...prev, [key]: value }));
