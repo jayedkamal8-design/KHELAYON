@@ -84,6 +84,11 @@ export function stateChipClass(state: RegistrationState): string {
 // Form validation (mirrored inside the register_online() database function)
 // ---------------------------------------------------------------------------
 
+export type TeamMemberInput = { name: string; shirt: string };
+
+/** Registration-form roster cap (the database accepts up to 50). */
+export const MAX_TEAM_MEMBERS = 30;
+
 export type RegistrationValues = {
   teamName: string;
   managerName: string;
@@ -92,6 +97,8 @@ export type RegistrationValues = {
   p1Phone: string;
   p2Name: string;
   p2Phone: string;
+  members: TeamMemberInput[];
+  teamLogo: string;
 };
 
 export type RegistrationErrors = Partial<Record<keyof RegistrationValues, string>>;
@@ -104,6 +111,8 @@ export const emptyRegistrationValues: RegistrationValues = {
   p1Phone: "",
   p2Name: "",
   p2Phone: "",
+  members: [],
+  teamLogo: "",
 };
 
 const PHONE = /^[0-9+()\-\s]{5,30}$/;
@@ -128,6 +137,36 @@ function checkOptionalPhone(value: string): string | undefined {
 }
 
 /**
+ * Team roster rules (mirror the squad rules and register_online): each player
+ * needs a name of 2-120 characters; the shirt number is optional and must be a
+ * whole number from 0-999; no shirt number may repeat. Returns an error
+ * message, or undefined when the roster is valid.
+ */
+export function validateMembers(members: TeamMemberInput[]): string | undefined {
+  if (members.length > MAX_TEAM_MEMBERS) {
+    return `A registration can add at most ${MAX_TEAM_MEMBERS} players.`;
+  }
+  const shirts = new Set<string>();
+  for (const m of members) {
+    const name = m.name.trim();
+    if (name.length < 2 || name.length > 120) {
+      return "Every player needs a name (2-120 characters).";
+    }
+    const shirt = m.shirt.trim();
+    if (shirt !== "") {
+      if (!/^\d{1,3}$/.test(shirt)) {
+        return "Shirt numbers must be whole numbers from 0 to 999.";
+      }
+      if (shirts.has(shirt)) {
+        return `Two players cannot share shirt number ${shirt}.`;
+      }
+      shirts.add(shirt);
+    }
+  }
+  return undefined;
+}
+
+/**
  * Collect only what the tournament needs: an individual entry asks for the
  * player, a pair for both players, a team for the team and its captain.
  * Contact phones are required so organizers can actually reach people.
@@ -147,6 +186,8 @@ export function validateRegistration(
     if (mp) e.managerPhone = mp;
     const p1 = checkOptionalPhone(v.p1Phone);
     if (p1) e.p1Phone = p1;
+    const mem = validateMembers(v.members);
+    if (mem) e.members = mem;
   } else if (participantType === "pair") {
     const n1 = checkName(v.p1Name, "the first player's name");
     if (n1) e.p1Name = n1;

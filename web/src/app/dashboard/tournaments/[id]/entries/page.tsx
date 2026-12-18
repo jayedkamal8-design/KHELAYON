@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getOwnTournament } from "@/lib/tournamentAccess";
 import { UUID_PATTERN } from "@/lib/formState";
 import { Button, ButtonLink } from "@/components/Button";
+import { TeamLogo } from "@/components/TeamLogo";
 import { inputClass, selectClass } from "@/components/dashboard/FormField";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { EntryStatusChip, PaymentChip } from "@/components/dashboard/EntryChips";
@@ -279,13 +280,16 @@ async function EntryList({
                     href={`/dashboard/tournaments/${t.id}/entries/${e.id}`}
                     className="grid gap-1 py-3 hover:bg-surface sm:grid-cols-[1fr_9rem_8rem_8rem] sm:items-center sm:gap-4 sm:px-2"
                   >
-                    <span className="min-w-0">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <TeamLogo url={e.team?.logo_url} name={entryName(e)} size={28} className="h-7 w-7" />
+                      <span className="min-w-0">
                       <span className="block truncate font-medium">
                         {entryName(e)}
                       </span>
                       <span className="block truncate text-xs text-muted">
                         {SOURCE_LABELS[e.source] ?? e.source}
                         {e.reference ? ` · ${e.reference}` : ""}
+                      </span>
                       </span>
                     </span>
                     <span>

@@ -4,9 +4,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
+  MAX_TEAM_MEMBERS,
+  validateMembers,
   validateRegistration,
   type RegistrationErrors,
+  type TeamMemberInput,
 } from "@/lib/registration";
+import { uploadImage } from "@/lib/media";
 
 export type RegistrationFormState = {
   ok: boolean;
@@ -46,6 +50,55 @@ export async function submitRegistration(
   const tournamentId = text(formData, "tournamentId");
   const participantType = text(formData, "participantType");
 
+  // Optional team roster (JSON from the form; empty rows are dropped).
+  let members: TeamMemberInput[] = [];
+  const membersRaw = text(formData, "membersJson");
+  if (membersRaw) {
+    try {
+      const parsed: unknown = JSON.parse(membersRaw);
+      if (!Array.isArray(parsed)) throw new Error("not a list");
+      members = parsed
+        .filter((m): m is { name: string; shirt: string } => !!m && typeof m === "object")
+        .map((m) => ({
+          name: String((m as { name?: unknown }).name ?? "").slice(0, 200),
+          shirt: String((m as { shirt?: unknown }).shirt ?? "").slice(0, 10),
+        }));
+    } catch {
+      return { ok: false, message: "The player list could not be read.", errors: {} };
+    }
+    if (members.length > MAX_TEAM_MEMBERS) {
+      return {
+        ok: false,
+        message: `A registration can add at most ${MAX_TEAM_MEMBERS} players.`,
+        errors: {},
+      };
+    }
+  }
+
+  // Optional team logo file (validated client-side too — server is the safety net).
+  const logoEntry = formData.get("teamLogo");
+  const logoFile =
+    logoEntry instanceof File && logoEntry.size > 0 ? logoEntry : null;
+  if (logoFile) {
+    if (participantType !== "team") {
+      return { ok: false, message: "A team logo can only be added to a team.", errors: {} };
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(logoFile.type)) {
+      return {
+        ok: false,
+        message: "Use a JPG, PNG or WebP image.",
+        errors: { teamLogo: "Use a JPG, PNG or WebP image." },
+      };
+    }
+    if (logoFile.size > 2 * 1024 * 1024) {
+      return {
+        ok: false,
+        message: "Image must be 2 MB or smaller.",
+        errors: { teamLogo: "Image must be 2 MB or smaller." },
+      };
+    }
+  }
+
   const values = {
     teamName: text(formData, "teamName"),
     managerName: text(formData, "managerName"),
@@ -54,6 +107,8 @@ export async function submitRegistration(
     p1Phone: text(formData, "p1Phone"),
     p2Name: text(formData, "p2Name"),
     p2Phone: text(formData, "p2Phone"),
+    members,
+    teamLogo: "",
   };
 
   // The server re-checks everything the browser checked.
@@ -64,6 +119,12 @@ export async function submitRegistration(
       message: "Please fix the highlighted fields.",
       errors,
     };
+  }
+  if (participantType === "team" && members.length > 0) {
+    const memError = validateMembers(members);
+    if (memError) {
+      return { ok: false, message: memError, errors: { members: memError } };
+    }
   }
 
   const supabase = await createClient();
@@ -98,6 +159,16 @@ export async function submitRegistration(
     };
   }
 
+  // Upload the optional team logo first (validated + quota-checked there).
+  let teamLogoUrl: string | null = null;
+  if (logoFile && kind === "team") {
+    const up = await uploadImage("avatars", logoFile, { prefix: "team" });
+    if ("error" in up) {
+      return { ok: false, message: up.error, errors: { teamLogo: up.error } };
+    }
+    teamLogoUrl = up.url;
+  }
+
   const { data, error } = await supabase.rpc("register_online", {
     p_tournament: tournamentId,
     p_team_name: kind === "team" ? values.teamName : null,
@@ -107,6 +178,14 @@ export async function submitRegistration(
     p_p1_phone: kind === "team" ? values.p1Phone || null : values.p1Phone,
     p_p2_name: kind === "pair" ? values.p2Name : null,
     p_p2_phone: kind === "pair" ? values.p2Phone : null,
+    p_team_logo: teamLogoUrl,
+    p_members:
+      kind === "team" && members.length > 0
+        ? members.map((m) => ({
+            name: m.name.trim(),
+            shirt_number: m.shirt.trim() === "" ? null : Number(m.shirt.trim()),
+          }))
+        : null,
   });
 
   if (error) {
