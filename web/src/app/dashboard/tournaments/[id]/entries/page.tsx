@@ -4,13 +4,15 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getOwnTournament } from "@/lib/tournamentAccess";
 import { UUID_PATTERN } from "@/lib/formState";
-import { ButtonLink } from "@/components/Button";
+import { Button, ButtonLink } from "@/components/Button";
+import { inputClass, selectClass } from "@/components/dashboard/FormField";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { EntryStatusChip, PaymentChip } from "@/components/dashboard/EntryChips";
 import {
   ENTRY_SELECT,
   INACTIVE_STATUSES,
   PAYMENT_COLUMNS,
+  SOURCE_LABELS,
   STATUS_LABELS,
   computePaymentStatus,
   entryName,
@@ -30,10 +32,16 @@ async function EntryList({
   params,
   page,
   pageSize,
+  q,
+  statusFilter,
+  sourceFilter,
 }: {
   params: Promise<{ id: string }>;
   page: number;
   pageSize: number;
+  q: string;
+  statusFilter: string;
+  sourceFilter: string;
 }) {
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
@@ -84,11 +92,36 @@ async function EntryList({
     0
   );
 
+  // Search and filter (organizer tool): matches are shown in one list —
+  // filters are for finding an entry, pagination serves the full roster.
+  const needle = q.trim().toLowerCase();
+  const filtered = entries.filter((e) => {
+    if (statusFilter && e.status !== statusFilter) return false;
+    if (sourceFilter && e.source !== sourceFilter) return false;
+    if (!needle) return true;
+    const hay = [
+      entryName(e),
+      e.team?.manager?.full_name ?? "",
+      e.team?.manager?.phone ?? "",
+      e.participant?.full_name ?? "",
+      e.participant?.phone ?? "",
+      e.partner?.full_name ?? "",
+      e.reference ?? "",
+    ]
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(needle);
+  });
+  const filtersActive = needle !== "" || statusFilter !== "" || sourceFilter !== "";
+
   // The summary above covers ALL entries; the list below shows one page.
-  const pages = Math.max(1, Math.ceil(entries.length / pageSize));
-  const current = Math.min(page, pages);
+  const listSource = filtersActive ? filtered : entries;
+  const pages = filtersActive ? 1 : Math.max(1, Math.ceil(entries.length / pageSize));
+  const current = filtersActive ? 1 : Math.min(page, pages);
   const start = (current - 1) * pageSize;
-  const pageEntries = entries.slice(start, start + pageSize);
+  const pageEntries = filtersActive
+    ? listSource.slice(0, 200)
+    : listSource.slice(start, start + pageSize);
 
   return (
     <div className="space-y-10">
@@ -110,6 +143,9 @@ async function EntryList({
             <ButtonLink href={`/dashboard/tournaments/${t.id}/entries/paste`} variant="secondary">
               Paste from Excel
             </ButtonLink>
+            <ButtonLink href={`/dashboard/tournaments/${t.id}/entries/export`} variant="secondary">
+              Export CSV
+            </ButtonLink>
           </div>
         </div>
       </header>
@@ -117,7 +153,7 @@ async function EntryList({
       {entries.length === 0 ? (
         <EmptyState
           title="No entries yet"
-          text="Add the first entry yourself, or paste a whole list from Excel. Online registration for participants is not available yet."
+          text="Add the first entry yourself, paste a whole list from Excel, or share the tournament's registration link — participants can then register online."
           action={
             <div className="flex flex-wrap gap-2">
               <ButtonLink href={`/dashboard/tournaments/${t.id}/entries/new`} variant="accent">
@@ -142,7 +178,8 @@ async function EntryList({
               </div>
               <div className="bg-canvas p-4">
                 <p className="font-display text-4xl font-black tabular-nums">
-                  {statusCounts.get("submitted") ?? 0}
+                  {(statusCounts.get("submitted") ?? 0) +
+                    (statusCounts.get("awaiting_review") ?? 0)}
                 </p>
                 <p className="text-sm text-ink-2">awaiting review</p>
               </div>
@@ -174,6 +211,61 @@ async function EntryList({
             <h2 id="list" className="sr-only">
               All entries
             </h2>
+            <form
+              method="get"
+              className="mb-4 flex flex-wrap items-end gap-3"
+            >
+              <label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-widest text-muted">
+                Search
+                <input
+                  type="search"
+                  name="q"
+                  defaultValue={q}
+                  placeholder="Name, phone, reference…"
+                  className={inputClass + " w-56 normal-case tracking-normal"}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-widest text-muted">
+                Status
+                <select
+                  name="status"
+                  defaultValue={statusFilter}
+                  className={selectClass + " w-44 normal-case tracking-normal"}
+                >
+                  <option value="">All statuses</option>
+                  {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-widest text-muted">
+                Source
+                <select
+                  name="source"
+                  defaultValue={sourceFilter}
+                  className={selectClass + " w-40 normal-case tracking-normal"}
+                >
+                  <option value="">All sources</option>
+                  <option value="online">Online</option>
+                  <option value="manual">Manual</option>
+                  <option value="paste">Excel paste</option>
+                </select>
+              </label>
+              <Button type="submit" variant="secondary">Apply</Button>
+              {filtersActive && (
+                <ButtonLink href={`/dashboard/tournaments/${t.id}/entries`}>
+                  Clear filters
+                </ButtonLink>
+              )}
+            </form>
+            {filtersActive && (
+              <p className="mb-3 text-sm text-ink-2">
+                {filtered.length} matching {filtered.length === 1 ? "entry" : "entries"}
+                {filtered.length > 200 ? " (first 200 shown)" : ""}.
+              </p>
+            )}
             <div className="hidden border-b border-ink/20 pb-2 text-[11px] font-semibold uppercase tracking-widest text-muted sm:grid sm:grid-cols-[1fr_9rem_8rem_8rem] sm:gap-4 sm:px-2">
               <span>Entry</span>
               <span>Status</span>
@@ -187,7 +279,15 @@ async function EntryList({
                     href={`/dashboard/tournaments/${t.id}/entries/${e.id}`}
                     className="grid gap-1 py-3 hover:bg-surface sm:grid-cols-[1fr_9rem_8rem_8rem] sm:items-center sm:gap-4 sm:px-2"
                   >
-                    <span className="truncate font-medium">{entryName(e)}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">
+                        {entryName(e)}
+                      </span>
+                      <span className="block truncate text-xs text-muted">
+                        {SOURCE_LABELS[e.source] ?? e.source}
+                        {e.reference ? ` · ${e.reference}` : ""}
+                      </span>
+                    </span>
                     <span>
                       <EntryStatusChip status={e.status} />
                     </span>
@@ -230,10 +330,21 @@ export default async function EntriesPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { page, pageSize } = parsePagination(await searchParams);
+  const sp = await searchParams;
+  const { page, pageSize } = parsePagination(sp);
+  const q = typeof sp.q === "string" ? sp.q : "";
+  const statusFilter = typeof sp.status === "string" ? sp.status : "";
+  const sourceFilter = typeof sp.source === "string" ? sp.source : "";
   return (
     <Suspense fallback={<ListSkeleton rows={8} />}>
-      <EntryList params={params} page={page} pageSize={pageSize} />
+      <EntryList
+        params={params}
+        page={page}
+        pageSize={pageSize}
+        q={q}
+        statusFilter={statusFilter}
+        sourceFilter={sourceFilter}
+      />
     </Suspense>
   );
 }

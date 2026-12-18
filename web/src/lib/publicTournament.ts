@@ -7,6 +7,10 @@ import {
   type Tournament,
 } from "@/lib/tournamentMeta";
 import { computeStandings, type StandingResult } from "@/lib/standings";
+import {
+  computeRegistrationState,
+  type RegistrationState,
+} from "@/lib/registration";
 
 export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -99,6 +103,40 @@ export const loadPublicTournament = cache(async (slug: string) => {
   });
   const fixtures = (fixtureData ?? []) as PublicFixture[];
 
+  // Capacity count for the registration panel (RPC arrives with the online
+  // registration migration; stay tolerant so the public hub keeps working).
+  let registered = 0;
+  const { data: countData, error: countError } = await supabase.rpc(
+    "public_entry_count",
+    { p_tournament: t.id }
+  );
+  if (!countError && typeof countData === "number") registered = countData;
+
+  // "Today" in Bangladesh time — deadlines are inclusive of their day.
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+  }).format(new Date());
+  const registration: {
+    state: RegistrationState;
+    registered: number;
+    maxEntries: number | null;
+    deadline: string | null;
+    opensAt: string | null;
+  } = {
+    state: computeRegistrationState({
+      today,
+      nowIso: new Date().toISOString(),
+      deadline: t.registration_deadline,
+      opensAt: t.registration_opens_at,
+      maxEntries: t.max_entries,
+      registered,
+    }),
+    registered,
+    maxEntries: t.max_entries,
+    deadline: t.registration_deadline,
+    opensAt: t.registration_opens_at,
+  };
+
   const { data: resultData } = await supabase.rpc("public_results", {
     p_slug: slug,
   });
@@ -187,5 +225,6 @@ export const loadPublicTournament = cache(async (slug: string) => {
     upcoming,
     rounds,
     standingTables,
+    registration,
   };
 });

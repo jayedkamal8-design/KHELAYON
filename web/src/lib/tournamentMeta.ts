@@ -118,6 +118,8 @@ export type Tournament = {
   start_date: string | null;
   end_date: string | null;
   registration_deadline: string | null;
+  registration_opens_at: string | null;
+  max_entries: number | null;
   entry_fee: number | string | null;
   entry_fee_currency: string;
   entry_fee_notes: string | null;
@@ -136,4 +138,4 @@ export type Tournament = {
 };
 
 export const TOURNAMENT_COLUMNS =
-  "id, organization_id, name, slug, sport, status, description, format, participant_type, start_date, end_date, registration_deadline, entry_fee, entry_fee_currency, entry_fee_notes, venue_notes, match_minutes, extra_time_minutes, players_per_side, group_count, qualify_per_group, custom_groups, banner_url, banner_thumb_url, banner_config, logo_url, created_at";
+  "id, organization_id, name, slug, sport, status, description, format, participant_type, start_date, end_date, registration_deadline, registration_opens_at, max_entries, entry_fee, entry_fee_currency, entry_fee_notes, venue_notes, match_minutes, extra_time_minutes, players_per_side, group_count, qualify_per_group, custom_groups, banner_url, banner_thumb_url, banner_config, logo_url, created_at";

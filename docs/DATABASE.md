@@ -363,3 +363,46 @@ Functions (all SECURITY DEFINER, revoked from anon/public, granted to authentica
 - `reports` and `matches_reports` (new tables): users file profile/match reports (insert own, see own); moderation happens only through the admin RPCs below. Status: open / resolved / dismissed.
 - Admin RPCs (SECURITY DEFINER, `is_platform_admin()` guarded): `admin_storage_stats()`, `admin_organizations(query, limit, offset)`, `admin_users_filtered(query, role, limit, offset)` (roles: all/organizer/player), `admin_subscriptions_list()`, `admin_reports()` / `admin_resolve_report()`.
 - Super Admin bootstrap: `admin_bootstrap_state()` → {bootstrap_open, admin_count}; `admin_bootstrap_grant(uuid)` inserts the FIRST platform admin only (refuses if `platform_admins` has any row; only the signed-in account). Afterwards more admins come from `grant_platform_admin(email)` in the SQL editor only.
+
+
+## 13. Batch P: online registration (migration `20261224000000` — NOT YET RUN)
+
+Public online registration plus the organizer management columns behind it.
+**TEST project first. MUST run before deploying the web build** that includes
+the `/t/[slug]/register` pages (the app selects the new `tournaments`
+columns).
+
+- `tournaments` gains `registration_opens_at` (timestamptz; null = open now)
+  and `max_entries` (capacity; null = unlimited; > 0). **Explicit
+  select/update grants added (column-grant rule from 0013).**
+- `entries` gains `user_id` (auth.users FK — the verified account behind an
+  online registration), `source` (`manual`/`paste`/`online` — how the entry
+  got in), `reference` (`KH-XXXXXXXX`, the public confirmation code),
+  `rejection_reason` (organizer-only). Two hard indexes:
+  `entries_one_per_user` (unique tournament+user — the race-proof duplicate
+  guard) and a partial unique on `reference`.
+- RLS: an additive `entries_select_own` policy (registrant reads their own
+  entries). Organizer policies untouched; browsers still cannot insert,
+  update or delete entries directly.
+- `public_entry_count(uuid)` (definer, anon+authenticated): capacity count of
+  published tournaments only — statuses that consume a slot are
+  `draft/submitted/awaiting_review/awaiting_payment/approved`
+  (NOT rejected/withdrawn/cancelled/waitlisted). No PII, ever.
+- `register_online(...)` — THE public registration function. SECURITY
+  DEFINER, `authenticated` only (verified identity required; the
+  organizer-only `add_entry()` is never reused for public registration).
+  Enforces server-side: published tournament; open window (opens_at/deadline,
+  deadline day inclusive); capacity under `pg_advisory_xact_lock` (no races
+  — over-capacity registrations land as `waitlisted`); participant type comes
+  from the tournament, never the client; field rules mirrored from
+  `web/src/lib/registration.ts`; one entry per person per tournament; an
+  anti-abuse cap of 5 registrations per user per hour. Audited as
+  `registration.created` (to_regclass-guarded). The teams→participants FK
+  column is resolved from the live schema at runtime (name not proven in this
+  repo).
+- `public_registration(text)` (definer, anon+authenticated): confirmation
+  payload by reference — display name, status, fee info. **Never phones or
+  emails.** The unguessable reference acts as the capability to view.
+- Online entries land in `awaiting_review` (or `waitlisted` when full);
+  organizers approve/reject (with `rejection_reason`)/waitlist via the
+  existing Entries screens. Payments stay a manual, append-only ledger.

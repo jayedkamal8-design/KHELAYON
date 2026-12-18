@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/Button";
 import { PublishControls } from "./PublishControls";
 import { Loading } from "@/components/Loading";
 import { TournamentBanner } from "@/components/public/TournamentBanner";
+import { QrShare } from "@/components/QrShare";
 import {
   TOURNAMENT_COLUMNS,
   formatDate,
@@ -57,7 +58,9 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
     .select("status")
     .eq("tournament_id", t.id);
   const entryStatuses = ((entryRows ?? []) as { status: string }[]).map((r) => r.status);
-  const awaitingReview = entryStatuses.filter((x) => x === "submitted").length;
+  const awaitingReview = entryStatuses.filter(
+    (x) => x === "submitted" || x === "awaiting_review"
+  ).length;
   const { data: matchRows } = await supabase
     .from("matches")
     .select("status")
@@ -179,14 +182,28 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         </dl>
       </section>
 
-      <section aria-labelledby="later" className="border border-line bg-surface p-5">
-        <h2 id="later" className="font-semibold">
-          Not available yet
+      <section aria-labelledby="share" className="border border-line bg-surface p-5">
+        <h2 id="share" className="font-semibold">
+          Share &amp; QR code
         </h2>
-        <p className="mt-1 max-w-xl text-sm text-muted">
-          Online registration for participants, scheduling and detailed live scoring are not built yet. Sport,
-          competition format and participant type cannot be changed after
-          creation because fixtures will depend on them.
+        {t.status === "published" ? (
+          <>
+            <p className="mt-1 text-sm text-ink-2">
+              Share the public page so participants can find the tournament and
+              register online.
+            </p>
+            <div className="mt-4">
+              <QrShare path={`/t/${t.slug}`} title={t.name} fileSlug={t.slug} />
+            </div>
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-muted">
+            Publish the tournament to get its shareable link and QR code.
+          </p>
+        )}
+        <p className="mt-4 text-xs text-muted">
+          Sport, competition format and participant type cannot be changed
+          after creation because fixtures depend on them.
         </p>
       </section>
     </div>

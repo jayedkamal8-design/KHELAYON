@@ -240,3 +240,36 @@ exit 0.
 
 Also verify on a phone-width viewport: the login card and the inbox screen
 both work; and with the network off: a clear network-error message appears.
+
+
+### 2026-12: Online registration & organizer management (migration `20261224000000` — TEST first, run BEFORE deploying)
+
+Preconditions: the migration is applied (the build selects the new
+`tournaments` columns). Unit tests: `cd web && npm test` (26/26). Gates:
+tsc 0, eslint = baseline (12 pre-existing), `next build` exit 0.
+
+| # | Check | Steps | Expected |
+|---|---|---|---|
+| 1 | Individual registration | Signed in, /t/<slug>/register on an individual tournament | Lands on the confirmation page with a KH- reference and status "Awaiting review" |
+| 2 | Team registration | Same on a team tournament (team name + captain) | Entry appears for the organizer with team + captain; source = Online |
+| 3 | Pair registration | Same on a pair tournament (both players) | Entry shows both players; source = Online |
+| 4 | Email sign-in → register | /login?next=/t/<slug>/register with the magic-link flow | After the email link, the register form opens and the identity is attached |
+| 5 | Google sign-in → register | Same path with Google | Works exactly as before; registration attaches to the account |
+| 6 | Duplicate prevention | Submit twice with the same account | Second attempt refused ("already registered") — one entry per person |
+| 7 | Closed registration | Tournament with a past deadline | Public page shows "Registration Closed", CTA disabled; direct POST refused |
+| 8 | Deadline validation | Set deadline to today vs yesterday | Today = still open ("Closing Soon"); yesterday = closed |
+| 9 | Capacity & concurrency | max_entries = N; hammer N+ registrations at once | Exactly N active entries; the rest land as waitlisted — never over capacity |
+| 10 | Approve / reject | Organizer opens an online entry | Approve works; Reject stores the optional reason (shown on the entry) |
+| 11 | Waitlist handling | Approve a waitlisted entry after freeing a slot | Status changes normally; waitlist order follows registration time |
+| 12 | Manual payment tracking | Record a payment on an online entry | Ledger + payment chips exactly as for manual entries |
+| 13 | CSV export | Entries → Export CSV | Download opens with every row, contacts included (organizer-only) |
+| 14 | QR code | Tournament page / overview → QR | QR opens the correct /t/<slug> URL; Download QR saves a PNG; Copy Link copies the URL |
+| 15 | Unauthorized management | Non-organizer requests the CSV route or entry updates | 401/404; RPC rejects; no data leaks |
+| 16 | Public privacy | View the public page and confirmation page signed out | Names + counts only — no phones, no emails anywhere |
+| 17 | Manual entry & Excel paste | Add entry + paste rows as before | Unchanged; sources show Manual / Excel paste |
+| 18 | Mobile layout | Phone-width: public panel, register form, confirmation | Single column, big tap targets, numeric keyboards on phones |
+
+Also verify: registration panel states (Open / Closing Soon / Closed / Full /
+Not Yet Available) each render correctly on the public page; the resend and
+error states of the auth screens still work; homepage shows the benefit
+section with no development-status messaging.

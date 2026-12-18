@@ -7,6 +7,7 @@ import { EntryStatusChip, PaymentChip } from "@/components/dashboard/EntryChips"
 import {
   ENTRY_SELECT,
   PAYMENT_COLUMNS,
+  SOURCE_LABELS,
   computePaymentStatus,
   entryName,
   formatMoney,
@@ -87,7 +88,9 @@ async function EntryDetail({
           <PaymentChip status={payStatus} />
           <span className="text-sm text-muted">
             {t.name} · {participantLabel(e.kind === "team" ? "team" : e.kind)} · added{" "}
-            {formatDate(e.created_at.slice(0, 10))}
+            {formatDate(e.created_at.slice(0, 10))} ·{" "}
+            {SOURCE_LABELS[e.source] ?? e.source}
+            {e.reference ? ` · ${e.reference}` : ""}
           </span>
         </div>
         <h1 className="mt-2 font-display text-5xl font-black uppercase leading-none tracking-tight">
@@ -120,6 +123,10 @@ async function EntryDetail({
             </>
           )}
           <Line label="Notes" value={e.notes ?? "None"} />
+          <Line
+            label="Rejection reason"
+            value={e.rejection_reason ?? "None"}
+          />
         </dl>
       </section>
 
