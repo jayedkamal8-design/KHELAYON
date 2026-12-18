@@ -1,28 +1,32 @@
 @import "tailwindcss";
 
 @theme {
-  /* Light "matchday paper" surfaces */
-  --color-canvas: #f3f0e8;
-  --color-surface: #fbf9f4;
-  --color-ink: #14181a;
-  --color-ink-2: #2b312d;
-  --color-muted: #5e625b;
-  --color-line: #d9d4c7;
+  /* Brand identity — derived from the original KHELAYON mark
+     (navy #111828 · white · lime #b7f027). Light "stadium light" neutrals. */
+  --color-canvas: #f4f6f9;
+  --color-surface: #ffffff;
+  --color-ink: #111828;
+  --color-ink-2: #2c3a52;
+  --color-muted: #5b6b82;
+  --color-line: #dce2ec;
 
-  /* Dark "stadium" surfaces */
-  --color-night: #0b130f;
-  --color-night-2: #16221b;
-  --color-night-line: #26332b;
+  /* Dark surfaces — the mark's night navy */
+  --color-night: #0b1220;
+  --color-night-2: #111828;
+  --color-night-line: #26324c;
 
-  /* Accent and sport colors */
-  --color-accent: #ff4f1f;
-  --color-turf: #1e8a55;
-  --color-brass: #c98a1b;
-  --color-court: #2ba6a0;
+  /* Accent — the mark's lime; accent-strong is its accessible on-light form */
+  --color-accent: #b7f027;
+  --color-accent-strong: #3f5e00;
+
+  /* Sport and category colors */
+  --color-turf: #16794f;
+  --color-brass: #b0791a;
+  --color-court: #1f8f96;
 
   /* Status */
-  --color-success: #1e8a55;
-  --color-warning: #c98a1b;
+  --color-success: #16794f;
+  --color-warning: #b0791a;
   --color-danger: #d6293e;
 }
 
@@ -32,8 +36,10 @@
 }
 
 :focus-visible {
+  /* Lime ring with a navy inner ring — visible on white AND on night navy. */
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-ink);
 }
 
 /* --- Native <select> dropdowns -------------------------------------------
@@ -54,7 +60,7 @@ select {
   /* room for the arrow (overrides inputClass px-3 on the right) */
   padding-right: 2.5rem;
   /* chevron in --color-ink (#14181a) — always visible on the light field */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6.5 8 10.5 12 6.5' fill='none' stroke='%2314181a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6.5 8 10.5 12 6.5' fill='none' stroke='%23111828' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   background-size: 1rem 1rem;

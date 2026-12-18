@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ListSkeleton } from "@/components/Skeleton";
+import { Logo } from "@/components/Logo";
 import { ButtonLink } from "@/components/Button";
 import { ShareButton } from "@/components/ShareButton";
 import { EntryStatusChip } from "@/components/dashboard/EntryChips";
@@ -71,7 +72,10 @@ async function Confirmation({
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-10">
-      <div className="max-w-2xl">
+      <Link href="/" aria-label="Khelayon home" className="inline-block">
+        <Logo />
+      </Link>
+      <div className="mt-8 max-w-2xl">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted">
           <Link href={`/t/${slug}`} className="underline">
             {reg.tournament.name}

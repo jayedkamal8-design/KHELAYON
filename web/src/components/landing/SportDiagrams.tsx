@@ -37,7 +37,7 @@ export function PitchDiagram() {
             cx={p.x}
             cy={p.y}
             r="11"
-            fill={p.keeper ? "#c98a1b" : "#1e8a55"}
+            fill={p.keeper ? "#b0791a" : "#16794f"}
             stroke="#ffffff"
             strokeWidth="1.5"
           />

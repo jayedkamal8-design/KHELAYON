@@ -17,6 +17,7 @@ import {
   registrationAction,
 } from "@/lib/registration";
 import { RegisterForm } from "./RegisterForm";
+import { Logo } from "@/components/Logo";
 
 export const metadata: Metadata = {
   title: "Register — KHELAYON",
@@ -90,7 +91,10 @@ async function RegisterContent({
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-10">
-      <p className="text-xs font-semibold uppercase tracking-widest text-muted">
+      <Link href="/" aria-label="Khelayon home" className="inline-block">
+        <Logo />
+      </Link>
+      <p className="mt-8 text-xs font-semibold uppercase tracking-widest text-muted">
         <Link href={`/t/${slug}`} className="underline">
           {t.name}
         </Link>{" "}
