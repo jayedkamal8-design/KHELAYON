@@ -412,4 +412,5 @@ columns).
 - `teams.logo_url` (text, nullable; `add column if not exists`) — optional team logo; NULL shows nothing.
 - `tournaments.payment_methods` (jsonb, default `[]`) + `tournaments.payment_required_before_approval` (boolean, default false) — organizer payment instructions; column grants added (rule 0013).
 - `register_online(uuid, text x8, jsonb)` — new optional `p_team_logo` + `p_members` (roster rows `{name, shirt_number}` into `team_members`, mirroring the squad rules). The old 8-argument signature is kept as a wrapper.
+- Helpers (called by `register_online`): `kh_insert_row(text, jsonb)`, `kh_teams_manager_col()`, `kh_register_online_checks(...)`, `kh_register_online_roster(...)`.
 - `public_registration(text)` — returns `team_logo` and the tournament's payment configuration for the confirmation page.
