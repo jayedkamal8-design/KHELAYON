@@ -2,50 +2,70 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { publicTournamentUrl } from "@/lib/publicUrl";
 
 /**
- * Shareable QR code + link tools for a published tournament. The QR encodes
- * the public tournament URL, so it stays valid for as long as the slug does.
- * Includes Download QR, Copy Link and one-tap sharing to WhatsApp/Facebook.
+ * Shareable QR code + link tools for a published tournament.
+ *
+ * The destination is built through publicTournamentUrl(), which refuses null,
+ * empty, malformed or internal paths — if no valid public URL exists the
+ * component shows a clear error state instead of generating a QR code.
+ * The QR encodes the canonical public page, so it stays valid while the
+ * tournament's web address does. Includes Download QR (high-resolution PNG),
+ * Copy Link and one-tap sharing to WhatsApp/Facebook.
  */
 export function QrShare({
-  path,
+  slug,
   title,
-  fileSlug,
 }: {
-  /** In-app path of the public page, e.g. /t/world-cup */
-  path: string;
+  /** The tournament's public web address (slug), e.g. "world-cup". */
+  slug: string | null | undefined;
   title: string;
-  /** Safe name for the downloaded file. */
-  fileSlug: string;
 }) {
   const [url, setUrl] = useState("");
   const [png, setPng] = useState("");
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const full = `${window.location.origin}${path}`;
     let cancelled = false;
-    QRCode.toDataURL(full, {
-      width: 512,
-      margin: 2,
-      color: { dark: "#14181a", light: "#ffffff" },
-      errorCorrectionLevel: "M",
-    })
-      .then((dataUrl) => {
-        if (!cancelled) {
-          setUrl(full);
-          setPng(dataUrl);
+    // Validate before touching the QR library: a null or malformed slug must
+    // never end up inside a QR code or a share link.
+    Promise.resolve()
+      .then(() => publicTournamentUrl(window.location.origin, slug))
+      .then((full) => {
+        if (!full) {
+          if (!cancelled) setFailed(true);
+          return;
         }
-      })
-      .catch(() => {
-        // QR generation failed — the copy/share buttons still work.
         if (!cancelled) setUrl(full);
+        return QRCode.toDataURL(full, {
+          width: 1024,
+          margin: 3,
+          color: { dark: "#14181a", light: "#ffffff" },
+          errorCorrectionLevel: "M",
+        }).then((dataUrl) => {
+          if (!cancelled) setPng(dataUrl);
+        });
+      })
+      .catch((err) => {
+        // QR encoding failed — the URL is valid, so copy/share still work.
+        console.error("QR generation failed:", err);
       });
     return () => {
       cancelled = true;
     };
-  }, [path]);
+  }, [slug]);
+
+  if (failed) {
+    return (
+      <p role="alert" className="border border-danger/30 bg-danger/5 p-4 text-sm text-danger">
+        A shareable link could not be generated for this tournament — the web
+        address is missing or invalid. Open the tournament settings and set a
+        valid web address, then try again.
+      </p>
+    );
+  }
 
   async function copyLink() {
     try {
@@ -78,7 +98,7 @@ export function QrShare({
         {png && (
           <a
             href={png}
-            download={`khelayon-${fileSlug}-qr.png`}
+            download={`khelayon-${slug}-qr.png`}
             className="mt-2 block text-center text-xs font-semibold uppercase tracking-widest text-ink underline"
           >
             Download QR

@@ -12,7 +12,8 @@ import {
   type RegistrationState,
 } from "@/lib/registration";
 
-export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export { SLUG_RE } from "@/lib/publicUrl";
+import { SLUG_RE } from "@/lib/publicUrl";
 
 export type PublicFixture = {
   round: number;
