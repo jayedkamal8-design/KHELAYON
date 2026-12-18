@@ -75,6 +75,23 @@ select table_name from information_schema.tables
 | `SUPABASE_SECRET_KEY` (if used by any server action) | server only | never `NEXT_PUBLIC_*`, never in git |
 | `ADMIN_BOOTSTRAP_SECRET` | server only, temporary | only while running the one-time admin bootstrap (docs/ADMIN_LAUNCH.md), then remove |
 | `NEXT_PUBLIC_SITE_URL` (if introduced) | browser | `https://khelayon-web.vercel.app` or the final domain |
+| `BREVO_API_KEY` | server only | Brevo SMTP API key (Settings → SMTP & API → API keys). Enables scorekeeper invitation emails |
+| `BREVO_SENDER_EMAIL` | server only | a sender address **verified in Brevo** (Settings → Senders & IP). Without it no email is sent and the UI stays link-only |
+| `BREVO_SENDER_NAME` | server only | optional display name (default `KHELAYON`) |
+
+### Email delivery (Brevo)
+
+- The app emails scorekeeper invitation links through Brevo's transactional API
+  (`api.brevo.com/v3/smtp/email`). The API key is read only in server code
+  (`web/src/lib/brevo.ts`); it is never sent to the browser and never logged.
+- **Honesty rule:** the UI says an invitation was emailed only after Brevo
+  accepted the message (HTTP 2xx). If the key/sender is missing or the send
+  fails, the UI says exactly that and always keeps the copyable one-time link.
+- Verify in Brevo: sender address confirmed (SPF/DKIM for your domain), then
+  send yourself a test invitation and check the message arrives and the link
+  works.
+- If `BREVO_API_KEY`/`BREVO_SENDER_EMAIL` are absent, the feature degrades to
+  link-only delivery — nothing breaks.
 
 - Vercel → Project → Settings → Environment Variables: set them for **Production** (and
   Preview as needed), then redeploy.

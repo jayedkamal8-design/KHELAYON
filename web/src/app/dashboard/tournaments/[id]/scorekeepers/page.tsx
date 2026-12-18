@@ -33,7 +33,7 @@ export default async function ScorekeepersPage({
       .order("match_no"),
     supabase
       .from("scorekeeper_invitations")
-      .select("id, email, scope, expires_at, accepted_at, revoked_at, created_at, scorekeeper_invitation_matches(match_id)")
+      .select("id, email, scope, expires_at, accepted_at, revoked_at, created_at, email_sent_at, scorekeeper_invitation_matches(match_id)")
       .eq("tournament_id", id)
       .order("created_at", { ascending: false }),
   ]);
@@ -61,6 +61,7 @@ export default async function ScorekeepersPage({
     revoked_at: string | null;
     created_at: string;
     scorekeeper_invitation_matches: { match_id: string }[];
+    email_sent_at: string | null;
   }[]).map((row) => ({
     ...row,
     matchIds: (row.scorekeeper_invitation_matches ?? []).map((im) => im.match_id),
