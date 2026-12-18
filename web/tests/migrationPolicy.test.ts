@@ -218,3 +218,46 @@ test("scorekeeper read policies are additive and scoped to scoring access", () =
     assert.doesNotMatch(block, /for (all|insert|update|delete)/i);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Brevo email delivery (migration 20261228000000)
+
+test("invitation delivery state is persisted only through an organizer-only RPC", () => {
+  const s = sql["20261228000000_brevo_email_delivery.sql"];
+  assert.ok(s, "migration 20261228000000_brevo_email_delivery.sql must exist");
+  assert.match(s, /alter table public\.scorekeeper_invitations\s+add column if not exists email_sent_at timestamptz/i);
+  assert.match(s, /create or replace function public\.mark_scorekeeper_invitation_emailed\(p_invitation uuid\)/i);
+  // Boss check + audit + pinned search_path + no anon access.
+  assert.match(s, /kh_is_tournament_boss/);
+  assert.match(s, /'scorekeeper_invitation\.emailed'/);
+  assert.match(s, /revoke all on function public\.mark_scorekeeper_invitation_emailed\(uuid\) from public, anon/i);
+  assert.match(s, /grant execute on function public\.mark_scorekeeper_invitation_emailed\(uuid\) to authenticated/i);
+  for (const m of s.matchAll(/create (?:or replace )?function([\s\S]*?)\$\$;/gi)) {
+    if (/security\s+definer/i.test(m[0])) assert.match(m[0], /search_path/i);
+  }
+  // The Brevo API key must never appear in any SQL or web source as a value.
+  for (const [f, text] of Object.entries(sql)) {
+    assert.doesNotMatch(text, /BREVO_API_KEY\s*=\s*["'][^"']+["']/i, `hardcoded Brevo key in ${f}`);
+  }
+});
+
+test("the web app holds the Brevo key only in server-side code", () => {
+  const srcRoot = new URL("../src/", import.meta.url).pathname;
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]
+    );
+  for (const file of walk(srcRoot)) {
+    const text = readFileSync(file, "utf8");
+    if (/BREVO_API_KEY/.test(text)) {
+      // Only the Brevo client and server actions may read the key.
+      assert.ok(
+        /lib\/brevo\.ts$|scorekeepers\/actions\.ts$/.test(file),
+        `BREVO_API_KEY referenced in ${file}`
+      );
+    }
+    if (/api\.brevo\.com/.test(text)) {
+      assert.ok(/lib\/brevo\.ts$/.test(file), `Brevo endpoint outside the client: ${file}`);
+    }
+  }
+});

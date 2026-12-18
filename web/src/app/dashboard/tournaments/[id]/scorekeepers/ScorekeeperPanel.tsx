@@ -25,6 +25,7 @@ type InviteRow = {
   accepted_at: string | null;
   revoked_at: string | null;
   created_at: string;
+  email_sent_at: string | null;
   matchIds: string[];
 };
 
@@ -107,9 +108,11 @@ export function ScorekeeperPanel({
       <section className="border border-line bg-surface p-5">
         <h2 className="font-semibold">Invite a scorekeeper</h2>
         <p className="mt-1 max-w-2xl text-sm text-ink-2">
-          No email service is configured, so nothing is sent automatically — copy the
-          invitation link and share it yourself. The link works <strong>once</strong>, expires
-          in 7 days, and can be revoked at any time.
+          Enter an email to have the invitation sent through the configured Brevo
+          email service — or leave it empty and copy the link to share it yourself.
+          The link works <strong>once</strong>, expires in 7 days, and can be
+          revoked at any time. The status list shows truthfully whether an email
+          was confirmed delivered.
         </p>
         <form action={action} className="mt-4 space-y-4">
           <input type="hidden" name="tournamentId" value={tournamentId} />
@@ -210,6 +213,11 @@ export function ScorekeeperPanel({
                     </span>
                     <span className="text-xs text-muted">
                       created {new Date(row.created_at).toLocaleDateString("en-GB")}
+                    </span>
+                    <span className="text-xs text-muted">
+                      {row.email_sent_at
+                        ? `emailed ${new Date(row.email_sent_at).toLocaleDateString("en-GB")}`
+                        : "link only"}
                     </span>
                   </div>
                   <div className="mt-2">
