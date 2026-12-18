@@ -55,3 +55,10 @@ All notable changes, newest first.
 - **Skeleton loading**: reusable `Skeleton`/`ListSkeleton`/`DetailSkeleton` components + 9 route-level `loading.tsx` files (dashboard, tournaments, tournament detail, entries, fixtures, standings ×2, matches, public /t/[slug]) — navigations show shimmering skeletons instead of blocking.
 - **Pagination**: server-safe `Pagination` component (links + `?page=`/`?size=`, 20/50/100) on the entries table (summary still covers all entries) and the tournaments list.
 - **Persistent sign-in**: 30-day auth cookies (`SERVER`/`BROWSER_COOKIE_OPTIONS`) + new `src/middleware.ts` that refreshes the session (sliding expiry) on every request. No JWT secret in app code — it stays in Supabase; persistence comes from refresh cookies.
+
+
+## 2026-12-14 — Email auth reworked to default Supabase Magic Link flow
+- Email sign-in now uses Supabase's **default Magic Link email as-is** — no custom SMTP, domain, or template editing required (`emailRedirectTo` → `/auth/callback`).
+- `/login` = "Send sign-in link"; `/login/verify` = "Check your inbox and click the sign-in link to continue." with resend + 60s cooldown (code-entry screen removed).
+- `/auth/callback` maps expired/used/invalid links to `/login?error=…` banners and honours a safe `?next=` destination (same-origin relative paths only — `web/src/lib/safeNext.ts`) so users return to the page that sent them (e.g. tournament registration); Google sign-in preserves it too.
+- Tests: +5 for `sanitizeNextPath` (12/12 total). Gates: tsc 0, eslint = baseline (12 pre-existing, 0 warnings), `next build` exit 0; SSR smoke green incl. open-redirect cases.

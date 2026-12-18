@@ -220,23 +220,23 @@ promo_rows=1, bootstrap={"bootstrap_open": true, "admin_count": 0} — every exp
 The 12-check functional matrix is **still pending**; walk it before any merge or deploy.
 
 
-### 2026-12: Email OTP sign-in (no migrations — Supabase Auth only)
+### 2026-12: Email magic-link sign-in (no migrations — Supabase Auth only)
 
-Preconditions: Email provider enabled and the **Magic Link** template updated
-to show `{{ .Token }}` (see docs/AUTH.md §2). Unit tests: `cd web && npm test`
-(7/7). Gates: tsc 0, eslint = baseline, `next build` exit 0.
+Preconditions: **none beyond the Email provider being enabled (default)** —
+no template edit, no custom SMTP or domain (see docs/AUTH.md). Unit tests:
+`cd web && npm test` (12/12). Gates: tsc 0, eslint = baseline, `next build`
+exit 0.
 
 | # | Check | Steps | Expected |
 |---|---|---|---|
-| 1 | New email sign-in | Sign in with an address that has no account | Code email arrives; after verify the user lands on /dashboard with exactly one profile + one personal workspace |
+| 1 | New email sign-in | Sign in with an address that has no account | "Check your inbox and click the sign-in link to continue."; the emailed link signs the user in and lands on /dashboard with exactly one profile + one personal workspace |
 | 2 | Existing email sign-in | Sign in with an existing (Google-created) address | Same account — no second profile/workspace/membership |
-| 3 | Correct code | Enter the 6 digits | "Verified — opening your dashboard…" then /dashboard |
-| 4 | Incorrect code | Enter 6 wrong digits | "That code doesn't match…" — stays on the screen, input focused |
-| 5 | Expired code | Enter a code from an old email (or wait for expiry) | Expired state with "Send a new one" action available |
-| 6 | Resend a code | Press "Resend code" | Cooldown counts down 60s (button disabled), then a new email arrives |
-| 7 | Google regression | Sign in with Google | Exactly as before (redirect via /auth/callback to /dashboard) |
+| 3 | Click the sign-in link | Open the link from the email | Browser opens, session established via /auth/callback, lands on /dashboard (or the intended destination) |
+| 4 | Expired / used link | Click the same link a second time (or an old email's link) | Bounces to /login with "That sign-in link expired or was already used…" and sending a new link works |
+| 5 | Resend link | Press "Resend sign-in link" | Cooldown counts down 60s (button disabled), then a new email arrives; hammering sends shows the friendly rate-limit message |
+| 6 | Google regression | Sign in with Google | Exactly as before (redirect via /auth/callback to /dashboard) |
+| 7 | Intended destination | Open /login?next=/t/<slug> (any in-app path), sign in by email or Google | Lands on that path after verification; /login?next=https://evil.com is ignored (falls back to /dashboard) |
 | 8 | Session + logout | Sign in, reload the page, then log out | Stays signed in across reloads (30-day cookies); logout ends the session everywhere |
 
-Also verify on a phone-width viewport: the login card, the code screen and the
-keyboard (numeric input) all work; and with the network off: a clear
-"Network problem" state appears.
+Also verify on a phone-width viewport: the login card and the inbox screen
+both work; and with the network off: a clear network-error message appears.
