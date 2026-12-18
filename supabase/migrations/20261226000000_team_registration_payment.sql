@@ -501,16 +501,21 @@ revoke all on function public.register_online(uuid, text, text, text, text, text
 grant execute on function public.register_online(uuid, text, text, text, text, text, text, text, text, jsonb) to authenticated;
 
 -- Old 8-argument signature kept as a thin wrapper (older app builds keep
--- working during deploy; no roster, no logo).
+-- working during deploy; no roster, no logo). The existing function has
+-- `default null` parameters, which CREATE OR REPLACE cannot remove
+-- (42P13) — drop it first, then recreate as the wrapper with the same
+-- defaults and fresh grants.
+drop function if exists public.register_online(uuid, text, text, text, text, text, text, text);
+
 create or replace function public.register_online(
   p_tournament uuid,
-  p_team_name text,
-  p_manager_name text,
-  p_manager_phone text,
-  p_p1_name text,
-  p_p1_phone text,
-  p_p2_name text,
-  p_p2_phone text
+  p_team_name text default null,
+  p_manager_name text default null,
+  p_manager_phone text default null,
+  p_p1_name text default null,
+  p_p1_phone text default null,
+  p_p2_name text default null,
+  p_p2_phone text default null
 )
 returns jsonb
 language sql
@@ -523,6 +528,9 @@ as $$
     null::text, null::jsonb
   );
 $$;
+
+revoke all on function public.register_online(uuid, text, text, text, text, text, text, text) from public, anon;
+grant execute on function public.register_online(uuid, text, text, text, text, text, text, text) to authenticated;
 
 -- ------------------------------------------------------- public_registration
 create or replace function public.public_registration(p_reference text)
