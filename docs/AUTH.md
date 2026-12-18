@@ -1,77 +1,81 @@
-# KHELAYON: Authentication (Google + Email verification code)
+# KHELAYON: Authentication (Google + Email magic link)
 
-How sign-in works and what must be configured in Supabase for the email
-verification-code flow to work in production.
+How sign-in works and what needs to be configured in Supabase. The email flow
+uses **Supabase's native magic link** with the **default email service** — no
+custom SMTP, no custom domain, and no email-template editing required.
 
 ## 1. Sign-in methods
 
 | Method | Flow | Where |
 |---|---|---|
-| Google | `signInWithOAuth` → `/auth/callback` exchanges the code for a session | `/login` button (unchanged since launch) |
-| Email code | `signInWithOtp` sends a 6-digit code → `/login/verify` → `verifyOtp` | `/login` email form + separate verification screen |
+| Google | `signInWithOtp`-independent `signInWithOAuth` → `/auth/callback` exchanges the code for a session | `/login` button (unchanged since launch) |
+| Email link | `signInWithOtp` (native magic link, default template) → user clicks the emailed link → `/auth/callback` exchanges the code for a session | `/login` email form → "Check your inbox" screen |
 
-Both end in the same server-verified Supabase session (auth cookies, 30-day
-sliding refresh via `proxy.ts`); every protected page re-checks the session on
-the server with `getUser()`. Application code never creates profiles or
-workspaces — the database creates one `profiles` row and one personal
-workspace per auth user automatically, and Supabase enforces one auth user per
-email. Signing in with the same email via Google or via code therefore can
-never duplicate profiles, workspaces or memberships.
+Both methods end in the same place: `/auth/callback` calls
+`exchangeCodeForSession` server-side and the session lands in the standard
+auth cookies (30-day sliding refresh). Application code never sees or trusts
+the emailed token.
 
-**Security properties (by design):**
+## 2. Why no template / SMTP configuration
 
-- The OTP is handled only by Supabase Auth — we never store, send, compare or
-  verify codes ourselves; `verifyOtp` result = a real server session.
-- The same "check your email" screen is shown for every address — the UI never
-  reveals whether an account exists (`shouldCreateUser: true` lets new users
-  sign up by code, same as Google).
-- Abuse: a 60-second resend cooldown in the UI on top of Supabase's server-side
-  rate limits (per email / per IP) — see below.
+`signInWithOtp` sends Supabase's built-in **Magic Link** email as-is: the
+email contains a "Confirm sign-up"/sign-in button built from
+`{{ .ConfirmationURL }}`. Clicking it performs the verification at Supabase
+and lands on `/auth/callback`. We therefore do **not** need `{{ .Token }}`,
+a custom template, custom SMTP, or a purchased domain — the flow works out of
+the box on the default email service.
 
-## 2. Email template — sending a CODE, not only a magic link
+The app-side UX matches this flow: "Send sign-in link" → "Check your inbox and
+click the sign-in link to continue." → resend link with a 60-second cooldown.
 
-Supabase sends the code email with the **Magic Link** template
-(Dashboard → Authentication → Emails → **Magic Link**). By default that
-template only shows `{{ .ConfirmationURL }}` (a link). To send a numeric
-verification code as the primary content, edit the template to include
-`{{ .Token }}`, for example:
+## 3. Known limits of the default email service (accepted for launch)
 
-```html
-<h2>Your KHELAYON verification code</h2>
-<p>Use this code to sign in:</p>
-<p style="font-size:28px;letter-spacing:8px;font-weight:bold">{{ .Token }}</p>
-<p>This code expires in a few minutes. If you didn't request it, ignore this email.</p>
-```
+- **Rate limit**: a few emails per hour per address (Supabase project cap).
+  The app maps `over_request_rate_limit` to a friendly "too many requests"
+  message and enforces its own 60s resend cooldown on top.
+- **Deliverability**: mail is sent from a Supabase-owned domain and may land
+  in spam folders occasionally.
+- **Not customizable**: sender name/address and template text are fixed.
 
-Notes:
+**Optional later upgrade (not required):** configuring custom SMTP in
+Authentication → Providers → SMTP unlocks template editing (show a code via
+`{{ .Token }}`), a branded sender, and reliable production deliverability.
+Nothing in the app needs to change if/when that is done.
 
-- `{{ .Token }}` is the 6-digit code Supabase generates — it is only available
-  in this template; never try to generate codes yourself.
-- Optionally keep `{{ .ConfirmationURL }}` as a secondary "or click here" link —
-  it signs the user in with the same code, so it is safe to keep.
-- Recommended subject: `Your KHELAYON verification code`.
-- The same template serves sign-in and sign-up by code.
+## 4. `?next=` — intended destination (for public tournament registration)
 
-## 3. SMTP — required for reliable production delivery
+A user who starts signing in from a tournament registration page must land
+back there afterwards. Entry points link to `/login?next=/t/<slug>/…` and the
+value is preserved through the whole flow:
 
-- The **default Supabase SMTP** is for development only: very low send limits
-  (a few emails per hour) and frequent spam-folder delivery. Fine on TEST.
-- For production, configure **custom SMTP** (Dashboard → Authentication →
-  SMTP Settings) with a real provider (Resend, Postmark, SendGrid, Amazon SES
-  …) and a verified sending domain (SPF + DKIM). Without it, verification
-  emails will be slow, rate-limited or lost.
-- Rate limits (Dashboard → Authentication → Rate Limits) govern abuse: the
-  defaults already throttle OTP sends per email and per IP. Raise them only
-  with the SMTP provider's limits in mind. The app adds its own 60-second
-  resend cooldown regardless.
+- `/login` passes it into `emailRedirectTo` (`/auth/callback?next=…`) and
+  into Google's `redirectTo`.
+- `/auth/callback` honours it after the session exchange.
+- Validation (`web/src/lib/safeNext.ts`): **same-origin relative paths only** —
+  absolute URLs, `//host`, backslash tricks and control characters are
+  rejected (open-redirect safe), falling back to `/dashboard`.
 
-## 4. Checklist for the founder (TEST project first)
+## 5. Error handling
 
-1. Authentication → Providers: **Email** enabled (default), **Google** as-is.
-2. Authentication → Emails → Magic Link template: paste the code-centric
-   template from §2 (with `{{ .Token }}`).
-3. (Production only) Authentication → SMTP Settings: custom SMTP + domain auth.
-4. Try the 8 checks in `docs/TESTING.md` (email OTP section).
+| Case | Behaviour |
+|---|---|
+| Expired or already-used link | Supabase bounces to `/auth/callback?error_code=otp_expired` → `/login?error=expired` with "That sign-in link expired or was already used. Send a new one to continue." |
+| Invalid link | Same path with `error=invalid` wording |
+| Resend too soon | Button disabled with a 60s countdown |
+| Supabase rate limit | Friendly "too many requests" message (`describeOtpError`) |
+| Network failure | Friendly "network problem" message |
+| Wrong email type | Never reveals whether an address has an account — every address gets the identical "Check your inbox" confirmation |
 
-No database migrations or auth setting changes were made by this milestone —
-everything above is Supabase Dashboard configuration.
+Security invariants: no custom passwordless auth, no self-stored or
+self-compared codes, server-verified session only, secrets server-side,
+authorization/RLS unchanged, no app-side profile or workspace creation (DB
+automation is idempotent — same email = same account, so Google + email can
+never duplicate profiles or memberships).
+
+## 6. Founder checklist
+
+1. **TEST project first** (always).
+2. Authentication → **URL Configuration**: set the Site URL to the real site
+   and add every deployed origin (production + previews) to the Redirect URLs
+   allow-list. **This is the only required setting.**
+3. Walk the matrix in `docs/TESTING.md`.
