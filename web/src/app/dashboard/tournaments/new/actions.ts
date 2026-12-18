@@ -8,6 +8,7 @@ import {
   type CreateState,
   type FormValues,
 } from "@/lib/tournamentValidation";
+import { parsePaymentMethods } from "@/lib/tournamentValidation";
 import { assertEntitled } from "@/lib/entitlements";
 import { isBannerUrlFor } from "@/lib/bannerUrl";
 
@@ -36,9 +37,15 @@ export async function createTournament(
     registrationOpensAt: text(formData, "registrationOpensAt"),
     maxEntries: text(formData, "maxEntries"),
     entryFee: text(formData, "entryFee"),
+    entryFeeCurrency: text(formData, "entryFeeCurrency") || "BDT",
     entryFeeNotes: text(formData, "entryFeeNotes"),
     venueNotes: text(formData, "venueNotes"),
+    paymentRequired: text(formData, "paymentRequired") === "paid" ? "paid" : "free",
+    paymentBeforeApproval: text(formData, "paymentBeforeApproval") === "1" ? "1" : "",
+    paymentMethods: text(formData, "paymentMethods"),
   };
+  // A free tournament never stores a fee, whatever the form sent.
+  if (values.paymentRequired === "free") values.entryFee = "";
 
   // Never trust the browser: validate everything again on the server.
   const errors = validate(values, "all");
@@ -126,8 +133,12 @@ export async function createTournament(
           : null,
         max_entries: values.maxEntries === "" ? null : Number(values.maxEntries),
         entry_fee: values.entryFee === "" ? null : Number(values.entryFee),
-        entry_fee_currency: "BDT",
+        entry_fee_currency: values.entryFeeCurrency || "BDT",
         entry_fee_notes: values.entryFeeNotes || null,
+        payment_methods: parsePaymentMethods(values.paymentMethods).filter(
+          (m) => m.method && m.number.trim()
+        ),
+        payment_required_before_approval: values.paymentBeforeApproval === "1",
         venue_notes: values.venueNotes || null,
         banner_url: bannerUrl || null,
         banner_thumb_url: bannerThumbUrl || bannerUrl || null,

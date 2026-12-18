@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/Button";
+import { PaymentInstructionsFields } from "@/components/dashboard/PaymentInstructionsFields";
 import { Field, inputClass, textareaClass } from "@/components/dashboard/FormField";
 import { BannerStudio } from "@/components/dashboard/BannerStudio";
 import { updateTournament } from "../actions";
@@ -45,7 +46,12 @@ export function EditTournamentForm({
       : "",
     maxEntries: t.max_entries === null ? "" : String(t.max_entries),
     entryFee: t.entry_fee === null ? "" : String(Number(t.entry_fee)),
+    entryFeeCurrency: t.entry_fee_currency || "BDT",
     entryFeeNotes: t.entry_fee_notes ?? "",
+    paymentRequired:
+      t.entry_fee !== null && Number(t.entry_fee) > 0 ? "paid" : "free",
+    paymentBeforeApproval: t.payment_required_before_approval ? "1" : "",
+    paymentMethods: JSON.stringify(t.payment_methods ?? []),
     venueNotes: t.venue_notes ?? "",
   });
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -249,40 +255,7 @@ export function EditTournamentForm({
         </Field>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
-        <Field
-          label="Entry fee in BDT (optional)"
-          htmlFor="entryFee"
-          error={errors.entryFee}
-          hint="Leave empty if not decided. Enter 0 for a free tournament."
-        >
-          <input
-            id="entryFee"
-            name="entryFee"
-            type="text"
-            inputMode="decimal"
-            value={values.entryFee}
-            onChange={(e) => set("entryFee", e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-        <Field
-          label="Fee notes (optional)"
-          htmlFor="entryFeeNotes"
-          error={errors.entryFeeNotes}
-          hint="Describe the fee only. Do not enter bank or wallet account numbers."
-        >
-          <input
-            id="entryFeeNotes"
-            name="entryFeeNotes"
-            type="text"
-            maxLength={500}
-            value={values.entryFeeNotes}
-            onChange={(e) => set("entryFeeNotes", e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-      </div>
+      <PaymentInstructionsFields values={values} set={set} errors={errors} />
 
       <Field label="Venue information (optional)" htmlFor="venueNotes" error={errors.venueNotes}>
         <textarea

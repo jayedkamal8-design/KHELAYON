@@ -56,7 +56,7 @@ test("entriesToCsv writes headers and rows", () => {
   ]);
   const csv = entriesToCsv(
     { entry_fee: 500, entry_fee_currency: "BDT" },
-    [row({}), row({ id: "e2", reference: null, source: "manual", status: "approved", participant: null, team: { id: "t1", name: "Dhaka Dragons", manager: { full_name: "Salam Mia", phone: "01811223344" } }, kind: "team" })],
+    [row({}), row({ id: "e2", reference: null, source: "manual", status: "approved", participant: null, team: { id: "t1", name: "Dhaka Dragons", logo_url: null, manager: { full_name: "Salam Mia", phone: "01811223344" } }, kind: "team" })],
     payments
   );
   const lines = csv.trim().split("\r\n");

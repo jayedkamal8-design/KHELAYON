@@ -6,6 +6,8 @@ import {
   registrationAction,
   validateRegistration,
   type RegistrationWindow,
+  validateMembers,
+  type RegistrationValues,
 } from "../src/lib/registration.ts";
 
 function win(over: Partial<RegistrationWindow>): RegistrationWindow {
@@ -88,7 +90,7 @@ test("actions per state", () => {
   assert.equal(registrationAction("closed"), null);
 });
 
-const base = {
+const base: RegistrationValues = {
   teamName: "",
   managerName: "",
   managerPhone: "",
@@ -96,7 +98,44 @@ const base = {
   p1Phone: "",
   p2Name: "",
   p2Phone: "",
+  members: [],
+  teamLogo: "",
 };
+
+test("team roster rules mirror the squad rules", () => {
+  assert.equal(validateMembers([]), undefined);
+  assert.equal(
+    validateMembers([
+      { name: "Rahim Uddin", shirt: "9" },
+      { name: "Karim Uddin", shirt: "" },
+    ]),
+    undefined
+  );
+  assert.match(validateMembers([{ name: "A", shirt: "" }] ) ?? "", /name/);
+  assert.match(validateMembers([{ name: "Rahim Uddin", shirt: "1000" }] ) ?? "", /Shirt/);
+  assert.match(
+    validateMembers([
+      { name: "Rahim Uddin", shirt: "7" },
+      { name: "Karim Uddin", shirt: "7" },
+    ]) ?? "",
+    /share shirt number 7/
+  );
+  assert.match(
+    validateMembers(Array.from({ length: 31 }, (_, i) => ({ name: `Player ${i}`, shirt: "" }))) ?? "",
+    /at most/
+  );
+});
+
+test("team registration validates the roster too", () => {
+  const e = validateRegistration("team", {
+    ...base,
+    teamName: "Dhaka Dragons",
+    managerName: "Salam Mia",
+    managerPhone: "01711-223344",
+    members: [{ name: "X", shirt: "" }],
+  });
+  assert.ok(e.members);
+});
 
 test("individual needs the player name and a contact phone", () => {
   const e1 = validateRegistration("individual", base);

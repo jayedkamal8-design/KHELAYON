@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getOwnTournament } from "@/lib/tournamentAccess";
 import { UUID_PATTERN } from "@/lib/formState";
 import { EntryStatusChip, PaymentChip } from "@/components/dashboard/EntryChips";
+import { TeamLogo } from "@/components/TeamLogo";
 import {
   ENTRY_SELECT,
   PAYMENT_COLUMNS,
@@ -93,7 +94,8 @@ async function EntryDetail({
             {e.reference ? ` · ${e.reference}` : ""}
           </span>
         </div>
-        <h1 className="mt-2 font-display text-5xl font-black uppercase leading-none tracking-tight">
+        <h1 className="mt-2 flex items-center gap-4 font-display text-5xl font-black uppercase leading-none tracking-tight">
+          <TeamLogo url={e.team?.logo_url} name={entryName(e)} size={56} className="h-14 w-14" />
           {entryName(e)}
         </h1>
       </header>

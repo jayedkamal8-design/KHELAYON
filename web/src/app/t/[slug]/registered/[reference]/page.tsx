@@ -10,9 +10,24 @@ import { EntryStatusChip } from "@/components/dashboard/EntryChips";
 import { createClient } from "@/lib/supabase/server";
 import { SLUG_RE } from "@/lib/publicTournament";
 import { formatDate, formatFee, participantLabel } from "@/lib/tournamentMeta";
+import { methodLabel } from "@/lib/entryMeta";
+import { TeamLogo } from "@/components/TeamLogo";
 
 export const metadata: Metadata = {
   title: "Registration confirmed — KHELAYON",
+};
+
+type PaymentMethodConfig = {
+  method: string;
+  number: string;
+  account_type?: string | null;
+  instructions?: string | null;
+};
+
+const ACCOUNT_TYPE_LABELS: Record<string, string> = {
+  personal: "Personal",
+  merchant: "Merchant",
+  agent: "Agent",
 };
 
 type RegistrationPayload = {
@@ -20,6 +35,7 @@ type RegistrationPayload = {
   status: string;
   kind: string;
   display_name: string;
+  team_logo: string | null;
   registered_at: string;
   tournament: {
     name: string;
@@ -28,6 +44,8 @@ type RegistrationPayload = {
     entry_fee: number | string | null;
     entry_fee_currency: string;
     entry_fee_notes: string | null;
+    payment_methods: PaymentMethodConfig[] | null;
+    payment_required_before_approval: boolean | null;
   };
 };
 
@@ -69,6 +87,11 @@ async function Confirmation({
   const waitlist = reg.status === "waitlisted";
   const fee = reg.tournament.entry_fee;
   const hasFee = fee !== null && fee !== "" && Number(fee) > 0;
+  const payMethods = Array.isArray(reg.tournament.payment_methods)
+    ? reg.tournament.payment_methods.filter(
+        (m) => m && typeof m === "object" && typeof m.method === "string" && typeof m.number === "string" && m.number.trim() !== ""
+      )
+    : [];
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-10">
@@ -105,7 +128,10 @@ async function Confirmation({
               <dt className="text-[11px] font-semibold uppercase tracking-widest text-muted">
                 Registered as
               </dt>
-              <dd className="mt-0.5 text-sm font-medium">{reg.display_name}</dd>
+              <dd className="mt-0.5 flex items-center gap-2.5 text-sm font-medium">
+                <TeamLogo url={reg.team_logo} name={reg.display_name} size={28} className="h-7 w-7" />
+                {reg.display_name}
+              </dd>
             </div>
             <div>
               <dt className="text-[11px] font-semibold uppercase tracking-widest text-muted">
@@ -132,22 +158,79 @@ async function Confirmation({
           </h2>
           <p className="mt-2 text-lg font-semibold">
             {hasFee
-              ? formatFee(fee, reg.tournament.entry_fee_currency)
-              : "No entry fee"}
+              ? `Registration fee: ${formatFee(fee, reg.tournament.entry_fee_currency)}`
+              : "Free — no payment is required"}
           </p>
-          {reg.tournament.entry_fee_notes && (
+
+          {!hasFee && (
             <p className="mt-1 text-sm text-ink-2">
-              {reg.tournament.entry_fee_notes}
+              This tournament is free. You do not need to pay anything.
             </p>
           )}
+
+          {hasFee && payMethods.length > 0 && (
+            <>
+              <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-muted">
+                Payment instructions
+              </p>
+              <ul className="mt-2 space-y-3">
+                {payMethods.map((m, i) => (
+                  <li key={i} className="border border-line bg-surface px-4 py-3 text-sm">
+                    <p>
+                      <span className="text-muted">Method:</span>{" "}
+                      <span className="font-semibold text-ink">{methodLabel(m.method)}</span>
+                    </p>
+                    {m.account_type && (
+                      <p className="mt-1">
+                        <span className="text-muted">Account type:</span>{" "}
+                        <span className="font-semibold text-ink">
+                          {ACCOUNT_TYPE_LABELS[m.account_type] ?? m.account_type}
+                        </span>
+                      </p>
+                    )}
+                    <p className="mt-1">
+                      <span className="text-muted">Number:</span>{" "}
+                      <span className="font-semibold tracking-wide text-ink">{m.number}</span>
+                    </p>
+                    <p className="mt-1">
+                      <span className="text-muted">Amount:</span>{" "}
+                      <span className="font-semibold text-ink">
+                        {formatFee(fee, reg.tournament.entry_fee_currency)}
+                      </span>
+                    </p>
+                    {m.instructions && (
+                      <p className="mt-1 text-ink-2">
+                        <span className="text-muted">Instructions:</span> {m.instructions}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {hasFee && payMethods.length === 0 && (
+            <p className="mt-2 text-sm text-ink-2">
+              Payment instructions have not been provided by the organizer yet.
+            </p>
+          )}
+
+          {reg.tournament.entry_fee_notes && (
+            <p className="mt-3 text-sm text-ink-2">{reg.tournament.entry_fee_notes}</p>
+          )}
+
           {hasFee && (
             <p className="mt-3 text-sm text-ink-2">
-              Payment is tracked <span className="font-semibold text-ink">manually by the organizer</span>{" "}
-              and is not processed by KHELAYON. Follow the fee notes above or
-              contact the organizer to pay, and they will record it against
-              your registration.
+              <span className="font-semibold text-ink">Reminder:</span> follow the
+              organizer&apos;s payment instructions above. Payment is tracked{" "}
+              <span className="font-semibold text-ink">manually by the organizer</span>{" "}
+              and is not processed by KHELAYON.
+              {reg.tournament.payment_required_before_approval
+                ? " Payment is required before your registration is approved."
+                : ""}
             </p>
           )}
+
           <p className="mt-3 text-xs text-muted">
             Registered on {formatDate(reg.registered_at.slice(0, 10))}.
           </p>

@@ -99,7 +99,15 @@ export function formatFee(
   const n = Number(amount);
   if (Number.isNaN(n)) return "Not set";
   if (n === 0) return "Free";
-  return `${currency} ${n.toLocaleString("en-US", {
+  const symbols: Record<string, string> = {
+    BDT: "৳",
+    USD: "$",
+    EUR: "€",
+    GBP: "£",
+    INR: "₹",
+  };
+  const prefix = symbols[currency] ?? currency;
+  return `${prefix}${n.toLocaleString("en-US", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })}`;
@@ -123,6 +131,10 @@ export type Tournament = {
   entry_fee: number | string | null;
   entry_fee_currency: string;
   entry_fee_notes: string | null;
+  payment_methods:
+    | { method: string; number: string; account_type?: string | null; instructions?: string | null }[]
+    | null;
+  payment_required_before_approval: boolean;
   venue_notes: string | null;
   match_minutes: number;
   extra_time_minutes: number;
@@ -138,4 +150,4 @@ export type Tournament = {
 };
 
 export const TOURNAMENT_COLUMNS =
-  "id, organization_id, name, slug, sport, status, description, format, participant_type, start_date, end_date, registration_deadline, registration_opens_at, max_entries, entry_fee, entry_fee_currency, entry_fee_notes, venue_notes, match_minutes, extra_time_minutes, players_per_side, group_count, qualify_per_group, custom_groups, banner_url, banner_thumb_url, banner_config, logo_url, created_at";
+  "id, organization_id, name, slug, sport, status, description, format, participant_type, start_date, end_date, registration_deadline, registration_opens_at, max_entries, entry_fee, entry_fee_currency, entry_fee_notes, payment_methods, payment_required_before_approval, venue_notes, match_minutes, extra_time_minutes, players_per_side, group_count, qualify_per_group, custom_groups, banner_url, banner_thumb_url, banner_config, logo_url, created_at";

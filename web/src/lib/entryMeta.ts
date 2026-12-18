@@ -181,6 +181,7 @@ export type EntryRow = {
     id: string;
     name: string;
     manager: { full_name: string; phone: string | null } | null;
+    logo_url: string | null;
   } | null;
   participant: {
     id: string;
@@ -192,7 +193,7 @@ export type EntryRow = {
 };
 
 export const ENTRY_SELECT =
-  "id, kind, status, payment_override, notes, created_at, source, reference, rejection_reason, team:teams(id, name, manager:participants(full_name, phone)), participant:participants!entries_participant_id_fkey(id, full_name, phone, email), partner:participants!entries_partner_id_fkey(id, full_name, phone)";
+  "id, kind, status, payment_override, notes, created_at, source, reference, rejection_reason, team:teams(id, name, logo_url, manager:participants(full_name, phone)), participant:participants!entries_participant_id_fkey(id, full_name, phone, email), partner:participants!entries_partner_id_fkey(id, full_name, phone)";
 
 export const SOURCE_LABELS: Record<string, string> = {
   online: "Online",

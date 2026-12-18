@@ -406,3 +406,10 @@ columns).
 - Online entries land in `awaiting_review` (or `waitlisted` when full);
   organizers approve/reject (with `rejection_reason`)/waitlist via the
   existing Entries screens. Payments stay a manual, append-only ledger.
+
+## 2026-12-14: migration 20261226000000 — team registration, team logos, payment instructions
+
+- `teams.logo_url` (text, nullable; `add column if not exists`) — optional team logo; NULL shows nothing.
+- `tournaments.payment_methods` (jsonb, default `[]`) + `tournaments.payment_required_before_approval` (boolean, default false) — organizer payment instructions; column grants added (rule 0013).
+- `register_online(uuid, text x8, jsonb)` — new optional `p_team_logo` + `p_members` (roster rows `{name, shirt_number}` into `team_members`, mirroring the squad rules). The old 8-argument signature is kept as a wrapper.
+- `public_registration(text)` — returns `team_logo` and the tournament's payment configuration for the confirmation page.

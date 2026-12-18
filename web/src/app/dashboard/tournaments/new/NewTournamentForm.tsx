@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
+import { PaymentInstructionsFields } from "@/components/dashboard/PaymentInstructionsFields";
 import { BannerStudio } from "@/components/dashboard/BannerStudio";
 import { createTournament } from "./actions";
 import {
@@ -337,42 +338,7 @@ export function NewTournamentForm({
           </Field>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2">
-          <Field
-            label="Entry fee in BDT (optional)"
-            htmlFor="entryFee"
-            error={errors.entryFee}
-            hint="Leave empty if not decided. Enter 0 for a free tournament."
-          >
-            <input
-              id="entryFee"
-              name="entryFee"
-              type="text"
-              inputMode="decimal"
-              value={values.entryFee}
-              onChange={(e) => set("entryFee", e.target.value)}
-              placeholder="500"
-              className={inputClass}
-            />
-          </Field>
-          <Field
-            label="Fee notes (optional)"
-            htmlFor="entryFeeNotes"
-            error={errors.entryFeeNotes}
-            hint="Describe the fee only. Do not enter bank or wallet account numbers."
-          >
-            <input
-              id="entryFeeNotes"
-              name="entryFeeNotes"
-              type="text"
-              maxLength={500}
-              value={values.entryFeeNotes}
-              onChange={(e) => set("entryFeeNotes", e.target.value)}
-              placeholder="For example: per team, paid before the draw"
-              className={inputClass}
-            />
-          </Field>
-        </div>
+        <PaymentInstructionsFields values={values} set={set} errors={errors} />
 
         <Field
           label="Venue information (optional)"

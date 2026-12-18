@@ -1,4 +1,72 @@
-import { FORMATS, sportInfo, type ParticipantType } from "./tournamentMeta";
+import { FORMATS, sportInfo, type ParticipantType } from "./tournamentMeta.ts";
+import { PAYMENT_METHODS } from "./entryMeta.ts";
+
+/** One organizer-configured payment method (stored on tournaments.payment_methods). */
+export type TournamentPaymentMethod = {
+  method: string;
+  number: string;
+  account_type: string;
+  instructions: string;
+};
+
+export const ACCOUNT_TYPES = [
+  { value: "", label: "—" },
+  { value: "personal", label: "Personal" },
+  { value: "merchant", label: "Merchant" },
+  { value: "agent", label: "Agent" },
+] as const;
+
+export const CURRENCIES = ["BDT", "USD", "EUR", "GBP", "INR"] as const;
+
+export const MAX_PAYMENT_METHODS = 5;
+
+export function parsePaymentMethods(raw: string): TournamentPaymentMethod[] {
+  if (!raw.trim()) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((m): m is Record<string, unknown> => !!m && typeof m === "object")
+      .map((m) => ({
+        method: String(m.method ?? ""),
+        number: String(m.number ?? "").slice(0, 100),
+        account_type: String(m.account_type ?? "").slice(0, 20),
+        instructions: String(m.instructions ?? "").slice(0, 500),
+      }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Validates the payment-methods JSON. Rows that are completely empty are
+ * ignored; partial rows produce a clear message. Returns undefined when OK.
+ */
+export function validatePaymentMethods(raw: string): string | undefined {
+  if (!raw.trim()) return undefined;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return "The payment methods could not be read.";
+  }
+  if (!Array.isArray(parsed)) return "The payment methods could not be read.";
+  const rows = parsePaymentMethods(raw).filter(
+    (m) => m.method !== "" || m.number.trim() !== "" || m.instructions.trim() !== ""
+  );
+  if (rows.length > MAX_PAYMENT_METHODS) {
+    return `Configure at most ${MAX_PAYMENT_METHODS} payment methods.`;
+  }
+  for (const m of rows) {
+    if (!PAYMENT_METHODS.some((x) => x.value === m.method)) return "Choose a payment method.";
+    if (m.number.trim().length < 2) return "Enter the recipient or account number.";
+    if (m.number.trim().length > 100) return "Keep account numbers under 100 characters.";
+    if (m.account_type !== "" && !ACCOUNT_TYPES.some((a) => a.value === m.account_type)) {
+      return "Choose a valid account type.";
+    }
+  }
+  return undefined;
+}
 
 export type FormValues = {
   name: string;
@@ -12,8 +80,12 @@ export type FormValues = {
   registrationOpensAt: string;
   maxEntries: string;
   entryFee: string;
+  entryFeeCurrency: string;
   entryFeeNotes: string;
   venueNotes: string;
+  paymentRequired: string;
+  paymentBeforeApproval: string;
+  paymentMethods: string;
 };
 
 export type FieldErrors = Partial<Record<keyof FormValues, string>>;
@@ -32,8 +104,12 @@ export const emptyValues: FormValues = {
   registrationOpensAt: "",
   maxEntries: "",
   entryFee: "",
+  entryFeeCurrency: "BDT",
   entryFeeNotes: "",
   venueNotes: "",
+  paymentRequired: "free",
+  paymentBeforeApproval: "",
+  paymentMethods: "",
 };
 
 // Which step of the creation form each field lives on.
@@ -49,8 +125,12 @@ export const FIELD_STEP: Record<keyof FormValues, 1 | 2> = {
   registrationOpensAt: 2,
   maxEntries: 2,
   entryFee: 2,
+  entryFeeCurrency: 2,
   entryFeeNotes: 2,
   venueNotes: 2,
+  paymentRequired: 2,
+  paymentBeforeApproval: 2,
+  paymentMethods: 2,
 };
 
 function validDate(s: string): boolean {
@@ -115,9 +195,19 @@ export function validate(v: FormValues, step: 1 | 2 | "all" = "all"): FieldError
     if (maxEntries && !/^\d{1,6}$/.test(maxEntries))
       e.maxEntries = "Enter a whole number of spots (1 or more), or leave empty for unlimited.";
 
+    const paid = v.paymentRequired === "paid";
     const fee = v.entryFee.trim();
+    if (paid && !fee) e.entryFee = "Enter the registration fee, or choose Free.";
     if (fee && !/^\d{1,8}(\.\d{1,2})?$/.test(fee))
       e.entryFee = "Enter a valid amount, for example 500 or 250.50.";
+    if (fee && Number(fee) <= 0 && paid)
+      e.entryFee = "Enter a fee above 0, or choose Free.";
+    if (v.entryFeeCurrency && !(CURRENCIES as readonly string[]).includes(v.entryFeeCurrency))
+      e.entryFeeCurrency = "Choose a currency.";
+    const pmError = validatePaymentMethods(v.paymentMethods);
+    if (pmError) e.paymentMethods = pmError;
+    if (v.paymentBeforeApproval !== "" && v.paymentBeforeApproval !== "1")
+      e.paymentBeforeApproval = "Invalid value.";
     if (v.entryFeeNotes.length > 500)
       e.entryFeeNotes = "Keep fee notes under 500 characters.";
     if (v.venueNotes.length > 500)
