@@ -9,7 +9,7 @@ import {
   type SavedMatch,
 } from "./fixtureDisplay";
 import { ENTRY_SELECT, entryName, type EntryRow } from "./entryMeta";
-import type { Tournament } from "./tournamentMeta";
+import { TOURNAMENT_COLUMNS, type Tournament } from "./tournamentMeta";
 
 export type MyMatch = SavedMatch & {
   tournament_id: string;
@@ -49,6 +49,66 @@ export async function loadDashboardMatches(
     );
   if (error) throw new Error("Could not load matches");
   const matches = (matchData ?? []) as unknown as MyMatch[];
+
+  // Scorekeeper access: matches assigned through accepted invitations, and
+  // every match of tournaments where this user holds the 'scorekeeper' role.
+  // Organizers keep everything above; this only ever adds matches.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) {
+    const knownTournamentIds = new Set(tournaments.map((t) => t.id));
+    const scorekeeperMatches: MyMatch[] = [];
+
+    const { data: assignedRows } = await supabase
+      .from("match_scorekeepers")
+      .select("match_id")
+      .eq("user_id", user.id);
+    const assignedIds = (assignedRows ?? []).map(
+      (r) => (r as { match_id: string }).match_id
+    );
+    if (assignedIds.length > 0) {
+      const { data: extra } = await supabase
+        .from("matches")
+        .select(`tournament_id, ${SAVED_MATCH_COLUMNS}`)
+        .in("id", assignedIds);
+      scorekeeperMatches.push(...((extra ?? []) as unknown as MyMatch[]));
+    }
+
+    const { data: roleRows } = await supabase
+      .from("role_assignments")
+      .select("tournament_id")
+      .eq("user_id", user.id)
+      .eq("role", "scorekeeper");
+    const roleTournamentIds = (roleRows ?? [])
+      .map((r) => (r as { tournament_id: string | null }).tournament_id)
+      .filter((t): t is string => !!t);
+    const extraTournamentIds = [
+      ...new Set([
+        ...roleTournamentIds,
+        ...scorekeeperMatches.map((m) => m.tournament_id),
+      ]),
+    ].filter((t) => !knownTournamentIds.has(t));
+
+    if (roleTournamentIds.length > 0) {
+      const { data: extra } = await supabase
+        .from("matches")
+        .select(`tournament_id, ${SAVED_MATCH_COLUMNS}`)
+        .in("tournament_id", roleTournamentIds);
+      scorekeeperMatches.push(...((extra ?? []) as unknown as MyMatch[]));
+    }
+    if (extraTournamentIds.length > 0) {
+      const { data: extraT } = await supabase
+        .from("tournaments")
+        .select(TOURNAMENT_COLUMNS)
+        .in("id", extraTournamentIds);
+      for (const t of (extraT ?? []) as unknown as Tournament[]) {
+        tournaments.push(t);
+        tournamentById.set(t.id, t);
+      }
+    }
+    matches.push(...scorekeeperMatches);
+  }
 
   const { data: entryData, error: entryError } = await supabase
     .from("entries")

@@ -737,8 +737,9 @@ export function LiveConsole({
         )}
       </section>
 
-      {/* Finish */}
-      {live && hasControl && state.started && (
+      {/* Finish — finalizing a result is organizer-only (the database
+          blocks anyone else, even through direct RPC calls). */}
+      {live && hasControl && canManage && state.started && (
         <section aria-labelledby="finish" className="border border-line bg-surface p-5">
           <h2 id="finish" className="font-semibold">Finish the match</h2>
           <p className="mt-1 max-w-xl text-sm text-ink-2">

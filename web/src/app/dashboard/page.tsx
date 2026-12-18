@@ -197,14 +197,24 @@ async function Overview() {
             <Goal size={16} aria-hidden />
             Enter score
           </ButtonLink>
-          <Button
-            type="button"
-            disabled
-            title="Collaborator invitations are coming next."
-          >
-            <UserCheck size={16} aria-hidden />
-            Invite scorekeeper
-          </Button>
+          {latest ? (
+            <ButtonLink
+              href={`/dashboard/tournaments/${latest.id}/scorekeepers`}
+              variant="secondary"
+            >
+              <UserCheck size={16} aria-hidden />
+              Invite scorekeeper
+            </ButtonLink>
+          ) : (
+            <Button
+              type="button"
+              disabled
+              title="Create a tournament first."
+            >
+              <UserCheck size={16} aria-hidden />
+              Invite scorekeeper
+            </Button>
+          )}
         </div>
         {latest && (
           <p className="mt-2 text-xs text-muted">
