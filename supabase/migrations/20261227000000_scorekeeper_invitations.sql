@@ -28,7 +28,7 @@
 begin;
 
 -- ------------------------------------------------------- invitation tables
-create table public.scorekeeper_invitations (
+create table if not exists public.scorekeeper_invitations (
   id           uuid primary key default gen_random_uuid(),
   tournament_id uuid not null references public.tournaments(id) on delete cascade,
   created_by   uuid not null references public.profiles(id),
@@ -43,13 +43,13 @@ create table public.scorekeeper_invitations (
   created_at   timestamptz not null default now()
 );
 
-create table public.scorekeeper_invitation_matches (
+create table if not exists public.scorekeeper_invitation_matches (
   invitation_id uuid not null references public.scorekeeper_invitations(id) on delete cascade,
   match_id      uuid not null references public.matches(id) on delete cascade,
   primary key (invitation_id, match_id)
 );
 
-create table public.match_scorekeepers (
+create table if not exists public.match_scorekeepers (
   match_id   uuid not null references public.matches(id) on delete cascade,
   user_id    uuid not null references public.profiles(id) on delete cascade,
   granted_by uuid references public.profiles(id),
@@ -57,8 +57,10 @@ create table public.match_scorekeepers (
   primary key (match_id, user_id)
 );
 
-create index on public.scorekeeper_invitations (tournament_id);
-create index on public.match_scorekeepers (user_id);
+create index if not exists scorekeeper_invitations_tournament_id_idx
+  on public.scorekeeper_invitations (tournament_id);
+create index if not exists match_scorekeepers_user_id_idx
+  on public.match_scorekeepers (user_id);
 
 -- Scoring-control sessions (single scorer + 2-minute takeover). Created
 -- defensively: the base schema has this table on TEST but it was never in git.
@@ -78,6 +80,8 @@ alter table public.scoring_sessions enable row level security;
 
 -- Invitations: organizers read their own tournament's; all writes go through
 -- the SECURITY DEFINER functions below (no insert/update/delete policies).
+drop policy if exists scorekeeper_invitations_select on public.scorekeeper_invitations;
+
 create policy scorekeeper_invitations_select on public.scorekeeper_invitations
   for select to authenticated using (
     exists (
@@ -89,6 +93,8 @@ create policy scorekeeper_invitations_select on public.scorekeeper_invitations
                  where ra.user_id = auth.uid()
                    and ra.role in ('organization_owner', 'tournament_owner', 'tournament_manager')
                    and (ra.tournament_id = t.id or ra.organization_id = t.organization_id)))));
+
+drop policy if exists scorekeeper_invitation_matches_select on public.scorekeeper_invitation_matches;
 
 create policy scorekeeper_invitation_matches_select on public.scorekeeper_invitation_matches
   for select to authenticated using (
@@ -104,6 +110,8 @@ create policy scorekeeper_invitation_matches_select on public.scorekeeper_invita
                   and (ra.tournament_id = t.id or ra.organization_id = t.organization_id)))));
 
 -- Assignments: the assigned user sees their own; organizers see their own.
+drop policy if exists match_scorekeepers_select on public.match_scorekeepers;
+
 create policy match_scorekeepers_select on public.match_scorekeepers
   for select to authenticated using (
     user_id = auth.uid()
@@ -120,6 +128,8 @@ create policy match_scorekeepers_select on public.match_scorekeepers
 
 -- Sessions: visible to signed-in users (the console shows who is in control);
 -- writes happen only inside the SECURITY DEFINER scoring functions.
+drop policy if exists scoring_sessions_select on public.scoring_sessions;
+
 create policy scoring_sessions_select on public.scoring_sessions
   for select to authenticated using (true);
 
@@ -1208,6 +1218,8 @@ $$;
 -- Scorekeeper read access: a tournament scorekeeper or an assigned match
 -- scorekeeper can read the tournament, its matches/events/lineups/entries for
 -- the matches they score. Additive policies — nothing existing is narrowed.
+drop policy if exists tournaments_select_scorekeepers on public.tournaments;
+
 create policy tournaments_select_scorekeepers on public.tournaments
   for select to authenticated using (
     public.has_tournament_role(id, array['scorekeeper'])
@@ -1216,14 +1228,22 @@ create policy tournaments_select_scorekeepers on public.tournaments
        join public.matches m on m.id = ms.match_id
       where ms.user_id = auth.uid() and m.tournament_id = tournaments.id));
 
+drop policy if exists matches_select_scorekeepers on public.matches;
+
 create policy matches_select_scorekeepers on public.matches
   for select to authenticated using (public.kh_can_score(id));
+
+drop policy if exists match_events_select_scorekeepers on public.match_events;
 
 create policy match_events_select_scorekeepers on public.match_events
   for select to authenticated using (public.kh_can_score(match_id));
 
+drop policy if exists match_lineups_select_scorekeepers on public.match_lineups;
+
 create policy match_lineups_select_scorekeepers on public.match_lineups
   for select to authenticated using (public.kh_can_score(match_id));
+
+drop policy if exists entries_select_scorekeepers on public.entries;
 
 create policy entries_select_scorekeepers on public.entries
   for select to authenticated using (
