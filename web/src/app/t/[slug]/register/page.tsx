@@ -6,6 +6,11 @@ import { ListSkeleton } from "@/components/Skeleton";
 import { ButtonLink } from "@/components/Button";
 import { RegistrationPanel } from "@/components/RegistrationPanel";
 import { createClient } from "@/lib/supabase/server";
+// Auth-dependent tree: Supabase Auth session loading must happen per
+// request, never during prerendering (Next 16 Cache Components: Date.now()
+// inside the auth session loader is an unstable value at prerender time).
+export const instant = false;
+
 import { SLUG_RE } from "@/lib/publicTournament";
 import {
   TOURNAMENT_COLUMNS,

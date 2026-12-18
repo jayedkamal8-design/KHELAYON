@@ -7,7 +7,7 @@ import { Logo } from "@/components/Logo";
 import { ButtonLink } from "@/components/Button";
 import { ShareButton } from "@/components/ShareButton";
 import { EntryStatusChip } from "@/components/dashboard/EntryChips";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient as createClient } from "@/lib/supabase/public";
 import { SLUG_RE } from "@/lib/publicTournament";
 import { formatDate, formatFee, participantLabel } from "@/lib/tournamentMeta";
 import { methodLabel } from "@/lib/entryMeta";

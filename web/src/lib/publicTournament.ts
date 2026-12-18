@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient as createClient } from "@/lib/supabase/public";
+import { logSupabaseError, supabaseLoadError } from "@/lib/logSupabaseError";
 import {
   TOURNAMENT_COLUMNS,
   sportInfo,
@@ -83,7 +84,7 @@ export const loadPublicTournament = cache(async (slug: string) => {
     .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
-  if (error) throw new Error("Could not load tournament");
+  if (error) throw supabaseLoadError("public.tournament", error, "Could not load tournament");
   if (!data) notFound();
   const t = data as unknown as Tournament;
   const sport = sportInfo(t.sport);
@@ -95,6 +96,7 @@ export const loadPublicTournament = cache(async (slug: string) => {
     "public_organizer",
     { p_org_id: t.organization_id }
   );
+  if (organizerError) logSupabaseError("public.organizer", organizerError);
   if (!organizerError) {
     organizer = ((organizerData ?? [])[0] ?? null) as PublicOrganizer | null;
   }
@@ -111,7 +113,8 @@ export const loadPublicTournament = cache(async (slug: string) => {
     "public_entry_count",
     { p_tournament: t.id }
   );
-  if (!countError && typeof countData === "number") registered = countData;
+  if (countError) logSupabaseError("public.registered_count", countError);
+    if (!countError && typeof countData === "number") registered = countData;
 
   // "Today" in Bangladesh time — deadlines are inclusive of their day.
   const today = new Intl.DateTimeFormat("en-CA", {

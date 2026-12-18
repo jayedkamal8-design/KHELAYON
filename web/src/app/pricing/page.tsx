@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient as createClient } from "@/lib/supabase/public";
 import { ButtonLink } from "@/components/Button";
 import { getEntitlements, type Entitlements } from "@/lib/entitlements";
 import { promoWindowLive } from "@/lib/clock";

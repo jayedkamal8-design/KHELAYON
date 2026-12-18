@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient as createClient } from "@/lib/supabase/public";
 import { loadPublicLive } from "@/lib/liveData";
 import { deriveFootball } from "@/lib/footballLive";
 import { UUID_PATTERN } from "@/lib/formState";

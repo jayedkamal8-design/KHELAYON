@@ -6,6 +6,11 @@ import { Loading } from "@/components/Loading";
 import { BootstrapForm } from "./BootstrapForm";
 import { Suspense } from "react";
 
+// Auth-dependent tree: Supabase Auth session loading must happen per
+// request, never during prerendering (Next 16 Cache Components: Date.now()
+// inside the auth session loader is an unstable value at prerender time).
+export const instant = false;
+
 // One-time Super Admin setup. Deliberately OUTSIDE /admin (that area is gated
 // on an existing admin): this page only requires a signed-in account, shows
 // exactly which account will be promoted, and demands an explicit GRANT plus
