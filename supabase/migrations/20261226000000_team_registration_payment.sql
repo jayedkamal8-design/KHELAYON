@@ -18,7 +18,10 @@
 --      * optional team logo URL (validated shape; the upload itself is
 --        validated by the media upload utility on the server action).
 --    The old 8-argument signature is kept as a thin wrapper so an older app
---    build keeps working during deploy.
+--    build keeps working during deploy. The work is split across small helper
+--    functions (kh_insert_row, kh_teams_manager_col, kh_register_online_checks,
+--    kh_register_online_roster) so each statement stays a manageable size for
+--    the Supabase SQL editor.
 --
 -- 4. public_registration returns the payment configuration (public info the
 --    organizer deliberately shares with registrants) and the team logo URL.
@@ -42,7 +45,228 @@ grant select (payment_methods, payment_required_before_approval)
 grant update (payment_methods, payment_required_before_approval)
   on public.tournaments to authenticated;
 
+commit;
+
+-- ----------------------------------------------------------- kh_insert_row
+-- Dynamic single-row insert used by the registration functions: fills the
+-- table from the jsonb payload (same mechanism as before) and returns id.
+create or replace function public.kh_insert_row(p_table text, p_payload jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id uuid;
+begin
+  execute format(
+    'insert into public.%I select * from jsonb_populate_record(null::public.%I, $1) returning id',
+    p_table, p_table
+  )
+    into v_id
+    using p_payload;
+  return v_id;
+end;
+$$;
+
+revoke all on function public.kh_insert_row(text, jsonb) from public, anon;
+
+-- ------------------------------------------------------ kh_teams_manager_col
+-- Name of the teams -> participants foreign key column (the manager link).
+create or replace function public.kh_teams_manager_col()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select kcu.column_name
+    from information_schema.table_constraints tc
+    join information_schema.key_column_usage kcu
+      on kcu.constraint_schema = tc.constraint_schema
+     and kcu.constraint_name = tc.constraint_name
+    join information_schema.constraint_column_usage ccu
+      on ccu.constraint_schema = tc.constraint_schema
+     and ccu.constraint_name = tc.constraint_name
+   where tc.table_schema = 'public'
+     and tc.table_name = 'teams'
+     and tc.constraint_type = 'FOREIGN KEY'
+     and ccu.table_name = 'participants'
+   limit 1;
+$$;
+
+revoke all on function public.kh_teams_manager_col() from public, anon;
+
+-- --------------------------------------------------- kh_register_online_checks
+-- All field checks for online registration (mirrors web/src/lib/registration.ts).
+-- Raises a clear message on the first problem; inserts nothing.
+create or replace function public.kh_register_online_checks(
+  p_kind text,
+  p_team_name text,
+  p_manager_name text,
+  p_manager_phone text,
+  p_p1_name text,
+  p_p1_phone text,
+  p_p2_name text,
+  p_p2_phone text,
+  p_team_logo text,
+  p_members jsonb
+)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_i integer;
+  v_m jsonb;
+  v_m_name text;
+  v_m_shirt_text text;
+  v_shirts text[] := '{}';
+begin
+  if p_kind = 'team' then
+    if p_team_name is null or char_length(p_team_name) < 2 or char_length(p_team_name) > 120 then
+      raise exception 'Enter the team name (2-120 characters).' using errcode = 'P0001';
+    end if;
+    if p_manager_name is null or char_length(p_manager_name) < 2 or char_length(p_manager_name) > 120 then
+      raise exception 'Enter the captain name (2-120 characters).' using errcode = 'P0001';
+    end if;
+    if p_manager_phone is null or p_manager_phone !~ '^[-0-9+() ]{5,30}$' then
+      raise exception 'Enter a valid captain phone number.' using errcode = 'P0001';
+    end if;
+    if p_p1_phone is not null and p_p1_phone !~ '^[-0-9+() ]{5,30}$' then
+      raise exception 'Enter a valid phone number.' using errcode = 'P0001';
+    end if;
+  elsif p_kind = 'pair' then
+    if p_p1_name is null or char_length(p_p1_name) < 2 or char_length(p_p1_name) > 120 then
+      raise exception 'Enter the first player name (2-120 characters).' using errcode = 'P0001';
+    end if;
+    if p_p1_phone is null or p_p1_phone !~ '^[-0-9+() ]{5,30}$' then
+      raise exception 'Enter a valid first player phone number.' using errcode = 'P0001';
+    end if;
+    if p_p2_name is null or char_length(p_p2_name) < 2 or char_length(p_p2_name) > 120 then
+      raise exception 'Enter the second player name (2-120 characters).' using errcode = 'P0001';
+    end if;
+    if p_p2_phone is null or p_p2_phone !~ '^[-0-9+() ]{5,30}$' then
+      raise exception 'Enter a valid second player phone number.' using errcode = 'P0001';
+    end if;
+  else
+    if p_p1_name is null or char_length(p_p1_name) < 2 or char_length(p_p1_name) > 120 then
+      raise exception 'Enter the player name (2-120 characters).' using errcode = 'P0001';
+    end if;
+    if p_p1_phone is null or p_p1_phone !~ '^[-0-9+() ]{5,30}$' then
+      raise exception 'Enter a valid phone number.' using errcode = 'P0001';
+    end if;
+  end if;
+
+  -- Optional team logo: shape-checked here (type/size are checked by the
+  -- server-side media upload before the URL ever reaches this function).
+  if p_team_logo is not null then
+    if p_kind <> 'team' then
+      raise exception 'A team logo can only be added to a team registration.' using errcode = 'P0001';
+    end if;
+    if char_length(p_team_logo) > 512 or p_team_logo not like 'https://%' then
+      raise exception 'The team logo link is not valid.' using errcode = 'P0001';
+    end if;
+  end if;
+
+  -- Team roster (team_members, the squad table): mirrors the squad rules —
+  -- name 2-120, optional shirt number 0-999, no shirt number twice.
+  if p_members is not null then
+    if p_kind <> 'team' then
+      raise exception 'Players can only be added to a team registration.' using errcode = 'P0001';
+    end if;
+    if jsonb_typeof(p_members) <> 'array' then
+      raise exception 'The player list is not valid.' using errcode = 'P0001';
+    end if;
+    if jsonb_array_length(p_members) > 50 then
+      raise exception 'A registration can add at most 50 players.' using errcode = 'P0001';
+    end if;
+    for v_i in 0 .. jsonb_array_length(p_members) - 1 loop
+      v_m := p_members -> v_i;
+      if jsonb_typeof(v_m) <> 'object' then
+        raise exception 'The player list is not valid.' using errcode = 'P0001';
+      end if;
+      v_m_name := nullif(btrim(coalesce(v_m ->> 'name', '')), '');
+      if v_m_name is null or char_length(v_m_name) < 2 or char_length(v_m_name) > 120 then
+        raise exception 'Every player needs a name (2-120 characters).' using errcode = 'P0001';
+      end if;
+      v_m_shirt_text := nullif(btrim(coalesce(v_m ->> 'shirt_number', '')), '');
+      if v_m_shirt_text is not null then
+        if v_m_shirt_text !~ '^[0-9]{1,3}$' then
+          raise exception 'Shirt numbers must be whole numbers from 0 to 999.' using errcode = 'P0001';
+        end if;
+        if v_m_shirt_text = any(v_shirts) then
+          raise exception 'Two players cannot share shirt number %.', v_m_shirt_text
+            using errcode = 'P0001';
+        end if;
+        v_shirts := array_append(v_shirts, v_m_shirt_text);
+      end if;
+    end loop;
+  end if;
+end;
+$$;
+
+revoke all on function public.kh_register_online_checks(text, text, text, text, text, text, text, text, text, jsonb) from public, anon;
+
+-- ---------------------------------------------------- kh_register_online_roster
+-- Inserts the validated roster rows into team_members (squad table).
+create or replace function public.kh_register_online_roster(
+  p_team uuid,
+  p_members jsonb,
+  p_user uuid,
+  p_cand jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_i integer;
+  v_m jsonb;
+  v_m_name text;
+  v_m_shirt_text text;
+  v_m_shirt int;
+  v_payload jsonb;
+begin
+  if p_members is null then
+    return;
+  end if;
+  for v_i in 0 .. jsonb_array_length(p_members) - 1 loop
+    v_m := p_members -> v_i;
+    v_m_name := nullif(btrim(coalesce(v_m ->> 'name', '')), '');
+    v_m_shirt_text := nullif(btrim(coalesce(v_m ->> 'shirt_number', '')), '');
+    if v_m_shirt_text is null then
+      v_m_shirt := null;
+    else
+      v_m_shirt := v_m_shirt_text::int;
+    end if;
+    v_payload := public.kh_fill_required('team_members',
+      jsonb_build_object(
+        'team_id', p_team,
+        'full_name', v_m_name,
+        'shirt_number', v_m_shirt,
+        'created_by', p_user),
+      p_cand || jsonb_build_object('name', v_m_name, 'full_name', v_m_name,
+                                   'created_by', p_user, 'user_id', p_user));
+    begin
+      perform public.kh_insert_row('team_members', v_payload);
+    exception when unique_violation then
+      raise exception 'Shirt number % is already used by an active player.',
+        coalesce(v_m_shirt_text, '?')
+        using errcode = 'P0001';
+    end;
+  end loop;
+end;
+$$;
+
+revoke all on function public.kh_register_online_roster(uuid, jsonb, uuid, jsonb) from public, anon;
+
 -- ------------------------------------------------------- register_online v3
+-- Ten-argument version: 8 legacy text fields + optional team logo URL and
+-- roster rows. Defaults keep every parameter optional.
 create or replace function public.register_online(
   p_tournament uuid,
   p_team_name text default null,
@@ -80,12 +304,6 @@ declare
   v_display_name text;
   v_payload jsonb;
   v_cand jsonb;
-  v_i integer;
-  v_m jsonb;
-  v_m_name text;
-  v_m_shirt_text text;
-  v_m_shirt int;
-  v_shirts text[] := '{}';
   v_team_name text := nullif(btrim(coalesce(p_team_name, '')), '');
   v_manager_name text := nullif(btrim(coalesce(p_manager_name, '')), '');
   v_manager_phone text := nullif(btrim(coalesce(p_manager_phone, '')), '');
@@ -148,89 +366,18 @@ begin
 
   select email into v_email from auth.users where id = v_user;
 
-  -- Field checks (mirrors web/src/lib/registration.ts).
+  -- Field checks, logo checks and roster-row checks (raises clear messages).
+  perform public.kh_register_online_checks(
+    v_kind, v_team_name, v_manager_name, v_manager_phone,
+    v_p1_name, v_p1_phone, v_p2_name, v_p2_phone,
+    v_team_logo, p_members);
+
   if v_kind = 'team' then
-    if v_team_name is null or char_length(v_team_name) < 2 or char_length(v_team_name) > 120 then
-      raise exception 'Enter the team name (2-120 characters).' using errcode = 'P0001';
-    end if;
-    if v_manager_name is null or char_length(v_manager_name) < 2 or char_length(v_manager_name) > 120 then
-      raise exception 'Enter the captain name (2-120 characters).' using errcode = 'P0001';
-    end if;
-    if v_manager_phone is null or v_manager_phone !~ '^[-0-9+() ]{5,30}$' then
-      raise exception 'Enter a valid captain phone number.' using errcode = 'P0001';
-    end if;
-    if v_p1_phone is not null and v_p1_phone !~ '^[-0-9+() ]{5,30}$' then
-      raise exception 'Enter a valid phone number.' using errcode = 'P0001';
-    end if;
     v_display_name := v_team_name;
   elsif v_kind = 'pair' then
-    if v_p1_name is null or char_length(v_p1_name) < 2 or char_length(v_p1_name) > 120 then
-      raise exception 'Enter the first player name (2-120 characters).' using errcode = 'P0001';
-    end if;
-    if v_p1_phone is null or v_p1_phone !~ '^[-0-9+() ]{5,30}$' then
-      raise exception 'Enter a valid first player phone number.' using errcode = 'P0001';
-    end if;
-    if v_p2_name is null or char_length(v_p2_name) < 2 or char_length(v_p2_name) > 120 then
-      raise exception 'Enter the second player name (2-120 characters).' using errcode = 'P0001';
-    end if;
-    if v_p2_phone is null or v_p2_phone !~ '^[-0-9+() ]{5,30}$' then
-      raise exception 'Enter a valid second player phone number.' using errcode = 'P0001';
-    end if;
     v_display_name := v_p1_name || ' / ' || v_p2_name;
   else
-    if v_p1_name is null or char_length(v_p1_name) < 2 or char_length(v_p1_name) > 120 then
-      raise exception 'Enter the player name (2-120 characters).' using errcode = 'P0001';
-    end if;
-    if v_p1_phone is null or v_p1_phone !~ '^[-0-9+() ]{5,30}$' then
-      raise exception 'Enter a valid phone number.' using errcode = 'P0001';
-    end if;
     v_display_name := v_p1_name;
-  end if;
-
-  -- Optional team logo: shape-checked here (type/size are checked by the
-  -- server-side media upload before the URL ever reaches this function).
-  if v_team_logo is not null then
-    if v_kind <> 'team' then
-      raise exception 'A team logo can only be added to a team registration.' using errcode = 'P0001';
-    end if;
-    if char_length(v_team_logo) > 512 or v_team_logo not like 'https://%' then
-      raise exception 'The team logo link is not valid.' using errcode = 'P0001';
-    end if;
-  end if;
-
-  -- Team roster (team_members, the squad table): mirrors the squad rules —
-  -- name 2-120, optional shirt number 0-999, no shirt number twice.
-  if p_members is not null then
-    if v_kind <> 'team' then
-      raise exception 'Players can only be added to a team registration.' using errcode = 'P0001';
-    end if;
-    if jsonb_typeof(p_members) <> 'array' then
-      raise exception 'The player list is not valid.' using errcode = 'P0001';
-    end if;
-    if jsonb_array_length(p_members) > 50 then
-      raise exception 'A registration can add at most 50 players.' using errcode = 'P0001';
-    end if;
-    for v_i in 0 .. jsonb_array_length(p_members) - 1 loop
-      v_m := p_members -> v_i;
-      if jsonb_typeof(v_m) <> 'object' then
-        raise exception 'The player list is not valid.' using errcode = 'P0001';
-      end if;
-      v_m_name := nullif(btrim(coalesce(v_m ->> 'name', '')), '');
-      if v_m_name is null or char_length(v_m_name) < 2 or char_length(v_m_name) > 120 then
-        raise exception 'Every player needs a name (2-120 characters).' using errcode = 'P0001';
-      end if;
-      v_m_shirt_text := nullif(btrim(coalesce(v_m ->> 'shirt_number', '')), '');
-      if v_m_shirt_text is not null then
-        if v_m_shirt_text !~ '^[0-9]{1,3}$' then
-          raise exception 'Shirt numbers must be whole numbers from 0 to 999.' using errcode = 'P0001';
-        end if;
-        if v_m_shirt_text = any(v_shirts) then
-          raise exception 'Two players cannot share shirt number %.', v_m_shirt_text
-            using errcode = 'P0001';
-        end if;
-        v_shirts := array_append(v_shirts, v_m_shirt_text);
-      end if;
-    end loop;
   end if;
 
   -- Shared value candidates for hidden NOT NULL columns (see kh_fill_required):
@@ -256,31 +403,17 @@ begin
       jsonb_build_object('full_name', v_manager_name, 'phone', v_manager_phone, 'email', v_email),
       v_cand || jsonb_build_object('name', v_manager_name, 'full_name', v_manager_name,
                                    'phone', v_manager_phone, 'email', v_email));
-    execute 'insert into public.participants select * from jsonb_populate_record(null::public.participants, $1) returning id'
-      into v_manager using v_payload;
+    v_manager := public.kh_insert_row('participants', v_payload);
 
     if v_p1_name is not null then
       v_payload := public.kh_fill_required('participants',
         jsonb_build_object('full_name', v_p1_name, 'phone', v_p1_phone),
         v_cand || jsonb_build_object('name', v_p1_name, 'full_name', v_p1_name,
                                      'phone', coalesce(v_p1_phone, '')));
-      execute 'insert into public.participants select * from jsonb_populate_record(null::public.participants, $1) returning id'
-        into v_p1 using v_payload;
+      v_p1 := public.kh_insert_row('participants', v_payload);
     end if;
 
-    select kcu.column_name into v_manager_col
-      from information_schema.table_constraints tc
-      join information_schema.key_column_usage kcu
-        on kcu.constraint_schema = tc.constraint_schema
-       and kcu.constraint_name = tc.constraint_name
-      join information_schema.constraint_column_usage ccu
-        on ccu.constraint_schema = tc.constraint_schema
-       and ccu.constraint_name = tc.constraint_name
-     where tc.table_schema = 'public'
-       and tc.table_name = 'teams'
-       and tc.constraint_type = 'FOREIGN KEY'
-       and ccu.table_name = 'participants'
-     limit 1;
+    v_manager_col := public.kh_teams_manager_col();
     if v_manager_col is null then
       raise exception 'Registration setup error: teams manager link not found.' using errcode = 'P0001';
     end if;
@@ -291,8 +424,7 @@ begin
       v_cand || jsonb_build_object('name', v_team_name, 'full_name', v_team_name,
                                    'tournament_id', p_tournament));
     begin
-      execute 'insert into public.teams select * from jsonb_populate_record(null::public.teams, $1) returning id'
-        into v_team using v_payload;
+      v_team := public.kh_insert_row('teams', v_payload);
     exception when unique_violation then
       raise exception 'A team with this name is already registered for this tournament.'
         using errcode = 'P0001';
@@ -305,47 +437,22 @@ begin
         'created_at', v_now, 'user_id', v_user,
         'source', 'online', 'reference', v_reference),
       v_cand);
-    execute 'insert into public.entries select * from jsonb_populate_record(null::public.entries, $1) returning id'
-      into v_entry_id using v_payload;
+    v_entry_id := public.kh_insert_row('entries', v_payload);
 
     -- Roster: team_members rows (name + optional shirt number).
-    if p_members is not null then
-      for v_i in 0 .. jsonb_array_length(p_members) - 1 loop
-        v_m := p_members -> v_i;
-        v_m_name := nullif(btrim(coalesce(v_m ->> 'name', '')), '');
-        v_m_shirt_text := nullif(btrim(coalesce(v_m ->> 'shirt_number', '')), '');
-        v_m_shirt := case when v_m_shirt_text is null then null else v_m_shirt_text::int end;
-        v_payload := public.kh_fill_required('team_members',
-          jsonb_build_object(
-            'team_id', v_team,
-            'full_name', v_m_name,
-            'shirt_number', v_m_shirt,
-            'created_by', v_user),
-          v_cand || jsonb_build_object('name', v_m_name, 'full_name', v_m_name,
-                                       'created_by', v_user, 'user_id', v_user));
-        begin
-          execute 'insert into public.team_members select * from jsonb_populate_record(null::public.team_members, $1)'
-            using v_payload;
-        exception when unique_violation then
-          raise exception 'Shirt number % is already used by an active player.', coalesce(v_m_shirt_text, '?')
-            using errcode = 'P0001';
-        end;
-      end loop;
-    end if;
+    perform public.kh_register_online_roster(v_team, p_members, v_user, v_cand);
   elsif v_kind = 'pair' then
     v_payload := public.kh_fill_required('participants',
       jsonb_build_object('full_name', v_p1_name, 'phone', v_p1_phone, 'email', v_email),
       v_cand || jsonb_build_object('name', v_p1_name, 'full_name', v_p1_name,
                                    'phone', v_p1_phone, 'email', v_email));
-    execute 'insert into public.participants select * from jsonb_populate_record(null::public.participants, $1) returning id'
-      into v_p1 using v_payload;
+    v_p1 := public.kh_insert_row('participants', v_payload);
 
     v_payload := public.kh_fill_required('participants',
       jsonb_build_object('full_name', v_p2_name, 'phone', v_p2_phone),
       v_cand || jsonb_build_object('name', v_p2_name, 'full_name', v_p2_name,
                                    'phone', v_p2_phone));
-    execute 'insert into public.participants select * from jsonb_populate_record(null::public.participants, $1) returning id'
-      into v_p2 using v_payload;
+    v_p2 := public.kh_insert_row('participants', v_payload);
 
     v_payload := public.kh_fill_required('entries',
       jsonb_build_object(
@@ -354,15 +461,13 @@ begin
         'created_at', v_now, 'user_id', v_user,
         'source', 'online', 'reference', v_reference),
       v_cand);
-    execute 'insert into public.entries select * from jsonb_populate_record(null::public.entries, $1) returning id'
-      into v_entry_id using v_payload;
+    v_entry_id := public.kh_insert_row('entries', v_payload);
   else
     v_payload := public.kh_fill_required('participants',
       jsonb_build_object('full_name', v_p1_name, 'phone', v_p1_phone, 'email', v_email),
       v_cand || jsonb_build_object('name', v_p1_name, 'full_name', v_p1_name,
                                    'phone', v_p1_phone, 'email', v_email));
-    execute 'insert into public.participants select * from jsonb_populate_record(null::public.participants, $1) returning id'
-      into v_p1 using v_payload;
+    v_p1 := public.kh_insert_row('participants', v_payload);
 
     v_payload := public.kh_fill_required('entries',
       jsonb_build_object(
@@ -371,8 +476,7 @@ begin
         'created_at', v_now, 'user_id', v_user,
         'source', 'online', 'reference', v_reference),
       v_cand);
-    execute 'insert into public.entries select * from jsonb_populate_record(null::public.entries, $1) returning id'
-      into v_entry_id using v_payload;
+    v_entry_id := public.kh_insert_row('entries', v_payload);
   end if;
 
   if to_regclass('public.audit_logs') is not null then
@@ -491,5 +595,3 @@ $$;
 
 revoke all on function public.public_registration(text) from public, anon;
 grant execute on function public.public_registration(text) to anon, authenticated;
-
-commit;
