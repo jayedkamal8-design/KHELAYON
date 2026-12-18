@@ -3,7 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getOwnTournament } from "@/lib/tournamentAccess";
+import { getScoringContext } from "@/lib/scoringAccess";
 import { UUID_PATTERN } from "@/lib/formState";
 import { ENTRY_SELECT, entryName, type EntryRow } from "@/lib/entryMeta";
 import { SAVED_MATCH_COLUMNS, savedMatchTitle, type SavedMatch } from "@/lib/fixtureDisplay";
@@ -23,15 +23,21 @@ async function LiveLoader({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const t = await getOwnTournament(supabase, id);
-  if (!t || !user) notFound();
+  const ctx = await getScoringContext(supabase, id, matchId);
+  if (!ctx || !user) notFound();
+  const t = ctx.tournament;
 
+  // Scorekeepers go back to their match list; organizers to the match page.
   const back = (
     <Link
-      href={`/dashboard/tournaments/${t.id}/matches/${matchId}`}
+      href={
+        ctx.isOrganizer
+          ? `/dashboard/tournaments/${t.id}/matches/${matchId}`
+          : "/dashboard/matches"
+      }
       className="text-sm font-semibold underline"
     >
-      Back to match
+      {ctx.isOrganizer ? "Back to match" : "Back to my matches"}
     </Link>
   );
 

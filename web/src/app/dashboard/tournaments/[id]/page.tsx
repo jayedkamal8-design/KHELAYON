@@ -117,6 +117,9 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           <ButtonLink href={`/dashboard/tournaments/${t.id}/entries/new`} variant="secondary">
             Add entry
           </ButtonLink>
+          <ButtonLink href={`/dashboard/tournaments/${t.id}/scorekeepers`} variant="secondary">
+            Scorekeepers
+          </ButtonLink>
         </div>
       </section>
 
