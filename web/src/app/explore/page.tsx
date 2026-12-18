@@ -222,7 +222,8 @@ async function ExploreResults({ searchParams }: { searchParams: Promise<Search> 
       )}
 
       <p className="mt-10 border-l-2 border-accent bg-surface p-4 text-sm text-muted">
-        Registration is not yet available directly through this directory. Open a tournament page for its published details and organizer instructions.
+        Registration happens on each tournament&apos;s page — open one to see
+        its registration status, entry fee and details, and to register online.
       </p>
     </div>
   );

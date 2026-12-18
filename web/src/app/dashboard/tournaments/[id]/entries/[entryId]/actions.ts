@@ -38,6 +38,12 @@ export async function updateEntryStatus(
     return { ok: false, message: "Invalid request." };
   }
 
+  const rawReason = formData.get("reason");
+  const reason = typeof rawReason === "string" ? rawReason.trim() : "";
+  if (reason.length > 500) {
+    return { ok: false, message: "Keep the rejection reason under 500 characters." };
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -46,7 +52,11 @@ export async function updateEntryStatus(
 
   const { data, error } = await supabase
     .from("entries")
-    .update({ status })
+    .update({
+      status,
+      // The reason belongs to a rejection only; other statuses clear it.
+      rejection_reason: status === "rejected" ? reason || null : null,
+    })
     .eq("id", entryId)
     .eq("tournament_id", tournamentId)
     .select("id")

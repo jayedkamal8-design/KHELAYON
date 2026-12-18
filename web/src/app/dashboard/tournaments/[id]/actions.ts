@@ -52,6 +52,8 @@ export async function updateTournament(
     startDate: text(formData, "startDate"),
     endDate: text(formData, "endDate"),
     registrationDeadline: text(formData, "registrationDeadline"),
+    registrationOpensAt: text(formData, "registrationOpensAt"),
+    maxEntries: text(formData, "maxEntries"),
     entryFee: text(formData, "entryFee"),
     entryFeeNotes: text(formData, "entryFeeNotes"),
     venueNotes: text(formData, "venueNotes"),
@@ -69,6 +71,10 @@ export async function updateTournament(
     start_date: values.startDate || null,
     end_date: values.endDate || null,
     registration_deadline: values.registrationDeadline || null,
+    registration_opens_at: values.registrationOpensAt
+      ? `${values.registrationOpensAt}T00:00:00+06:00`
+      : null,
+    max_entries: values.maxEntries === "" ? null : Number(values.maxEntries),
     entry_fee: values.entryFee === "" ? null : Number(values.entryFee),
     entry_fee_notes: values.entryFeeNotes || null,
     venue_notes: values.venueNotes || null,

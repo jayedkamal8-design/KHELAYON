@@ -40,6 +40,10 @@ export function EditTournamentForm({
     startDate: t.start_date ?? "",
     endDate: t.end_date ?? "",
     registrationDeadline: t.registration_deadline ?? "",
+    registrationOpensAt: t.registration_opens_at
+      ? t.registration_opens_at.slice(0, 10)
+      : "",
+    maxEntries: t.max_entries === null ? "" : String(t.max_entries),
     entryFee: t.entry_fee === null ? "" : String(Number(t.entry_fee)),
     entryFeeNotes: t.entry_fee_notes ?? "",
     venueNotes: t.venue_notes ?? "",
@@ -204,6 +208,43 @@ export function EditTournamentForm({
             value={values.registrationDeadline}
             onChange={(e) => set("registrationDeadline", e.target.value)}
             className={inputClass}
+          />
+        </Field>
+      </div>
+
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Field
+          label="Registration opens (optional)"
+          htmlFor="registrationOpensAt"
+          error={errors.registrationOpensAt}
+          hint="Leave empty to open registration immediately."
+        >
+          <input
+            id="registrationOpensAt"
+            name="registrationOpensAt"
+            type="date"
+            value={values.registrationOpensAt}
+            onChange={(e) => set("registrationOpensAt", e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field
+          label="Capacity (optional)"
+          htmlFor="maxEntries"
+          error={errors.maxEntries}
+          hint="How many entries fit. Leave empty for unlimited. When full, new registrations join a waitlist."
+        >
+          <input
+            id="maxEntries"
+            name="maxEntries"
+            type="number"
+            min={1}
+            max={999999}
+            inputMode="numeric"
+            value={values.maxEntries}
+            onChange={(e) => set("maxEntries", e.target.value)}
+            className={inputClass}
+            placeholder="Unlimited"
           />
         </Field>
       </div>

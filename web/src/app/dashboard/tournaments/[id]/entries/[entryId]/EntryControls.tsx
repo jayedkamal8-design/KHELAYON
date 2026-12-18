@@ -55,6 +55,20 @@ export function StatusForm({
           </Button>
         </div>
       </Field>
+      <Field
+        label="Rejection reason (optional)"
+        htmlFor="reason"
+        hint="Saved when you reject the entry, and shown to nobody but organizers. Cleared for other statuses."
+      >
+        <input
+          id="reason"
+          name="reason"
+          type="text"
+          maxLength={500}
+          className={selectClass + " sm:max-w-md"}
+          placeholder="e.g. incomplete player list"
+        />
+      </Field>
       <Message state={state} />
     </form>
   );

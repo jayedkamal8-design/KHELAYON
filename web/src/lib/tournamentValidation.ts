@@ -9,6 +9,8 @@ export type FormValues = {
   startDate: string;
   endDate: string;
   registrationDeadline: string;
+  registrationOpensAt: string;
+  maxEntries: string;
   entryFee: string;
   entryFeeNotes: string;
   venueNotes: string;
@@ -27,6 +29,8 @@ export const emptyValues: FormValues = {
   startDate: "",
   endDate: "",
   registrationDeadline: "",
+  registrationOpensAt: "",
+  maxEntries: "",
   entryFee: "",
   entryFeeNotes: "",
   venueNotes: "",
@@ -42,6 +46,8 @@ export const FIELD_STEP: Record<keyof FormValues, 1 | 2> = {
   startDate: 2,
   endDate: 2,
   registrationDeadline: 2,
+  registrationOpensAt: 2,
+  maxEntries: 2,
   entryFee: 2,
   entryFeeNotes: 2,
   venueNotes: 2,
@@ -92,6 +98,22 @@ export function validate(v: FormValues, step: 1 | 2 | "all" = "all"): FieldError
     if (!e.startDate && !e.registrationDeadline && start && deadline && deadline > start)
       e.registrationDeadline =
         "Registration must close on or before the start date.";
+
+    const opensAt = v.registrationOpensAt.trim();
+    if (opensAt && !validDate(opensAt))
+      e.registrationOpensAt = "Enter a valid date.";
+    if (
+      opensAt &&
+      deadline &&
+      !e.registrationOpensAt &&
+      !e.registrationDeadline &&
+      opensAt > deadline
+    )
+      e.registrationOpensAt = "Registration cannot open after the deadline.";
+
+    const maxEntries = v.maxEntries.trim();
+    if (maxEntries && !/^\d{1,6}$/.test(maxEntries))
+      e.maxEntries = "Enter a whole number of spots (1 or more), or leave empty for unlimited.";
 
     const fee = v.entryFee.trim();
     if (fee && !/^\d{1,8}(\.\d{1,2})?$/.test(fee))

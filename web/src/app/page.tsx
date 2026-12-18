@@ -16,21 +16,23 @@ import {
 
 const eyebrow = "text-xs font-semibold uppercase tracking-widest";
 
-// Keep these two lists honest. Move an item from "next" to "available"
-// only after it has been built and tested.
-const availableNow = [
-  "Sign in with Google and get your own workspace",
-  "Create football, cricket and badminton tournaments",
-  "Set the format, dates, entry fee and venue details",
-  "Edit, publish and unpublish a tournament",
-  "A public tournament page you can share",
-];
-const comingNext = [
-  "Online registration and manual payment tracking",
-  "Fixture generation, brackets and standings",
-  "Scheduling with grounds and courts",
-  "Live scoring for all three sports",
-  "Branded tournament graphics",
+const benefits: [string, string][] = [
+  [
+    "Register online",
+    "Participants find the public page, sign in, and register from a phone in under a minute — with a reference they can come back to. No spreadsheets, no chat groups.",
+  ],
+  [
+    "Fixtures and standings",
+    "Brackets, groups and league tables generated from your entries and updated only from confirmed results, so the table always matches the scores.",
+  ],
+  [
+    "Live from the touchline",
+    "Scores, goals and cards recorded during the match on a phone, on a public page everyone can follow and share.",
+  ],
+  [
+    "Built for Bangladesh",
+    "bKash, Nagad and cash fee notes, Bangladesh dates and kick-off times, and pages that work on low-end phones and slow connections.",
+  ],
 ];
 
 const showcase: {
@@ -44,33 +46,33 @@ const showcase: {
   {
     n: "01",
     title: "Organizer dashboard",
-    text: "One place for your tournaments, what needs attention, and what is on next. The version available today covers your tournaments and their setup; matches and registrations will join it later.",
+    text: "One place for your tournaments, what needs attention, and what is on next — registrations, fixtures, results and settings in one view.",
     live: true,
-    tag: "Early version live",
+    tag: "Available today",
     body: <DashboardPreview />,
   },
   {
     n: "02",
     title: "Fixtures",
-    text: "Draws, rounds, grounds and kick-off times in a list that reads at a glance, with clashes flagged before anything is published.",
-    live: false,
-    tag: "Planned",
+    text: "Draws, rounds and kick-off times in a list that reads at a glance — groups and qualifiers included.",
+    live: true,
+    tag: "Available today",
     body: <FixtureList groups={demoFixtureGroups} />,
   },
   {
     n: "03",
     title: "Standings",
     text: "League tables calculated from approved results only, so the table always matches the scores.",
-    live: false,
-    tag: "Planned",
+    live: true,
+    tag: "Available today",
     body: <StandingsTable rows={demoStandings} />,
   },
   {
     n: "04",
     title: "Match centre",
     text: "A scoreboard built for the touchline: the live score, the clock and every event, entered from a phone.",
-    live: false,
-    tag: "Planned",
+    live: true,
+    tag: "Available today",
     body: <ScoreBoard />,
   },
 ];
@@ -79,28 +81,29 @@ const chapters = [
   {
     n: "01",
     name: "Football",
-    text: "Squads and lineups, goals, assists and cards, extra time and penalty shootouts, league tables and top scorers.",
+    text: "Squads and lineups, goals, assists and cards, extra time and penalty shootouts — live from the touchline, with league tables and top scorers.",
     diagram: <PitchDiagram />,
   },
   {
     n: "02",
     name: "Cricket",
-    text: "Innings, overs and ball-by-ball scoring, extras and dismissals, targets, net run rate, ties and no-results.",
+    text: "Cricket tournaments set up, opened for registration, drawn into groups and knockouts — entries, fixtures and standings that understand the game.",
     diagram: <OverTracker />,
   },
   {
     n: "03",
     name: "Badminton",
-    text: "Singles, doubles and mixed doubles, one player in several categories, game and point scoring, retirements and walkovers.",
+
+    text: "Singles, doubles and mixed doubles — one player in several categories, with entries and fixtures that understand pairs.",
     diagram: <GameScores />,
   },
 ];
 
 const steps = [
   { n: "01", title: "Set up", text: "Name it, pick the sport and the format.", live: true },
-  { n: "02", title: "Register", text: "Collect and approve entries.", live: false },
-  { n: "03", title: "Draw and schedule", text: "Fixtures, grounds, courts and times.", live: false },
-  { n: "04", title: "Score", text: "Results from the touchline.", live: false },
+  { n: "02", title: "Register", text: "Collect and approve entries.", live: true },
+  { n: "03", title: "Draw and schedule", text: "Fixtures and kick-off times.", live: true },
+  { n: "04", title: "Score", text: "Results from the touchline.", live: true },
   { n: "05", title: "Publish", text: "One public page for everyone.", live: true },
 ];
 
@@ -148,7 +151,7 @@ export default function Home() {
             </div>
 
             <div className="mx-auto mt-14 max-w-4xl">
-              <DemoFrame dark caption="A planned match centre screen. Sample data for illustration. Not a real tournament.">
+              <DemoFrame dark caption="A match centre screen. Sample data for illustration. Not a real tournament.">
                 <ScoreBoard />
               </DemoFrame>
             </div>
@@ -275,41 +278,28 @@ export default function Home() {
           </div>
         </section>
 
-        {/* STATUS */}
+        {/* BENEFITS */}
         <section className="mx-auto max-w-6xl px-5 py-20">
-          <p className={`${eyebrow} text-muted`}>Where we are today</p>
-          <p className="mt-2 max-w-2xl text-ink-2">
-            Khelayon is in early development. This is what you can use now and
-            what is coming.
+          <p className={`${eyebrow} text-muted`}>
+            From registration to the final whistle
           </p>
-          <div className="mt-8 grid gap-10 md:grid-cols-2">
-            <div>
-              <h3 className="font-display text-2xl font-extrabold uppercase">Available now</h3>
-              <ul className="mt-3 border-t border-ink/20">
-                {availableNow.map((item) => (
-                  <li key={item} className="flex gap-3 border-b border-line py-2.5 text-sm">
-                    <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 bg-turf" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-xs text-muted">
-                Tournament setup only: formats are saved, but fixtures are not
-                generated yet.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-display text-2xl font-extrabold uppercase">Coming next</h3>
-              <ul className="mt-3 border-t border-ink/20">
-                {comingNext.map((item) => (
-                  <li key={item} className="flex gap-3 border-b border-line py-2.5 text-sm text-ink-2">
-                    <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 border border-ink/40" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          <h2 className="mt-2 max-w-3xl font-display text-5xl font-black uppercase leading-[0.95] tracking-tight sm:text-6xl">
+            Everything a tournament needs
+          </h2>
+          <p className="mt-4 max-w-2xl text-lg text-ink-2">
+            Discover tournaments, register online, follow fixtures, and stay
+            updated as organizers manage every stage.
+          </p>
+          <ul className="mt-10 grid gap-px bg-line sm:grid-cols-2">
+            {benefits.map(([title, text]) => (
+              <li key={title} className="bg-canvas p-6">
+                <h3 className="font-display text-2xl font-extrabold uppercase">
+                  {title}
+                </h3>
+                <p className="mt-2 text-sm text-ink-2">{text}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* FINAL CTA */}

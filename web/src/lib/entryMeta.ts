@@ -174,6 +174,9 @@ export type EntryRow = {
   payment_override: string | null;
   notes: string | null;
   created_at: string;
+  source: string;
+  reference: string | null;
+  rejection_reason: string | null;
   team: {
     id: string;
     name: string;
@@ -189,7 +192,13 @@ export type EntryRow = {
 };
 
 export const ENTRY_SELECT =
-  "id, kind, status, payment_override, notes, created_at, team:teams(id, name, manager:participants(full_name, phone)), participant:participants!entries_participant_id_fkey(id, full_name, phone, email), partner:participants!entries_partner_id_fkey(id, full_name, phone)";
+  "id, kind, status, payment_override, notes, created_at, source, reference, rejection_reason, team:teams(id, name, manager:participants(full_name, phone)), participant:participants!entries_participant_id_fkey(id, full_name, phone, email), partner:participants!entries_partner_id_fkey(id, full_name, phone)";
+
+export const SOURCE_LABELS: Record<string, string> = {
+  online: "Online",
+  manual: "Manual",
+  paste: "Excel paste",
+};
 
 export function entryName(e: EntryRow): string {
   if (e.kind === "team") return e.team?.name ?? "Unnamed team";

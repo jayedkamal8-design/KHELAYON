@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ListSkeleton } from "@/components/Skeleton";
 import { ShareButton } from "@/components/ShareButton";
+import { RegistrationPanel } from "@/components/RegistrationPanel";
+import { QrShare } from "@/components/QrShare";
 import { StandingsView } from "@/components/StandingsView";
 import { resultText } from "@/lib/resultDisplay";
 import { formatKick } from "@/lib/fixtureDisplay";
@@ -48,7 +50,7 @@ async function OverviewContent({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { t, organizer, fixtures, results, live, upcoming, standingTables } =
+  const { t, organizer, fixtures, results, live, upcoming, standingTables, registration } =
     await loadPublicTournament(slug);
 
   const recentResults = results.slice(-5).reverse();
@@ -64,6 +66,15 @@ async function OverviewContent({
         )}
         <ShareButton title={t.name} />
       </div>
+
+      <RegistrationPanel
+        slug={t.slug}
+        participantType={t.participant_type}
+        entryFee={t.entry_fee}
+        entryFeeCurrency={t.entry_fee_currency}
+        entryFeeNotes={t.entry_fee_notes}
+        registration={registration}
+      />
 
       {organizer && (
         <Link
@@ -257,10 +268,20 @@ async function OverviewContent({
         </p>
       )}
 
-      <p className="mt-10 max-w-xl border border-line bg-surface p-5 text-sm text-muted">
-        Online registration and match times are not available on Khelayon yet.
-        Contact the organizer for entry details.
-      </p>
+      <section
+        aria-labelledby="share"
+        className="mt-10 border border-line bg-surface p-5"
+      >
+        <h2
+          id="share"
+          className="text-xs font-semibold uppercase tracking-widest text-muted"
+        >
+          Share this tournament
+        </h2>
+        <div className="mt-4">
+          <QrShare path={`/t/${t.slug}`} title={t.name} fileSlug={t.slug} />
+        </div>
+      </section>
     </section>
   );
 }
