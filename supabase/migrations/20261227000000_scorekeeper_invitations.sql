@@ -885,11 +885,11 @@ begin
     update public.matches set status = 'live'
      where id = p_match and status = 'scheduled';
   end if;
-end;
 
   insert into public.audit_logs (actor_id, action, entity_type, entity_id, details)
   values (auth.uid(), 'match_event.add', 'match', p_match,
           jsonb_build_object('type', p_type, 'side', p_side, 'minute', p_minute));
+end;
 $$;
 
 -- --------------------------------------------- restored/patched function
