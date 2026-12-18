@@ -110,20 +110,26 @@ export async function submitRegistration(
   });
 
   if (error) {
+    // Only our own raised messages (P0001 / 23505) are written for
+    // participants. Anything else is database plumbing: keep the detail in
+    // the server logs and show clean copy — never a raw constraint error.
+    console.error("register_online failed:", error.code, error.message);
+    const ours = error.code === "P0001" || error.code === "23505";
     return {
       ok: false,
-      message:
-        error.message ||
-        "The registration could not be saved. Please try again.",
+      message: ours
+        ? error.message
+        : "The registration could not be saved. Please try again.",
       errors: {},
     };
   }
 
   const reference =
     data && typeof data === "object" && "reference" in data
-      ? String((data as { reference: unknown }).reference)
+      ? String((data as { reference: unknown }).reference ?? "")
       : "";
-  if (!reference) {
+  if (!/^KH-[A-Z0-9]{8}$/.test(reference)) {
+    console.error("register_online returned an unexpected reference:", reference);
     return {
       ok: false,
       message: "The registration could not be saved. Please try again.",

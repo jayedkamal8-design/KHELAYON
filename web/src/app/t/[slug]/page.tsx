@@ -279,7 +279,7 @@ async function OverviewContent({
           Share this tournament
         </h2>
         <div className="mt-4">
-          <QrShare path={`/t/${t.slug}`} title={t.name} fileSlug={t.slug} />
+          <QrShare slug={t.slug} title={t.name} />
         </div>
       </section>
     </section>

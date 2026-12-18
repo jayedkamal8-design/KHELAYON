@@ -193,7 +193,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               register online.
             </p>
             <div className="mt-4">
-              <QrShare path={`/t/${t.slug}`} title={t.name} fileSlug={t.slug} />
+              <QrShare slug={t.slug} title={t.name} />
             </div>
           </>
         ) : (
