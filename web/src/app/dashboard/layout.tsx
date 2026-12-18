@@ -7,6 +7,11 @@ import { Logo } from "@/components/Logo";
 import { MobileTabs, SidebarNav } from "@/components/dashboard/DashboardNav";
 import { getEntitlements } from "@/lib/entitlements";
 
+// Auth-dependent tree: Supabase Auth session loading must happen per
+// request, never during prerendering (Next 16 Cache Components: Date.now()
+// inside the auth session loader is an unstable value at prerender time).
+export const instant = false;
+
 async function Shell({ children }: { children: ReactNode }) {
   const supabase = await createClient();
   const {

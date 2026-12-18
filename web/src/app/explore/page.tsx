@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient as createClient } from "@/lib/supabase/public";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 import { formatDate, formatFee, formatInfo, sportInfo } from "@/lib/tournamentMeta";
 import { Loading } from "@/components/Loading";
 import { TournamentBanner } from "@/components/public/TournamentBanner";
@@ -124,7 +125,7 @@ async function ExploreResults({ searchParams }: { searchParams: Promise<Search> 
     .order("start_date", { ascending: true, nullsFirst: false })
     .range(from, from + PAGE_SIZE - 1);
 
-  if (error) throw new Error("Could not load public tournaments");
+  if (error) throw supabaseLoadError("explore.tournaments", error, "Could not load public tournaments");
   const tournaments = (data ?? []) as TournamentCard[];
   const total = count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));

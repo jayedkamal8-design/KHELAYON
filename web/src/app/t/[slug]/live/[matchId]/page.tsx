@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient as createClient } from "@/lib/supabase/public";
 import { loadPublicLive } from "@/lib/liveData";
 import { deriveFootball } from "@/lib/footballLive";
 import { UUID_PATTERN } from "@/lib/formState";

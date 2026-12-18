@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { TOURNAMENT_COLUMNS, type Tournament } from "./tournamentMeta";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 export type Workspace = {
   id: string;
@@ -18,7 +19,7 @@ export async function getWorkspaces(
     .from("organizations")
     .select("id, name, type, location, description, logo_url")
     .order("created_at");
-  if (error) throw new Error("Could not load workspaces");
+  if (error) throw supabaseLoadError("tournaments.workspaces", error, "Could not load workspaces");
   return (data ?? []) as Workspace[];
 }
 
@@ -34,6 +35,6 @@ export async function getMyTournaments(
     .select(TOURNAMENT_COLUMNS)
     .in("organization_id", workspaceIds)
     .order("created_at", { ascending: false });
-  if (error) throw new Error("Could not load tournaments");
+  if (error) throw supabaseLoadError("tournaments.myTournaments", error, "Could not load tournaments");
   return (data ?? []) as unknown as Tournament[];
 }

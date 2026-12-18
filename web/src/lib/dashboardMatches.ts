@@ -10,6 +10,7 @@ import {
 } from "./fixtureDisplay";
 import { ENTRY_SELECT, entryName, type EntryRow } from "./entryMeta";
 import { TOURNAMENT_COLUMNS, type Tournament } from "./tournamentMeta";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 export type MyMatch = SavedMatch & {
   tournament_id: string;
@@ -47,7 +48,7 @@ export async function loadDashboardMatches(
       "tournament_id",
       tournaments.map((t) => t.id)
     );
-  if (error) throw new Error("Could not load matches");
+  if (error) throw supabaseLoadError("dashboard.matches", error, "Could not load matches");
   const matches = (matchData ?? []) as unknown as MyMatch[];
 
   // Scorekeeper access: matches assigned through accepted invitations, and
@@ -117,7 +118,7 @@ export async function loadDashboardMatches(
       "tournament_id",
       tournaments.map((t) => t.id)
     );
-  if (entryError) throw new Error("Could not load entries");
+  if (entryError) throw supabaseLoadError("dashboard.entries", entryError, "Could not load entries");
   const nameById = new Map(
     ((entryData ?? []) as unknown as EntryRow[]).map((e) => [e.id, entryName(e)])
   );

@@ -7,6 +7,11 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
+// Auth-dependent tree: Supabase Auth session loading must happen per
+// request, never during prerendering (Next 16 Cache Components: Date.now()
+// inside the auth session loader is an unstable value at prerender time).
+export const instant = false;
+
 async function Shell({ children }: { children: ReactNode }) {
   // Server-side Super Admin gate — no client field can grant this.
   await requireAdmin();

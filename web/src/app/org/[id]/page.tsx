@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { ListSkeleton } from "@/components/Skeleton";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient as createClient } from "@/lib/supabase/public";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 import { formatDate, formatFee, sportInfo } from "@/lib/tournamentMeta";
 
 const UUID_RE =
@@ -84,7 +85,7 @@ async function OrganizerContent({
     .eq("organization_id", id)
     .eq("status", "published")
     .order("start_date", { ascending: true, nullsFirst: false });
-  if (tError) throw new Error("Could not load tournaments");
+  if (tError) throw supabaseLoadError("org.tournaments", tError, "Could not load tournaments");
   const tournaments = (tournamentRows ?? []) as PublicTournamentRow[];
 
   const socialLinks = SOCIALS.filter(({ key }) =>
