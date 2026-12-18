@@ -43,7 +43,7 @@ export function BracketGraphic() {
                 width={W}
                 height={H}
                 rx="4"
-                fill={ci === 3 ? "#ff4f1f" : "#26332b"}
+                fill={ci === 3 ? "#b7f027" : "#26324c"}
               />
               <rect
                 x={xs[ci] + 10}

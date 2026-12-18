@@ -31,9 +31,29 @@ const displayBengali = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://khelayon-web.vercel.app"),
   title: "Khelayon: Every Sport. Every Tournament. One Platform.",
   description:
     "Khelayon is a multi-sport tournament management and operations platform.",
+  icons: {
+    icon: [{ url: "/icon.png", sizes: "512x512", type: "image/png" }],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
+    title: "Khelayon: Every Sport. Every Tournament. One Platform.",
+    description:
+      "Khelayon is a multi-sport tournament management and operations platform.",
+    siteName: "Khelayon",
+    images: [{ url: "/og-khelayon.png", width: 1200, height: 630 }],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Khelayon: Every Sport. Every Tournament. One Platform.",
+    description:
+      "Khelayon is a multi-sport tournament management and operations platform.",
+    images: ["/og-khelayon.png"],
+  },
 };
 
 export default function RootLayout({

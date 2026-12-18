@@ -69,7 +69,7 @@ test("QR round-trip works for the download image size", async () => {
   const pngBuffer = await QRCode.toBuffer(url, {
     width: 1024,
     margin: 2,
-    color: { dark: "#14181a", light: "#ffffff" },
+    color: { dark: "#111828", light: "#ffffff" },
     errorCorrectionLevel: "M",
   });
   const png = PNG.sync.read(pngBuffer);

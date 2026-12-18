@@ -42,7 +42,7 @@ export function QrShare({
         return QRCode.toDataURL(full, {
           width: 1024,
           margin: 3,
-          color: { dark: "#14181a", light: "#ffffff" },
+          color: { dark: "#111828", light: "#ffffff" },
           errorCorrectionLevel: "M",
         }).then((dataUrl) => {
           if (!cancelled) setPng(dataUrl);

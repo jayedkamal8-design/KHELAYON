@@ -1,15 +1,22 @@
-// PLACEHOLDER MARK: replace the "K" square with the final logo when it is ready.
+import Image from "next/image";
+
+/**
+ * The original KHELAYON logo: the navy K-mark (web/public/khelayon-mark.png,
+ * the real artwork — never redrawn) plus the Khelayon wordmark. `tone`
+ * switches the wordmark color for light vs dark surfaces; the mark itself is
+ * used exactly as designed on every surface.
+ */
 export function Logo({ tone = "dark" }: { tone?: "dark" | "light" }) {
-  const mark = tone === "dark" ? "bg-ink text-accent" : "bg-accent text-night";
   const text = tone === "dark" ? "text-ink" : "text-white";
   return (
     <span className="inline-flex items-center gap-2.5">
-      <span
-        aria-hidden
-        className={`flex h-8 w-8 items-center justify-center rounded-sm font-display text-xl font-black leading-none ${mark}`}
-      >
-        K
-      </span>
+      <Image
+        src="/khelayon-mark.png"
+        alt=""
+        width={32}
+        height={32}
+        className="h-8 w-8"
+      />
       <span
         className={`font-display text-2xl font-extrabold leading-none tracking-wide ${text}`}
       >
