@@ -21,6 +21,14 @@ One person can have many entries (several badminton categories) and is still sto
 
 ## 3. Entity groups (conceptual, not yet tables)
 
+> **Schema baseline note (2026-12-18):** the repo's migration history starts at Milestone 1
+> (0001/0002, restored to `supabase/migrations/` after being overwritten). Tables created by
+> milestones 2–5 (`entries`, `teams`, `team_members`, `participants`, `payments`, `matches`,
+> fixtures/results tables, …) were applied from chat-delivered SQL and are NOT in git — the
+> TEST database is the schema baseline. `docs/PRODUCTION.md` explains how production is
+> bootstrapped from a `pg_dump --schema-only` of TEST. Until that dump is archived here, treat
+> the live TEST schema (via Supabase Studio) as ground truth over any single document.
+
 1. **Identity and workspaces:** users, organizations, organization memberships
 2. **Access:** role assignments, access requests, invitation links
 3. **Tournaments:** tournaments, sports, categories

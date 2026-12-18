@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useSyncExternalStore, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
 import { inputClass, selectClass } from "@/components/dashboard/FormField";
@@ -31,6 +31,16 @@ const KINDS: { value: Kind; label: string }[] = [
   { value: "sub", label: "Substitution" },
   { value: "kick", label: "Shootout kick" },
 ];
+
+// 1-second clock store. The snapshot rounds to the second so it is stable
+// between ticks (a useSyncExternalStore requirement).
+function subscribeClock(cb: () => void) {
+  const id = setInterval(cb, 1000);
+  return () => clearInterval(id);
+}
+function getClockSecond(): number {
+  return Math.floor(Date.now() / 1000) * 1000;
+}
 
 function Msg({ state }: { state: ActionState }) {
   if (!state.message) return null;
@@ -104,8 +114,12 @@ export function LiveConsole({
   lineups: SideLineups;
 }) {
   const router = useRouter();
-  const [now, setNow] = useState(() => Date.parse(serverTime));
-  const [offset, setOffset] = useState(0);
+  // The match clock: a 1-second external clock store, anchored to the
+  // server timestamp whenever the page refreshes. Pure render, ticking value.
+  const localNow = useSyncExternalStore(subscribeClock, getClockSecond, () => 0);
+  const [receipt, setReceipt] = useState(() => ({ serverTime, local: localNow }));
+  if (receipt.serverTime !== serverTime) setReceipt({ serverTime, local: localNow });
+  const now = Date.parse(serverTime) + (localNow - receipt.local);
 
   const [evState, evAction, evPending] = useActionState<ActionState, FormData>(addEvent, idleState);
   const [undoState, undoAction, undoPending] = useActionState<ActionState, FormData>(undoLastEvent, idleState);
@@ -200,14 +214,7 @@ export function LiveConsole({
     });
   }
 
-  // Re-sync with the server every 5 seconds and sync the clock.
-  useEffect(() => {
-    setOffset(Date.parse(serverTime) - Date.now());
-  }, [serverTime]);
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now() + offset), 1000);
-    return () => clearInterval(id);
-  }, [offset]);
+  // Re-sync with the server every 5 seconds (the clock itself is derived).
   useEffect(() => {
     // The active scorer receives fresh server data after each saved action.
     // Poll only read-only viewers; polling the scorer can interrupt quick actions.
@@ -223,13 +230,16 @@ export function LiveConsole({
     }, 30000);
     return () => clearInterval(id);
   }, [hasControl, live, matchId]);
-  // After a successful event, let the minute follow the clock again.
-  useEffect(() => {
+  // After a successful event, let the minute follow the clock again
+  // (adjust-during-render pattern).
+  const [prevEvState, setPrevEvState] = useState(evState);
+  if (prevEvState !== evState) {
+    setPrevEvState(evState);
     if (evState.ok) {
       setMinuteEdited(false);
       setQuickSide(null);
     }
-  }, [evState]);
+  }
 
   const hidden = (
     <>

@@ -1,6 +1,14 @@
 # KHELAYON: Testing
 
-**Status:** Database access-rule tests exist for Milestone 1 (SQL script). No application code tests yet because no application code exists yet.
+**Status (2026-12-18):** the application has a 70-test automated suite (`web/tests/`,
+`npm test`) covering validation, registration/roster rules, payment configuration, standings
+and tie-breakers, result rules for football/cricket/badminton, fixture generation invariants,
+QR round-trip and safe URL building, auth OTP error classification, CSV export, and a static
+database-policy regression suite (SECURITY DEFINER `search_path`, RLS enablement, secret scan,
+public-reader privacy, admin grant hygiene). Gates: `tsc --noEmit` 0 errors, `eslint src tests`
+0 problems, `next build` clean. The live SQL access-rule scripts in `supabase/tests/` are run
+by hand on the TEST project (see the log below) — the only checks that need a real database.
+Browser E2E and real-device QR scans are manual (release checklist §6).
 
 ## Principles
 - A feature is not finished until it is tested and the result is inspected.

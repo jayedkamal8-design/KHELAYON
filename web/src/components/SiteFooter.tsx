@@ -16,15 +16,15 @@ export function SiteFooter() {
             aria-label="Footer"
             className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm"
           >
-            <a href="/#sports" className="text-white/70 hover:text-white">
+            <Link href="/#sports" className="text-white/70 hover:text-white">
               Sports
-            </a>
-            <a href="/#capabilities" className="text-white/70 hover:text-white">
+            </Link>
+            <Link href="/#capabilities" className="text-white/70 hover:text-white">
               Capabilities
-            </a>
-            <a href="/#how-it-works" className="text-white/70 hover:text-white">
+            </Link>
+            <Link href="/#how-it-works" className="text-white/70 hover:text-white">
               How it works
-            </a>
+            </Link>
             <Link href="/login" className="text-white/70 hover:text-white">
               Sign in
             </Link>

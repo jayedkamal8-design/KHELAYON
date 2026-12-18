@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useSyncExternalStore, useActionState, useState } from "react";
 import { Button } from "@/components/Button";
 import { Field, inputClass, selectClass } from "@/components/dashboard/FormField";
 import { PAYMENT_METHODS } from "@/lib/entryMeta";
@@ -23,6 +23,12 @@ const blank: PaymentFormValues = {
   notes: "",
 };
 
+// No-op subscription: "today" changes only across midnight, so re-renders
+// from other updates are enough to pick it up.
+function subscribeNoop() {
+  return () => {};
+}
+
 export function PaymentForm({
   tournamentId,
   entryId,
@@ -36,20 +42,25 @@ export function PaymentForm({
   const [values, setValues] = useState<PaymentFormValues>(blank);
   const [errors, setErrors] = useState<PaymentFieldErrors>({});
 
-  // Default the date to today (in the browser's own timezone).
-  useEffect(() => {
-    setValues((prev) =>
-      prev.paidOn ? prev : { ...prev, paidOn: new Date().toLocaleDateString("en-CA") }
-    );
-  }, []);
+  // "Today" in the browser's own timezone, read as an external store so the
+  // render stays pure and the server-rendered HTML stays consistent.
+  const today = useSyncExternalStore(
+    subscribeNoop,
+    () => new Date().toLocaleDateString("en-CA"),
+    () => ""
+  );
 
-  useEffect(() => {
+  // Mirror server-side state into this form during render (React's
+  // "adjust state when a prop changes" pattern — no effect needed).
+  const [prevServerState, setPrevServerState] = useState(state);
+  if (prevServerState !== state) {
+    setPrevServerState(state);
     if (Object.keys(state.errors).length > 0) setErrors(state.errors);
     if (state.ok) {
-      setValues({ ...blank, paidOn: new Date().toLocaleDateString("en-CA") });
+      setValues({ ...blank });
       setErrors({});
     }
-  }, [state]);
+  }
 
   function set(key: keyof PaymentFormValues, value: string) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -62,7 +73,7 @@ export function PaymentForm({
   }
 
   function checkBeforeSubmit(e: { preventDefault: () => void }) {
-    const found = validatePayment(values);
+    const found = validatePayment({ ...values, paidOn: values.paidOn || today });
     if (Object.keys(found).length > 0) {
       e.preventDefault();
       setErrors(found);
@@ -118,7 +129,7 @@ export function PaymentForm({
             id="paidOn"
             name="paidOn"
             type="date"
-            value={values.paidOn}
+            value={values.paidOn || today}
             onChange={(e) => set("paidOn", e.target.value)}
             className={inputClass}
           />
