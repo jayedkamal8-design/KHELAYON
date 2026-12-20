@@ -12,6 +12,7 @@ import { SLUG_RE } from "@/lib/publicTournament";
 import { formatDate, formatFee, participantLabel } from "@/lib/tournamentMeta";
 import { methodLabel } from "@/lib/entryMeta";
 import { TeamLogo } from "@/components/TeamLogo";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 export const metadata: Metadata = {
   title: "Registration confirmed — KHELAYON",
@@ -80,7 +81,7 @@ async function Confirmation({
   const { data, error } = await supabase.rpc("public_registration", {
     p_reference: reference,
   });
-  if (error) throw new Error("Could not load the registration");
+  if (error) throw supabaseLoadError("public.registration.heregistration", error, "Could not load the registration");
   const reg = (data ?? null) as RegistrationPayload | null;
   if (!reg || reg.tournament.slug !== slug) notFound();
 

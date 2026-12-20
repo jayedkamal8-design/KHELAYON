@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/admin";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Loading } from "@/components/Loading";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 type StorageStat = {
   total_bytes: number;
@@ -30,7 +31,8 @@ async function StorageStats() {
     supabase.rpc("admin_storage_stats"),
     supabase.from("plans").select("code, name, limits").order("code"),
   ]);
-  if (error || !stats) throw new Error("Could not load storage stats");
+  if (error) throw supabaseLoadError("admin.storage.stats", error, "Could not load storage stats");
+  if (!stats) throw new Error("Storage stats are unavailable");
   const s = (Array.isArray(stats) ? stats[0] : stats) as StorageStat;
 
   const rows: { label: string; bytes: number; count: number }[] = [

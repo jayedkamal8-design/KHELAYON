@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/admin";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Loading } from "@/components/Loading";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 type ReportRow = {
   report_id: string;
@@ -39,7 +40,7 @@ async function ReportList() {
   await requireAdmin();
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_reports", { p_limit: 50, p_offset: 0 });
-  if (error) throw new Error("Could not load reports");
+  if (error) throw supabaseLoadError("admin.reports.notloadreports", error, "Could not load reports");
   const rows = (data ?? []) as ReportRow[];
 
   return (

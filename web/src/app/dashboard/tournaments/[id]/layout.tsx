@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { UUID_PATTERN } from "@/lib/formState";
 import { StatusChip, type Status } from "@/components/product/StatusChip";
 import { TournamentTabs } from "@/components/dashboard/TournamentTabs";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 /**
  * Tournament workspace shell: breadcrumb, tournament name + status and the
@@ -45,7 +46,7 @@ async function TournamentContext({
     .select("id, name, status")
     .eq("id", id)
     .maybeSingle();
-  if (error) throw new Error("Could not load tournament");
+  if (error) throw supabaseLoadError("dashboard.tournamentLayout.loadtournament", error, "Could not load tournament");
   if (!data) notFound();
   const t = data as { id: string; name: string; status: string };
 

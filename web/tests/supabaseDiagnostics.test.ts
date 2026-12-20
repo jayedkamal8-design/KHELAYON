@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { logSupabaseError, supabaseLoadError } from "../src/lib/logSupabaseError.ts";
 
 /**
@@ -100,4 +101,19 @@ test("the named failing surfaces log the real Supabase error", () => {
     assert.match(text, /supabaseLoadError\(/, `${mod} must use supabaseLoadError`);
     assert.ok(text.includes(needle), `${mod} must tag its diagnostics scope`);
   }
+});
+
+test("no Supabase read path hides the real error behind a bare throw", () => {
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]
+    );
+  const offenders: string[] = [];
+  for (const file of walk(new URL("../src/", import.meta.url).pathname)) {
+    const text = readFileSync(file, "utf8");
+    for (const m of text.matchAll(/throw new Error\("(Could not load [^"]*)"\)/g)) {
+      offenders.push(`${file}: ${m[1]}`);
+    }
+  }
+  assert.deepEqual(offenders, [], "use supabaseLoadError so logs keep the real code");
 });

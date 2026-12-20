@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getWorkspaces } from "./tournaments";
 import { TOURNAMENT_COLUMNS, type Tournament } from "./tournamentMeta";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 // A tournament, but only if it belongs to one of the signed-in user's
 // workspaces. (Published tournaments of other organizers are publicly
@@ -19,6 +20,6 @@ export async function getOwnTournament(
       workspaces.map((w) => w.id)
     )
     .maybeSingle();
-  if (error) throw new Error("Could not load tournament");
+  if (error) throw supabaseLoadError("tournamentAccess.loadtournament", error, "Could not load tournament");
   return (data as unknown as Tournament) ?? null;
 }

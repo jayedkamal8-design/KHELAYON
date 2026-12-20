@@ -20,6 +20,7 @@ import { ManOfMatchForm, type MotmPlayer } from "./ManOfMatchForm";
 import { ButtonLink } from "@/components/Button";
 import { ResultForm } from "./ResultForm";
 import { Loading } from "@/components/Loading";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 type ResultRow = ResultLike & {
   notes: string | null;
@@ -45,7 +46,7 @@ async function MatchLoader({
     .eq("tournament_id", id)
     .order("round")
     .order("match_no");
-  if (matchError) throw new Error("Could not load fixtures");
+  if (matchError) throw supabaseLoadError("dashboard.match.otloadfixtures", matchError, "Could not load fixtures");
   const all = (matchData ?? []) as unknown as SavedMatch[];
   const m = all.find((x) => x.id === matchId);
   if (!m) notFound();
@@ -55,7 +56,7 @@ async function MatchLoader({
     .from("entries")
     .select(ENTRY_SELECT)
     .eq("tournament_id", id);
-  if (entryError) throw new Error("Could not load entries");
+  if (entryError) throw supabaseLoadError("dashboard.match.notloadentries", entryError, "Could not load entries");
   const entryRows = (entryData ?? []) as unknown as EntryRow[];
   const nameById = new Map(entryRows.map((e) => [e.id, entryName(e)]));
 
@@ -78,7 +79,7 @@ async function MatchLoader({
     .select("outcome, decided_by, home_score, away_score, details, notes, entered_at, confirmed_at")
     .eq("match_id", matchId)
     .maybeSingle();
-  if (resultError) throw new Error("Could not load the result");
+  if (resultError) throw supabaseLoadError("dashboard.match.tloadtheresult", resultError, "Could not load the result");
   const result = (resultData as unknown as ResultRow) ?? null;
   const isKnockout = t.format === "single_elimination";
 

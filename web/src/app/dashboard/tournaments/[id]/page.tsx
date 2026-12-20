@@ -17,6 +17,7 @@ import {
   sportInfo,
   type Tournament,
 } from "@/lib/tournamentMeta";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -48,7 +49,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
     )
     .maybeSingle();
 
-  if (error) throw new Error("Could not load tournament");
+  if (error) throw supabaseLoadError("dashboard.tournament.loadtournament", error, "Could not load tournament");
   if (!data) notFound();
   const t = data as unknown as Tournament;
   const sport = sportInfo(t.sport);

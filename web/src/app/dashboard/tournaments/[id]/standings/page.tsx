@@ -11,6 +11,7 @@ import { ENTRY_SELECT, entryName, type EntryRow } from "@/lib/entryMeta";
 import { SAVED_MATCH_COLUMNS, type SavedMatch } from "@/lib/fixtureDisplay";
 import { computeStandings, TIE_BREAKERS, type StandingResult } from "@/lib/standings";
 import { Loading } from "@/components/Loading";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 const TIE_TEXT: Record<string, string> = {
   points: "points",
@@ -67,7 +68,7 @@ async function StandingsLoader({ params }: { params: Promise<{ id: string }> }) 
     .from("matches")
     .select(SAVED_MATCH_COLUMNS)
     .eq("tournament_id", id);
-  if (matchError) throw new Error("Could not load fixtures");
+  if (matchError) throw supabaseLoadError("dashboard.standings.otloadfixtures", matchError, "Could not load fixtures");
   const allMatches = (matchData ?? []) as unknown as SavedMatch[];
   // Group stage: only group matches feed the tables; the knockout is shown
   // in the fixtures.
@@ -80,7 +81,7 @@ async function StandingsLoader({ params }: { params: Promise<{ id: string }> }) 
     .from("entries")
     .select(ENTRY_SELECT)
     .eq("tournament_id", id);
-  if (entryError) throw new Error("Could not load entries");
+  if (entryError) throw supabaseLoadError("dashboard.standings.notloadentries", entryError, "Could not load entries");
   const nameById = new Map(
     ((entryData ?? []) as unknown as EntryRow[]).map((e) => [e.id, entryName(e)])
   );
@@ -120,7 +121,7 @@ async function StandingsLoader({ params }: { params: Promise<{ id: string }> }) 
       matches.map((m) => m.id)
     )
     .not("confirmed_at", "is", null);
-  if (resultError) throw new Error("Could not load results");
+  if (resultError) throw supabaseLoadError("dashboard.standings.notloadresults", resultError, "Could not load results");
   const matchById = new Map(matches.map((m) => [m.id, m]));
   const results: (StandingResult & { group: string | null })[] = [];
   for (const r of (resultData ?? []) as unknown as ResultRow[]) {

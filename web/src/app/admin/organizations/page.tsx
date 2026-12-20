@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Loading } from "@/components/Loading";
 import { inputClass } from "@/components/dashboard/FormField";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 type OrgRow = {
   organization_id: string;
@@ -25,7 +26,7 @@ async function OrgList({ query, page }: { query: string; page: number }) {
     p_limit: PAGE_SIZE,
     p_offset: (page - 1) * PAGE_SIZE,
   });
-  if (error) throw new Error("Could not load organizations");
+  if (error) throw supabaseLoadError("admin.organizations.dorganizations", error, "Could not load organizations");
   const rows = (data ?? []) as OrgRow[];
 
   return (
