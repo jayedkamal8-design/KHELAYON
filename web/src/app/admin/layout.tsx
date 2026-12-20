@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { io } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
 import { AdminNav } from "./AdminNav";
 
@@ -13,6 +14,10 @@ export const metadata = {
 export const instant = false;
 
 async function Shell({ children }: { children: ReactNode }) {
+  // Switch this subtree to request-time rendering BEFORE any auth work: the
+  // Supabase GoTrue session loader calls Date.now() in a scheduled
+  // continuation, which Next 16 Cache Components rejects during prerendering.
+  await io();
   // Server-side Super Admin gate — no client field can grant this.
   await requireAdmin();
 

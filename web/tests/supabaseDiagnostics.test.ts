@@ -117,3 +117,36 @@ test("no Supabase read path hides the real error behind a bare throw", () => {
   }
   assert.deepEqual(offenders, [], "use supabaseLoadError so logs keep the real code");
 });
+
+test("authed layouts switch to request-time rendering before any auth read", () => {
+  for (const [mod, firstRead] of [
+    ["src/app/dashboard/layout.tsx", "createClient("],
+    ["src/app/admin/layout.tsx", "requireAdmin("],
+  ] as const) {
+    const text = read(mod);
+    assert.match(text, /import \{ io \} from "next\/cache";/, `${mod} must import io from next/cache`);
+    const ioAt = text.indexOf("await io(");
+    const readAt = text.indexOf(firstRead);
+    assert.ok(ioAt >= 0, `${mod} must call await io()`);
+    assert.ok(readAt > ioAt, `${mod} must await io() before ${firstRead}`);
+  }
+});
+
+test("policy helpers are recursion-proof (plpgsql + security definer)", () => {
+  const sql = readFileSync(
+    new URL("../../supabase/migrations/20261229000000_fix_rls_recursion.sql", import.meta.url),
+    "utf8"
+  );
+  const funcs = [...sql.matchAll(/create or replace function public\.(\w+)\([\s\S]*?language (\w+)([\s\S]*?)as \$\$/g)];
+  assert.ok(funcs.length >= 6, "expected the six policy helpers to be redefined");
+  for (const [, name, lang, mods] of funcs) {
+    assert.equal(lang, "plpgsql", `${name} must be plpgsql (never inlined into a policy)`);
+    assert.match(mods, /security definer/, `${name} must be security definer`);
+  }
+  assert.ok(sql.includes("kh_is_match_scorekeeper"), "scorekeeper policy reads must go through a definer helper");
+  const policyBody = sql.split("create policy tournaments_select_scorekeepers")[1]?.split(";")[0] ?? "";
+  assert.ok(
+    policyBody.length > 0 && !policyBody.includes("match_scorekeepers"),
+    "tournaments_select_scorekeepers must not run an invoker-level subquery over matches"
+  );
+});

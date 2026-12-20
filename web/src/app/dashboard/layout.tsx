@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -13,6 +14,11 @@ import { getEntitlements } from "@/lib/entitlements";
 export const instant = false;
 
 async function Shell({ children }: { children: ReactNode }) {
+  // Switch this subtree to request-time rendering BEFORE any Supabase client
+  // exists: @supabase/ssr's GoTrue client schedules a session read that calls
+  // Date.now(), which Next 16 Cache Components rejects during prerendering
+  // ("unstable value"). io() must run inside the parent <Suspense> boundary.
+  await io();
   const supabase = await createClient();
   const {
     data: { user },
