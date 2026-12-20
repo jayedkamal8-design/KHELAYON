@@ -28,6 +28,7 @@ import {
   Pagination,
   parsePagination,
 } from "@/components/dashboard/Pagination";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 async function EntryList({
   params,
@@ -56,7 +57,7 @@ async function EntryList({
     .select(ENTRY_SELECT)
     .eq("tournament_id", id)
     .order("created_at", { ascending: false });
-  if (error) throw new Error("Could not load entries");
+  if (error) throw supabaseLoadError("dashboard.entries.notloadentries", error, "Could not load entries");
   const entries = (data ?? []) as unknown as EntryRow[];
 
   let payments: Payment[] = [];
@@ -68,7 +69,7 @@ async function EntryList({
         "entry_id",
         entries.map((e) => e.id)
       );
-    if (payError) throw new Error("Could not load payments");
+    if (payError) throw supabaseLoadError("dashboard.entries.otloadpayments", payError, "Could not load payments");
     payments = (pay ?? []) as unknown as Payment[];
   }
 

@@ -22,6 +22,7 @@ import { OverrideForm, StatusForm } from "./EntryControls";
 import { PaymentForm } from "./PaymentForm";
 import { SquadPanel, type SquadPlayer } from "./SquadPanel";
 import { Loading } from "@/components/Loading";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 function Line({ label, value }: { label: string; value: string }) {
   return (
@@ -52,7 +53,7 @@ async function EntryDetail({
     .eq("id", entryId)
     .eq("tournament_id", id)
     .maybeSingle();
-  if (error) throw new Error("Could not load entry");
+  if (error) throw supabaseLoadError("dashboard.entry.ldnotloadentry", error, "Could not load entry");
   if (!data) notFound();
   const e = data as unknown as EntryRow;
 
@@ -73,7 +74,7 @@ async function EntryDetail({
     .eq("entry_id", entryId)
     .order("paid_on", { ascending: false })
     .order("created_at", { ascending: false });
-  if (payError) throw new Error("Could not load payments");
+  if (payError) throw supabaseLoadError("dashboard.entry.otloadpayments", payError, "Could not load payments");
   const payments = (pay ?? []) as unknown as Payment[];
 
   const totals = paymentTotals(payments);

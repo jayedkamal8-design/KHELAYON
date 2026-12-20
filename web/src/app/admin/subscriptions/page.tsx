@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Loading } from "@/components/Loading";
 import { inputClass } from "@/components/dashboard/FormField";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 type SubRow = {
   subscription_id: string;
@@ -27,7 +28,7 @@ async function SubList({ query, page }: { query: string; page: number }) {
     p_limit: PAGE_SIZE,
     p_offset: (page - 1) * PAGE_SIZE,
   });
-  if (error) throw new Error("Could not load subscriptions");
+  if (error) throw supabaseLoadError("admin.subscriptions.dsubscriptions", error, "Could not load subscriptions");
   const rows = (data ?? []) as SubRow[];
 
   return (

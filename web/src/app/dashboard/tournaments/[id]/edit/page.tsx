@@ -7,6 +7,7 @@ import { TOURNAMENT_COLUMNS, type Tournament } from "@/lib/tournamentMeta";
 import { EditTournamentForm } from "./EditTournamentForm";
 import { DeleteTournamentPanel } from "./DeleteTournamentPanel";
 import { Loading } from "@/components/Loading";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 async function EditLoader({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,7 +28,7 @@ async function EditLoader({ params }: { params: Promise<{ id: string }> }) {
     )
     .maybeSingle();
 
-  if (error) throw new Error("Could not load tournament");
+  if (error) throw supabaseLoadError("dashboard.editTournament.loadtournament", error, "Could not load tournament");
   if (!data) notFound();
   const t = data as unknown as Tournament;
   const orgName = workspaces.find((w) => w.id === t.organization_id)?.name ?? null;

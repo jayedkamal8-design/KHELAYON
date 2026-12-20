@@ -10,6 +10,7 @@ import { SAVED_MATCH_COLUMNS, savedMatchTitle, type SavedMatch } from "@/lib/fix
 import { parseEvents } from "@/lib/footballLive";
 import { LiveConsole, type ConsolePlayer, type SideLineups } from "./LiveConsole";
 import { Loading } from "@/components/Loading";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 async function LiveLoader({
   params,
@@ -66,7 +67,7 @@ async function LiveLoader({
     .from("entries")
     .select(ENTRY_SELECT)
     .eq("tournament_id", id);
-  if (entryError) throw new Error("Could not load entries");
+  if (entryError) throw supabaseLoadError("dashboard.live.notloadentries", entryError, "Could not load entries");
   const entries = (entryData ?? []) as unknown as EntryRow[];
   const find = (entryId: string | null) => entries.find((e) => e.id === entryId) ?? null;
   const home = find(m.home_entry_id);
@@ -106,7 +107,7 @@ async function LiveLoader({
     )
     .eq("match_id", matchId)
     .order("seq", { ascending: true });
-  if (eventError) throw new Error("Could not load events");
+  if (eventError) throw supabaseLoadError("dashboard.live.dnotloadevents", eventError, "Could not load events");
   const events = parseEvents(
     ((eventData ?? []) as unknown as Record<string, unknown>[]).map((r) => ({
       id: r.id,

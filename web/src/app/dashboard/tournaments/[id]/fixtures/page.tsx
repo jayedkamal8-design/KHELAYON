@@ -28,6 +28,7 @@ import { AddMatchCard } from "./AddMatchCard";
 import { CustomGroupsCard } from "./CustomGroupsCard";
 import { inputClass, selectClass } from "@/components/dashboard/FormField";
 import { Loading } from "@/components/Loading";
+import { supabaseLoadError } from "@/lib/logSupabaseError";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -56,7 +57,7 @@ async function FixturesLoader({
     .eq("tournament_id", id)
     .order("round", { ascending: true })
     .order("match_no", { ascending: true });
-  if (matchError) throw new Error("Could not load fixtures");
+  if (matchError) throw supabaseLoadError("dashboard.fixtures.otloadfixtures", matchError, "Could not load fixtures");
   const saved = (matchData ?? []) as unknown as SavedMatch[];
 
   const { data: entryData, error: entryError } = await supabase
@@ -65,7 +66,7 @@ async function FixturesLoader({
     .eq("tournament_id", id)
     .order("created_at", { ascending: true })
     .order("id", { ascending: true });
-  if (entryError) throw new Error("Could not load entries");
+  if (entryError) throw supabaseLoadError("dashboard.fixtures.notloadentries", entryError, "Could not load entries");
   const entries = (entryData ?? []) as unknown as EntryRow[];
   const nameById = new Map(entries.map((e) => [e.id, entryName(e)]));
 
@@ -78,7 +79,7 @@ async function FixturesLoader({
         "match_id",
         saved.map((m) => m.id)
       );
-    if (resError) throw new Error("Could not load results");
+    if (resError) throw supabaseLoadError("dashboard.fixtures.notloadresults", resError, "Could not load results");
     for (const r of (resData ?? []) as unknown as (ResultLike & { match_id: string })[]) {
       resultTextById.set(r.match_id, resultText(t.sport, r));
     }

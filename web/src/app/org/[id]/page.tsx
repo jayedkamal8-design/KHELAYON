@@ -73,7 +73,7 @@ async function OrganizerContent({
   const { data, error } = await supabase.rpc("public_organizer", {
     p_org_id: id,
   });
-  if (error) throw new Error("Could not load organizer");
+  if (error) throw supabaseLoadError("org.organizer.tloadorganizer", error, "Could not load organizer");
   const organizer = ((data ?? [])[0] ?? null) as OrganizerRow | null;
   if (!organizer) notFound();
 
