@@ -737,9 +737,11 @@ export function LiveConsole({
         )}
       </section>
 
-      {/* Finish — finalizing a result is organizer-only (the database
-          blocks anyone else, even through direct RPC calls). */}
-      {live && hasControl && canManage && state.started && (
+      {/* Finish — whoever controls scoring can save the result for review
+          (the database only lets an assigned scorer or the organizer write
+          an unconfirmed result); confirming is tournament owner/manager
+          only. The database is the final authority for both. */}
+      {live && hasControl && state.started && (
         <section aria-labelledby="finish" className="border border-line bg-surface p-5">
           <h2 id="finish" className="font-semibold">Finish the match</h2>
           <p className="mt-1 max-w-xl text-sm text-ink-2">
@@ -753,9 +755,11 @@ export function LiveConsole({
             <Button type="submit" name="intent" value="save" variant="secondary" disabled={finishPending}>
               {finishPending ? "Saving..." : "Finish and save for review"}
             </Button>
-            <Button type="submit" name="intent" value="confirm" variant="accent" disabled={finishPending}>
-              Finish and confirm
-            </Button>
+            {canManage && (
+              <Button type="submit" name="intent" value="confirm" variant="accent" disabled={finishPending}>
+                Finish and confirm
+              </Button>
+            )}
           </form>
           <Msg state={finishState} />
         </section>

@@ -152,20 +152,21 @@ async function LiveLoader({
   const hasControl = !!session && fresh && session.user_id === user.id;
   const otherActive = !!session && fresh && session.user_id !== user.id;
 
-  // Who may cancel a specific goal: the tournament owner or a manager.
-  // The console is already gated to the organiser's workspace; this narrows
-  // the Cancel button to managers. The database is the final authority.
-  let canManage = true;
-  try {
-    const { data: mgrRoles, error: roleError } = await supabase
+  // Who may cancel a specific goal or confirm a result: the tournament owner
+  // or a manager. Role values use underscores (organization_owner,
+  // tournament_owner, tournament_manager) — they must match the database
+  // exactly, or this query silently finds nothing and hides the controls.
+  // Workspace organizers always count as managers; the database is the final
+  // authority.
+  let canManage = ctx.isOrganizer;
+  if (!canManage) {
+    const { data: mgrRoles } = await supabase
       .from("role_assignments")
       .select("role")
       .eq("user_id", user.id)
-      .in("role", ["organization owner", "tournament owner", "tournament manager"]);
-    if (!roleError) canManage = (mgrRoles?.length ?? 0) > 0;
-  } catch {
-    // If role_assignments is not readable, fall back to workspace membership.
-    canManage = true;
+      .in("role", ["organization_owner", "tournament_owner", "tournament_manager"])
+      .eq("tournament_id", id);
+    canManage = (mgrRoles?.length ?? 0) > 0;
   }
 
   return (
