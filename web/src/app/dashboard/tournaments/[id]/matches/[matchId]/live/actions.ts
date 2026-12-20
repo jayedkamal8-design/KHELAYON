@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getOwnTournament } from "@/lib/tournamentAccess";
+import { getScoringContext } from "@/lib/scoringAccess";
 import { UUID_PATTERN, type ActionState } from "@/lib/formState";
 import { normalizeResult } from "@/lib/resultRules";
 import { deriveFootball, toResultInput, type LiveEvent } from "@/lib/footballLive";
@@ -262,8 +262,15 @@ export async function finishLiveMatch(
     return { ok: false, message: "Invalid request." };
   }
 
-  const t = await getOwnTournament(c.supabase, c.tournamentId);
-  if (!t || t.sport !== "football") {
+  // The console is open to assigned scorekeepers too, so finishing must use
+  // the same scoring access model (workspace organizer OR tournament/match
+  // scorekeeper) — not workspace membership alone.
+  const ctx = await getScoringContext(c.supabase, c.tournamentId, c.matchId);
+  if (!ctx) {
+    return { ok: false, message: "You are not assigned to score this match." };
+  }
+  const t = ctx.tournament;
+  if (t.sport !== "football") {
     return { ok: false, message: "Live scoring is available for football only." };
   }
   const { data: match } = await c.supabase
