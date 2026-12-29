@@ -47,6 +47,9 @@ Supabase credentials go in `web/.env.local` (`NEXT_PUBLIC_SUPABASE_URL`,
 | --- | --- |
 | [docs/AUTH.md](docs/AUTH.md) | Google + magic-link auth, callbacks, sessions |
 | [docs/DATABASE.md](docs/DATABASE.md) | schema, RLS, RPCs, migration rules |
+| [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md) | one-time Supabase/GitHub connection setup |
+| [docs/DATABASE_WORKFLOW.md](docs/DATABASE_WORKFLOW.md) | automated TEST and approved PRODUCTION migrations |
+| [docs/DATABASE_RECOVERY.md](docs/DATABASE_RECOVERY.md) | baseline, failure, backup, and recovery runbook |
 | [docs/TESTING.md](docs/TESTING.md) | test strategy and the live SQL check log |
 | [docs/PRODUCTION.md](docs/PRODUCTION.md) | production Supabase + Vercel cutover runbook |
 | [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) | launch readiness, known limitations |

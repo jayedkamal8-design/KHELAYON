@@ -150,3 +150,26 @@ test("policy helpers are recursion-proof (plpgsql + security definer)", () => {
     "tournaments_select_scorekeepers must not run an invoker-level subquery over matches"
   );
 });
+
+test("the Full-Time save path is reachable (role values must match the database)", () => {
+  // Regression: role lookups used SPACED names ("tournament owner") while the
+  // database stores underscores ("tournament_owner"), so canManage was always
+  // false and the Finish controls never rendered.
+  for (const file of [
+    "src/app/dashboard/tournaments/[id]/matches/[matchId]/live/page.tsx",
+  ]) {
+    const text = read(file);
+    assert.ok(text.includes('"organization_owner"'), `${file} must use underscore role names`);
+    assert.ok(!text.includes('"organization owner"'), `${file} must not use spaced role names`);
+  }
+  const live = read("src/app/dashboard/tournaments/[id]/matches/[matchId]/live/LiveConsole.tsx");
+  assert.ok(
+    live.includes("{live && hasControl && state.started && ("),
+    "any scorer in control must reach the Finish section (save for review)"
+  );
+  const actions = read("src/app/dashboard/tournaments/[id]/matches/[matchId]/live/actions.ts");
+  assert.ok(
+    actions.includes("getScoringContext"),
+    "finishLiveMatch must use the scorekeeper-aware access model"
+  );
+});

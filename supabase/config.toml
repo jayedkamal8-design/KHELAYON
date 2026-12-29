@@ -1,0 +1,10 @@
+# Canonical Supabase CLI configuration for KHELAYON.
+# Hosted project references and access tokens are supplied only by GitHub
+# environments; never put credentials in this file.
+project_id = "khelayon"
+
+[db]
+major_version = 15
+
+[db.migrations]
+enabled = true

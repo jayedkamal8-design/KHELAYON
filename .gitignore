@@ -1,0 +1,7 @@
+# Local Supabase CLI state and generated migration-run artifacts
+supabase/.temp/
+supabase/.branches/
+artifacts/
+.db-venv/
+__pycache__/
+*.pyc

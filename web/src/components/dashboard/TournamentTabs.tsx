@@ -31,6 +31,11 @@ export function TournamentTabs({ id }: { id: string }) {
         match: (p) => p.startsWith(`${base}/standings`),
       },
       {
+        href: `${base}/stats`,
+        label: "Stats & awards",
+        match: (p) => p.startsWith(`${base}/stats`),
+      },
+      {
         href: `${base}/edit`,
         label: "Settings",
         match: (p) => p.startsWith(`${base}/edit`),

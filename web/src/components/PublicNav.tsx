@@ -8,6 +8,7 @@ const TABS: { seg: string; label: string }[] = [
   { seg: "fixtures", label: "Fixtures" },
   { seg: "standings", label: "Standings" },
   { seg: "results", label: "Results" },
+  { seg: "stats", label: "Stats" },
   { seg: "live", label: "Live" },
 ];
 
