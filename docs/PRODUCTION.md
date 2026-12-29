@@ -9,8 +9,9 @@ founder approval.**
 
 - The TEST project contains development junk (test users, "Test Cup" tournaments, the
   milestone access-test leftovers). Real launch data must not share a database with experiments.
-- Migrations are applied by hand in the SQL editor, so TEST and production can drift unless the
-  cutover is done in one documented sequence.
+- Legacy migrations were applied by hand in the SQL editor, so TEST and production could drift.
+  The new automated workflow is in `docs/DATABASE_WORKFLOW.md`; its first apply still requires
+  the reviewed legacy baseline and explicit TEST verification described in `docs/SUPABASE_SETUP.md`.
 - **The repository does not contain the complete schema history.** Milestone 1 (profiles,
   organizations, memberships, tournaments, roles, audit logs) is in `supabase/migrations/`
   (restored 2026-12-18), but the tables created by milestones 2–5 (`entries`, `teams`,

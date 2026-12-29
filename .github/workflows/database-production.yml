@@ -1,0 +1,193 @@
+name: Database PRODUCTION (manual approval)
+
+# Deliberately manual only. A merge to main never invokes this workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      test_run_id:
+        description: Successful Database TEST run number
+        required: true
+        type: string
+      confirm:
+        description: Type APPLY_PRODUCTION to authorize this run
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: database-production
+  cancel-in-progress: false
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out workflow controls
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Validate the manual request
+        env:
+          TEST_RUN_ID: ${{ inputs.test_run_id }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          if ! [[ "$TEST_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "test_run_id must be a numeric GitHub Actions run number."
+            exit 1
+          fi
+          if [ "$CONFIRM" != "APPLY_PRODUCTION" ]; then
+            echo "Type APPLY_PRODUCTION exactly to request a production apply."
+            exit 1
+          fi
+      - name: Download the successful TEST proof
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: database-test-proof
+          path: artifacts/database-test-proof
+          run-id: ${{ inputs.test_run_id }}
+          github-token: ${{ github.token }}
+      - name: Read TEST run metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEST_RUN_ID: ${{ inputs.test_run_id }}
+        run: gh api "repos/${{ github.repository }}/actions/runs/$TEST_RUN_ID" > artifacts/test-run.json
+      - name: Bind proof to a successful TEST run
+        id: validate
+        env:
+          TEST_RUN_ID: ${{ inputs.test_run_id }}
+        run: |
+          python scripts/database/migration.py proof \
+            --run-id "$TEST_RUN_ID" \
+            --run-json artifacts/test-run.json \
+            --proof artifacts/database-test-proof/proof.json \
+            --output artifacts/production-proof.json
+          echo "source_sha=$(python -c 'import json; print(json.load(open("artifacts/production-proof.json"))["source_sha"])')" >> "$GITHUB_OUTPUT"
+
+  apply:
+    needs: proof
+    if: inputs.confirm == 'APPLY_PRODUCTION'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check out the exact TEST-tested commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ needs.proof.outputs.source_sha }}
+      - name: Download the successful TEST proof
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: database-test-proof
+          path: artifacts/database-test-proof
+          run-id: ${{ inputs.test_run_id }}
+          github-token: ${{ github.token }}
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Set up Node for Supabase CLI
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@db40df660d57006daca82304fe4ca02b38d35246 # v2
+        with:
+          version: 3.8.0
+      - name: Compare PRODUCTION pending files with TEST proof
+        id: plan
+        env:
+          SOURCE_SHA: ${{ needs.proof.outputs.source_sha }}
+          PRODUCTION_SUPABASE_PROJECT_REF: ${{ vars.PRODUCTION_SUPABASE_PROJECT_REF }}
+          PRODUCTION_SUPABASE_ACCESS_TOKEN: ${{ secrets.PRODUCTION_SUPABASE_ACCESS_TOKEN }}
+        run: python scripts/database/migration.py production-plan --proof artifacts/database-test-proof/proof.json
+      - name: Take a schema-only recovery backup
+        id: backup
+        if: steps.plan.outcome == 'success'
+        env:
+          PRODUCTION_SUPABASE_PROJECT_REF: ${{ vars.PRODUCTION_SUPABASE_PROJECT_REF }}
+          PRODUCTION_SUPABASE_ACCESS_TOKEN: ${{ secrets.PRODUCTION_SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          supabase db dump \
+            --remote="$PRODUCTION_SUPABASE_PROJECT_REF" \
+            --schema public \
+            --file "$RUNNER_TEMP/production-schema-backup.sql" \
+            2>&1 | tee artifacts/production-backup.log
+          test -s "$RUNNER_TEMP/production-schema-backup.sql"
+      - name: Apply the exact approved PRODUCTION plan
+        id: apply
+        if: steps.plan.outcome == 'success' && steps.backup.outcome == 'success'
+        continue-on-error: true
+        env:
+          SOURCE_SHA: ${{ needs.proof.outputs.source_sha }}
+          PRODUCTION_SUPABASE_PROJECT_REF: ${{ vars.PRODUCTION_SUPABASE_PROJECT_REF }}
+          PRODUCTION_SUPABASE_ACCESS_TOKEN: ${{ secrets.PRODUCTION_SUPABASE_ACCESS_TOKEN }}
+        run: python scripts/database/migration.py apply --environment production --plan artifacts/production-plan.json
+      - name: Verify PRODUCTION schema, security, and integration probe
+        id: verify
+        if: steps.apply.outcome == 'success'
+        continue-on-error: true
+        env:
+          PRODUCTION_SUPABASE_PROJECT_REF: ${{ vars.PRODUCTION_SUPABASE_PROJECT_REF }}
+          PRODUCTION_SUPABASE_ACCESS_TOKEN: ${{ secrets.PRODUCTION_SUPABASE_ACCESS_TOKEN }}
+        run: python scripts/database/migration.py verify --environment production
+      - name: Create PRODUCTION result
+        id: finalize
+        if: steps.apply.outcome == 'success' && steps.verify.outcome == 'success'
+        env:
+          SOURCE_SHA: ${{ needs.proof.outputs.source_sha }}
+        run: python scripts/database/migration.py finalize --environment production --source-sha "$SOURCE_SHA"
+      - name: Fail visibly if any production phase failed
+        if: always()
+        run: |
+          if [ "${{ steps.plan.outcome }}" != "success" ]; then
+            echo "PRODUCTION plan mismatch or connection failure; no migration was applied."
+            exit 1
+          fi
+          if [ "${{ steps.backup.outcome }}" != "success" ]; then
+            echo "PRODUCTION backup failed; no migration was applied."
+            exit 1
+          fi
+          if [ "${{ steps.apply.outcome }}" != "success" ]; then
+            echo "PRODUCTION apply failed or was not confirmed; see diagnostics."
+            exit 1
+          fi
+          if [ "${{ steps.verify.outcome }}" != "success" ]; then
+            echo "PRODUCTION verification failed; inspect the result before any retry."
+            exit 1
+          fi
+          if [ "${{ steps.finalize.outcome }}" != "success" ]; then
+            echo "PRODUCTION result could not be created."
+            exit 1
+          fi
+      - name: Upload PRODUCTION failure diagnostics
+        if: always() && (steps.plan.outcome != 'success' || steps.backup.outcome != 'success' || steps.apply.outcome != 'success' || steps.verify.outcome != 'success' || steps.finalize.outcome != 'success')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: database-production-failure-${{ github.run_id }}
+          path: |
+            artifacts/production-*.json
+            artifacts/production-*.log
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload schema-only recovery backup
+        if: always() && steps.backup.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: production-schema-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/production-schema-backup.sql
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload verified PRODUCTION result
+        if: steps.finalize.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: database-production-result
+          path: artifacts/database-production-result
+          if-no-files-found: error
+          retention-days: 30

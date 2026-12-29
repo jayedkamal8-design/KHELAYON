@@ -1,0 +1,215 @@
+{
+  "migrations": [
+    {
+      "file": "20261206000000_milestone1_foundation.sql",
+      "name": "milestone1_foundation",
+      "sha256": "42d1c1964bf7abb3049276a510e97f71946ec6b3f09357a48c5bccfa78b5f387",
+      "version": "20261206000000"
+    },
+    {
+      "file": "20261206000100_milestone1_grants.sql",
+      "name": "milestone1_grants",
+      "sha256": "f799f283d2b965a18b1f11b0f69641fa3445e1799a24c7cacbcbb108b7f79107",
+      "version": "20261206000100"
+    },
+    {
+      "file": "20261215000000_lineups_and_match_settings.sql",
+      "name": "lineups_and_match_settings",
+      "sha256": "c20cc7e3902433e0dec810c9aee4744f0e2e1d635c0a32e93e217be4aeab6ce2",
+      "version": "20261215000000"
+    },
+    {
+      "file": "20261216000000_match_schedule.sql",
+      "name": "match_schedule",
+      "sha256": "fa6fe7ce357930c64d9efc67cc6841804c46f586a3b027f875fd787132718835",
+      "version": "20261216000000"
+    },
+    {
+      "file": "20261217000000_group_stage.sql",
+      "name": "group_stage",
+      "sha256": "d25212badb2188b4810f4c61bb239fc6dfd740c2be3413690c2397c2ad3c4c7f",
+      "version": "20261217000000"
+    },
+    {
+      "file": "20261218000000_allow_group_format.sql",
+      "name": "allow_group_format",
+      "sha256": "31ec6533c8979c96e3661c0f5a01c74b563e91cb746c1ebdb4bbb24cee8121d8",
+      "version": "20261218000000"
+    },
+    {
+      "file": "20261218000001_group_settings_grants.sql",
+      "name": "group_settings_grants",
+      "sha256": "5e7054cbd75a82b0073aef5c47309b2ed1b10eded0b473a97ed75adac22e2c79",
+      "version": "20261218000001"
+    },
+    {
+      "file": "20261219000000_create_group_fixtures.sql",
+      "name": "create_group_fixtures",
+      "sha256": "0ad0c54daf20f3b1fce3903bb44ead17d610ba010ce2b6de4bd8273eb9eedd9e",
+      "version": "20261219000000"
+    },
+    {
+      "file": "20261219000001_custom_fixtures.sql",
+      "name": "custom_fixtures",
+      "sha256": "7aa9806ff9c5dbcce4d147ff8d5dc849770a55797a1f818a68cddf44191b157f",
+      "version": "20261219000001"
+    },
+    {
+      "file": "20261219000002_fix_create_group_fixtures.sql",
+      "name": "fix_create_group_fixtures",
+      "sha256": "d4e171c832b758d798f825aad169c137388da91f580e83887149ce14ea1c84dd",
+      "version": "20261219000002"
+    },
+    {
+      "file": "20261219000003_group_fixtures_nullable_qualifier_entries.sql",
+      "name": "group_fixtures_nullable_qualifier_entries",
+      "sha256": "740fca134a0298c8edcfa11ca49a7038674e2ee8c715c882f5c7af388166716a",
+      "version": "20261219000003"
+    },
+    {
+      "file": "20261219000004_group_fixtures_side_check.sql",
+      "name": "group_fixtures_side_check",
+      "sha256": "6bf4f7a9806b3c58c6d94797db704a751c8f6f4806df7bdc6e144f214402b567",
+      "version": "20261219000004"
+    },
+    {
+      "file": "20261219000005_matches_no_organization_id.sql",
+      "name": "matches_no_organization_id",
+      "sha256": "1fb24f5fa11e8ff11a5de79d3d0d79e73a94a6d69b59eb08f1dc9a386981b644",
+      "version": "20261219000005"
+    },
+    {
+      "file": "20261219000006_matches_no_created_by.sql",
+      "name": "matches_no_created_by",
+      "sha256": "054eeb5c4f7da9b1bd25bdada1e4afccb57426aafcc5d935ddadec1e3032b8a0",
+      "version": "20261219000006"
+    },
+    {
+      "file": "20261219000007_fix_set_match_time.sql",
+      "name": "fix_set_match_time",
+      "sha256": "6af39c2fad0658dfe409eecd43e897b8e71c95b80b0de53c16e3a6acb0d2fb4f",
+      "version": "20261219000007"
+    },
+    {
+      "file": "20261219000008_match_lineups_is_starter.sql",
+      "name": "match_lineups_is_starter",
+      "sha256": "69226fb660b61da0e2a486969b4a20fdce1dfc83bcfd17b8a0ac713577bf40b9",
+      "version": "20261219000008"
+    },
+    {
+      "file": "20261219000009_match_lineups_role_nullable.sql",
+      "name": "match_lineups_role_nullable",
+      "sha256": "9740c8e8c854faf88290b41d6a789ce4cccbc25263090a90f4c58f55a0caa656",
+      "version": "20261219000009"
+    },
+    {
+      "file": "20261219000010_public_fixtures_groups.sql",
+      "name": "public_fixtures_groups",
+      "sha256": "f3d58d5125bf7d2b2546f12d3f00620f6b1506f0e9cd2aa1063e572d52bfcd52",
+      "version": "20261219000010"
+    },
+    {
+      "file": "20261219000011_public_tournament_discovery_indexes.sql",
+      "name": "public_tournament_discovery_indexes",
+      "sha256": "82cdb9b78b40abfa9b4fbddc584c07b951af2015a8adf52158abe9e335bdd7b2",
+      "version": "20261219000011"
+    },
+    {
+      "file": "20261219000012_organizer_profile_branding.sql",
+      "name": "organizer_profile_branding",
+      "sha256": "e867a757c5866692910d1e6ee96a992d1a0659eef2cf798d5f33638416eb8bcf",
+      "version": "20261219000012"
+    },
+    {
+      "file": "20261220000000_result_edit_and_goal_cancel.sql",
+      "name": "result_edit_and_goal_cancel",
+      "sha256": "fb3a457baf1a429a5944ffb47e3ec130e6f817dd29c36bafb139832cb5fede4b",
+      "version": "20261220000000"
+    },
+    {
+      "file": "20261221000000_admin_subscriptions_promo.sql",
+      "name": "admin_subscriptions_promo",
+      "sha256": "04a2ce6bddaabf4ad93edb3155069ded5d65f350fa492fc35d779a7fa94e4264",
+      "version": "20261221000000"
+    },
+    {
+      "file": "20261221000001_pricing_grants_admin_subs.sql",
+      "name": "pricing_grants_admin_subs",
+      "sha256": "dd9de01bcdf69e476e1e2af9ad80ada82a9a2d0839a352c13d284b6f3eceac85",
+      "version": "20261221000001"
+    },
+    {
+      "file": "20261222000000_admin_tournament_search_organizer.sql",
+      "name": "admin_tournament_search_organizer",
+      "sha256": "016695d58704afabc1a4039fbf8db223b3976b72e536974083bc9deba7c4730a",
+      "version": "20261222000000"
+    },
+    {
+      "file": "20261223000000_banner_studio_storage_bootstrap.sql",
+      "name": "banner_studio_storage_bootstrap",
+      "sha256": "16bef829f9a51d1639dbf5b1e153c2558a3443ea60b87ec9cd962c33b0568111",
+      "version": "20261223000000"
+    },
+    {
+      "file": "20261224000000_online_registration.sql",
+      "name": "online_registration",
+      "sha256": "66b95d8c0f81c9a9251ded93d4a1d4254e75e8f90cdc2aa567469240db594119",
+      "version": "20261224000000"
+    },
+    {
+      "file": "20261225000000_register_online_hardening.sql",
+      "name": "register_online_hardening",
+      "sha256": "d8cbc3da2df6541c41d3a586c43608af897af90d85d36efbd2407c630fa63740",
+      "version": "20261225000000"
+    },
+    {
+      "file": "20261226000000_team_registration_payment.sql",
+      "name": "team_registration_payment",
+      "sha256": "c5f01c2fcb5ecd9654171a04a0dd0125e3737ece11b2eb3e8ce591a27a95cb45",
+      "version": "20261226000000"
+    },
+    {
+      "file": "20261227000000_scorekeeper_invitations.sql",
+      "name": "scorekeeper_invitations",
+      "sha256": "30fa25aa9e63e6e60e78e1e81fd467c7df08e4bb647ebea025ab35ed0072fb71",
+      "version": "20261227000000"
+    },
+    {
+      "file": "20261228000000_brevo_email_delivery.sql",
+      "name": "brevo_email_delivery",
+      "sha256": "c74eae2a967a67321ffc4da9fe18069ecce898b737c3796aa568d09bb8bdb933",
+      "version": "20261228000000"
+    },
+    {
+      "file": "20261229000000_fix_rls_recursion.sql",
+      "name": "fix_rls_recursion",
+      "sha256": "188fbb2ad28b023bb1984722c71e0e280dde2a366706ea21f3355bb92d652721",
+      "version": "20261229000000"
+    },
+    {
+      "file": "20261229000001_grant_policy_helper_execute.sql",
+      "name": "grant_policy_helper_execute",
+      "sha256": "9c537f3fe97a54ea93f4c340e821e7f993465dc8c234f51713ad223ee103a738",
+      "version": "20261229000001"
+    },
+    {
+      "file": "20261229000002_fix_full_time_save.sql",
+      "name": "fix_full_time_save",
+      "sha256": "27c71441fa71fe625a070ff416f290d7ae5a6a510bdb62679a8b76c9f190ef35",
+      "version": "20261229000002"
+    },
+    {
+      "file": "20261229000003_player_stats_awards.sql",
+      "name": "player_stats_awards",
+      "sha256": "f895040a20c7fcc24bef7abb6fbbc47b597566efe3a9b21538ae126576f41dea",
+      "version": "20261229000003"
+    },
+    {
+      "file": "20261229000004_database_pipeline_probe.sql",
+      "name": "database_pipeline_probe",
+      "sha256": "c267a4d0f74b3a6bb84f708e39fd3c7e1020b4d59733e2a292bcd74c9f0df62b",
+      "version": "20261229000004"
+    }
+  ],
+  "version": 1
+}
